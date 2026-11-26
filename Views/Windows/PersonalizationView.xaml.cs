@@ -7,6 +7,7 @@ using static InputOS.Services.LocalizationService;
 using Button = System.Windows.Controls.Button;
 using UserControl = System.Windows.Controls.UserControl;
 using Brush = System.Windows.Media.Brush;
+using FontFamily = System.Windows.Media.FontFamily;
 
 namespace InputOS;
 
@@ -26,13 +27,9 @@ public partial class PersonalizationView : UserControl
         InitializeComponent();
         this.controller = controller;
 
-        foreach (Button nav in NavPanel.Children.OfType<Button>())
-        {
-            nav.HorizontalContentAlignment = HorizontalAlignment.Left;
-            nav.Padding = new Thickness(12, 8, 12, 8);
-            nav.Margin = new Thickness(0, 0, 0, 6);
-        }
-        ShowPage("TestPage");
+        foreach (NavEntry entry in NavEntries)
+            NavPanel.Children.Add(CreateNavButton(entry));
+        ShowPage(NavEntries[0]);
 
         string name = ControllerCompatibilityService.GetControllerDisplayName(controller);
         ControllerNameText.Text = name;
@@ -53,17 +50,82 @@ public partial class PersonalizationView : UserControl
         }
     }
 
-    private void ShowPage(string pageName)
-    {
-        foreach (string page in new[] { "TestPage", "LightPage", "VibrationPage", "SticksPage", "RatePage" })
-            ((FrameworkElement)FindName(page)).Visibility = page == pageName ? Visibility.Visible : Visibility.Collapsed;
+    // Page = élément XAML existant, ou PlannedPage avec Note (fonction pas encore développée).
+    private sealed record NavEntry(string Glyph, string Title, string Subtitle, string Page, string? Note = null);
 
-        foreach (Button nav in NavPanel.Children.OfType<Button>())
-            nav.FontWeight = (string)nav.Tag == pageName ? FontWeights.Bold : FontWeights.Normal;
+    private const string NoDriverNote = "Prévu sans pilote : fonctionne dans InputOS et peut piloter le clavier et la souris de Windows.";
+    private const string DriverNote = "Pour que les jeux voient ces réglages comme une manette, il faudrait un pilote de manette virtuelle, exclu pour l’instant. Prévu d’abord dans InputOS et vers le clavier et la souris.";
+
+    private static readonly NavEntry[] NavEntries =
+    [
+        new("", "Lectures de la manette", "Entrées en direct et calibration", "TestPage"),
+        new("", "Association des boutons", "Boutons, sticks, gestes tactiles et raccourcis", "PlannedPage", DriverNote),
+        new("", "Actions spéciales", "Macros, lancements, modes et actions multiples", "PlannedPage", NoDriverNote),
+        new("", "Axes", "Sticks, gâchettes, zones mortes et courbes", "SticksPage"),
+        new("", "Barre lumineuse", "Couleur, batterie, clignotement et charge", "LightPage"),
+        new("", "Pavé tactile", "Souris, gestes, transmission et position", "PlannedPage", NoDriverNote),
+        new("", "Gyroscope", "Visée par mouvement, direction et balayages", "PlannedPage", DriverNote),
+        new("", "Haptique audio", "Transformer le son du système ou d’une application en vibrations", "PlannedPage",
+            "DualSense en USB uniquement : les vibrations haptiques passent par la sortie audio de la manette. À étudier."),
+        new("", "Labo des gâchettes", "Effets de gâchettes adaptatives persistants", "VibrationPage"),
+        new("", "Options Nintendo", "Vibrations HD, mouvement, souris optique et calibration", "PlannedPage",
+            "La manette Nintendo Switch Pro n’est pas encore prise en charge par InputOS."),
+        new("", "Avancé", "Fréquence, vibrations, latence et compatibilité", "RatePage"),
+        new("", "Journal", "Événements du service sans quitter l’éditeur", "PlannedPage", NoDriverNote),
+    ];
+
+    private readonly List<(NavEntry Entry, Button Button)> navButtons = [];
+
+    private Button CreateNavButton(NavEntry entry)
+    {
+        Grid content = new();
+        content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(34) });
+        content.ColumnDefinitions.Add(new ColumnDefinition());
+
+        TextBlock glyph = new()
+        {
+            Text = entry.Glyph,
+            FontFamily = new FontFamily("Segoe MDL2 Assets"),
+            FontSize = 18,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(0, 2, 0, 0)
+        };
+        StackPanel texts = new();
+        texts.Children.Add(new TextBlock { Text = Tr(entry.Title), FontSize = 15, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+        texts.Children.Add(new TextBlock
+        {
+            Text = Tr(entry.Subtitle),
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = (Brush)FindResource("AppSecondaryTextBrush")
+        });
+        Grid.SetColumn(texts, 1);
+        content.Children.Add(glyph);
+        content.Children.Add(texts);
+
+        Button button = new() { Content = content, Style = (Style)FindResource("NavItemStyle") };
+        button.Click += (_, _) => ShowPage(entry);
+        navButtons.Add((entry, button));
+        return button;
     }
 
-    private void NavButton_Click(object sender, RoutedEventArgs e) =>
-        ShowPage((string)((Button)sender).Tag);
+    private void ShowPage(NavEntry selected)
+    {
+        foreach (string page in new[] { "PlannedPage", "TestPage", "LightPage", "VibrationPage", "SticksPage", "RatePage" })
+            ((FrameworkElement)FindName(page)).Visibility = page == selected.Page ? Visibility.Visible : Visibility.Collapsed;
+
+        if (selected.Note != null)
+        {
+            PlannedTitleText.Text = Tr(selected.Title);
+            PlannedDescriptionText.Text = Tr(selected.Subtitle);
+            PlannedNoteText.Text = Tr("Bientôt disponible.") + " " + Tr(selected.Note);
+        }
+
+        foreach ((NavEntry entry, Button button) in navButtons)
+            button.Background = entry == selected
+                ? (Brush)FindResource("AppBackgroundBrush")
+                : Brushes.Transparent;
+    }
 
     // shortcut: le testeur reste une fenêtre séparée, l'intégrer comme page demande de refondre TesterWindow.
     private void OpenTester_Click(object sender, RoutedEventArgs e) =>
