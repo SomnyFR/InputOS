@@ -239,9 +239,6 @@
                 </StackPanel>
             </Border>
 
-            <WrapPanel HorizontalAlignment="Right">
-                <Button Padding="16,6" Content="Valeurs par défaut" Click="NotAvailable_Click"/>
-            </WrapPanel>
 
         </StackPanel>
     </ScrollViewer>
