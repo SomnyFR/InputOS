@@ -15,9 +15,20 @@ public partial class PersonalizationWindow : Window
     private static readonly string[] PresetColors =
         ["#2F6BFF", "#E5342F", "#2FBF5A", "#F2C230", "#B04DE0", "#FFFFFF"];
 
+    private readonly RawGameController controller;
+
     public PersonalizationWindow(RawGameController controller)
     {
         InitializeComponent();
+        this.controller = controller;
+
+        foreach (Button nav in NavPanel.Children.OfType<Button>())
+        {
+            nav.HorizontalContentAlignment = HorizontalAlignment.Left;
+            nav.Padding = new Thickness(12, 8, 12, 8);
+            nav.Margin = new Thickness(0, 0, 0, 6);
+        }
+        ShowPage("TestPage");
 
         string name = ControllerCompatibilityService.GetControllerDisplayName(controller);
         ControllerNameText.Text = name;
@@ -37,6 +48,22 @@ public partial class PersonalizationWindow : Window
             ColorPresetsPanel.Children.Add(swatch);
         }
     }
+
+    private void ShowPage(string pageName)
+    {
+        foreach (string page in new[] { "TestPage", "LightPage", "VibrationPage", "SticksPage", "RatePage" })
+            ((FrameworkElement)FindName(page)).Visibility = page == pageName ? Visibility.Visible : Visibility.Collapsed;
+
+        foreach (Button nav in NavPanel.Children.OfType<Button>())
+            nav.FontWeight = (string)nav.Tag == pageName ? FontWeights.Bold : FontWeights.Normal;
+    }
+
+    private void NavButton_Click(object sender, RoutedEventArgs e) =>
+        ShowPage((string)((Button)sender).Tag);
+
+    // shortcut: le testeur reste une fenêtre séparée, l'intégrer comme page demande de refondre TesterWindow.
+    private void OpenTester_Click(object sender, RoutedEventArgs e) =>
+        new TesterWindow(controller) { Owner = this }.Show();
 
     private void NotAvailable_Click(object sender, RoutedEventArgs e) =>
         MessageBox.Show(this, Tr("Cette fonction n’est pas encore disponible."), "InputOS",

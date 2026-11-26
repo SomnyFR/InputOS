@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Personnaliser"
         Icon="/InputOS;component/Assets/Icons/iOSBlack.ico"
-        Width="560" Height="760"
+        Width="760" Height="720"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource AppBackgroundBrush}"
         Foreground="{DynamicResource AppForegroundBrush}">
@@ -30,17 +30,45 @@
         </Style>
     </Window.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="22">
+    <Grid>
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="190"/>
+        <ColumnDefinition Width="*"/>
+    </Grid.ColumnDefinitions>
+
+    <!-- Navigation entre les pages (Tag = nom de la page) -->
+    <Border Background="{DynamicResource AppCardBrush}" Padding="10,22">
+        <StackPanel x:Name="NavPanel">
+            <Button Tag="TestPage" Content="Test" Click="NavButton_Click"/>
+            <Button Tag="LightPage" Content="Lumière et LED" Click="NavButton_Click"/>
+            <Button Tag="VibrationPage" Content="Vibrations et gâchettes" Click="NavButton_Click"/>
+            <Button Tag="SticksPage" Content="Sticks et gâchettes" Click="NavButton_Click"/>
+            <Button Tag="RatePage" Content="Fréquence" Click="NavButton_Click"/>
+        </StackPanel>
+    </Border>
+
+    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="22">
         <StackPanel>
 
             <TextBlock x:Name="ControllerNameText" FontSize="22" FontWeight="Bold"/>
+
+            <!-- Test -->
+            <Border x:Name="TestPage" Style="{StaticResource CardStyle}" Margin="0,12,0,14">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TitleStyle}" Text="Test"/>
+                    <TextBlock Style="{StaticResource HintStyle}" Text="Vérifiez les boutons, les sticks et les gâchettes en direct."/>
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="Fréquence mesurée"/>
+                    <TextBlock x:Name="TestRateText" FontSize="20" FontWeight="SemiBold" Text="— Hz"/>
+                    <Button Margin="0,12,0,0" HorizontalAlignment="Left" Padding="14,6" Content="Ouvrir le testeur" Click="OpenTester_Click"/>
+                </StackPanel>
+            </Border>
             <Border Style="{StaticResource CardStyle}" Margin="0,12,0,14" BorderBrush="{DynamicResource AppAccentBrush}" BorderThickness="1">
                 <TextBlock TextWrapping="Wrap"
                            Text="Aperçu de l’interface : les réglages ne sont pas encore appliqués à la manette."/>
             </Border>
 
             <!-- Lumière et LED (envoyé à la manette) -->
-            <Border Style="{StaticResource CardStyle}">
+            <Border x:Name="LightPage" Style="{StaticResource CardStyle}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource TitleStyle}" Text="Lumière et LED"/>
                     <TextBlock Style="{StaticResource HintStyle}" Text="Envoyé à la manette. Steam ou un jeu peut remplacer ces réglages."/>
@@ -63,7 +91,7 @@
             </Border>
 
             <!-- Vibrations et gâchettes adaptatives (envoyé à la manette) -->
-            <Border Style="{StaticResource CardStyle}">
+            <Border x:Name="VibrationPage" Style="{StaticResource CardStyle}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource TitleStyle}" Text="Vibrations et gâchettes"/>
                     <TextBlock Style="{StaticResource HintStyle}" Text="Envoyé à la manette. Les tests sont courts et s’arrêtent à la fermeture de la fenêtre."/>
@@ -85,7 +113,7 @@
             </Border>
 
             <!-- Réglages dans InputOS -->
-            <Border Style="{StaticResource CardStyle}">
+            <Border x:Name="SticksPage" Style="{StaticResource CardStyle}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource TitleStyle}" Text="Sticks et gâchettes"/>
                     <TextBlock Style="{StaticResource HintStyle}" Text="S’applique uniquement dans InputOS : les jeux reçoivent toujours les valeurs d’origine."/>
@@ -109,7 +137,7 @@
             </Border>
 
             <!-- Fréquence -->
-            <Border Style="{StaticResource CardStyle}">
+            <Border x:Name="RatePage" Style="{StaticResource CardStyle}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource TitleStyle}" Text="Fréquence d’interrogation"/>
                     <TextBlock Style="{StaticResource HintStyle}" Text="USB uniquement. La modification utilise le pilote HIDUSBF et demande les droits administrateur."/>
@@ -143,4 +171,5 @@
 
         </StackPanel>
     </ScrollViewer>
+    </Grid>
 </Window>
