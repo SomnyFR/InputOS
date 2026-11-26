@@ -62,10 +62,15 @@
     <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="22">
         <StackPanel>
 
-            <TextBlock x:Name="ControllerNameText" FontSize="22" FontWeight="Bold"/>
+            <TextBlock x:Name="ControllerNameText" FontSize="22" FontWeight="Bold" Margin="0,0,0,12"/>
+
+            <Border Style="{StaticResource CardStyle}" Padding="16,10" BorderBrush="{DynamicResource AppAccentBrush}" BorderThickness="1">
+                <TextBlock TextWrapping="Wrap"
+                           Text="Aperçu de l’interface : les réglages ne sont pas encore appliqués à la manette."/>
+            </Border>
 
             <!-- Page générique des fonctions pas encore développées -->
-            <Border x:Name="PlannedPage" Style="{StaticResource CardStyle}" Margin="0,12,0,14">
+            <Border x:Name="PlannedPage" Style="{StaticResource CardStyle}">
                 <StackPanel>
                     <TextBlock x:Name="PlannedTitleText" Style="{StaticResource TitleStyle}"/>
                     <TextBlock x:Name="PlannedDescriptionText" Style="{StaticResource HintStyle}"/>
@@ -74,24 +79,20 @@
             </Border>
 
             <!-- Test -->
-            <Border x:Name="TestPage" Style="{StaticResource CardStyle}" Margin="0,12,0,14">
+            <Border x:Name="TestPage" Style="{StaticResource CardStyle}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource TitleStyle}" Text="Test"/>
+                    <TextBlock Style="{StaticResource TitleStyle}" Text="Lectures de la manette"/>
                     <TextBlock Style="{StaticResource HintStyle}" Text="Vérifiez les boutons, les sticks et les gâchettes en direct."/>
                     <TextBlock Style="{StaticResource LabelStyle}" Text="Fréquence mesurée"/>
                     <TextBlock x:Name="TestRateText" FontSize="20" FontWeight="SemiBold" Text="— Hz"/>
                     <Button Margin="0,12,0,0" HorizontalAlignment="Left" Padding="14,6" Content="Ouvrir le testeur" Click="OpenTester_Click"/>
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource CardStyle}" Margin="0,12,0,14" BorderBrush="{DynamicResource AppAccentBrush}" BorderThickness="1">
-                <TextBlock TextWrapping="Wrap"
-                           Text="Aperçu de l’interface : les réglages ne sont pas encore appliqués à la manette."/>
-            </Border>
 
             <!-- Lumière et LED (envoyé à la manette) -->
             <Border x:Name="LightPage" Style="{StaticResource CardStyle}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource TitleStyle}" Text="Lumière et LED"/>
+                    <TextBlock Style="{StaticResource TitleStyle}" Text="Barre lumineuse"/>
                     <TextBlock Style="{StaticResource HintStyle}" Text="Envoyé à la manette. Steam ou un jeu peut remplacer ces réglages."/>
                     <TextBlock Style="{StaticResource LabelStyle}" Text="Couleur de la barre lumineuse"/>
                     <WrapPanel x:Name="ColorPresetsPanel"/>
@@ -114,7 +115,7 @@
             <!-- Vibrations et gâchettes adaptatives (envoyé à la manette) -->
             <Border x:Name="VibrationPage" Style="{StaticResource CardStyle}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource TitleStyle}" Text="Vibrations et gâchettes"/>
+                    <TextBlock Style="{StaticResource TitleStyle}" Text="Labo des gâchettes"/>
                     <TextBlock Style="{StaticResource HintStyle}" Text="Envoyé à la manette. Les tests sont courts et s’arrêtent à la fermeture de la fenêtre."/>
                     <TextBlock Style="{StaticResource LabelStyle}" Text="Moteur gauche"/>
                     <Slider Minimum="0" Maximum="100" Value="50"/>
@@ -136,10 +137,10 @@
             <!-- Réglages dans InputOS -->
             <Border x:Name="SticksPage" Style="{StaticResource CardStyle}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource TitleStyle}" Text="Sticks et gâchettes"/>
+                    <TextBlock Style="{StaticResource TitleStyle}" Text="Axes"/>
                     <TextBlock Style="{StaticResource HintStyle}" Text="S’applique uniquement dans InputOS : les jeux reçoivent toujours les valeurs d’origine."/>
                     <TextBlock Style="{StaticResource LabelStyle}" Text="Nom de la manette"/>
-                    <TextBox x:Name="CustomNameBox" Padding="6,4" MaxLength="40"/>
+                    <TextBox x:Name="CustomNameBox" MaxLength="40"/>
                     <TextBlock Style="{StaticResource LabelStyle}" Text="Zone morte du stick gauche (%)"/>
                     <Slider Minimum="0" Maximum="30" Value="5" TickFrequency="1" IsSnapToTickEnabled="True"/>
                     <TextBlock Style="{StaticResource LabelStyle}" Text="Zone morte du stick droit (%)"/>
@@ -160,7 +161,8 @@
             <!-- Fréquence -->
             <Border x:Name="RatePage" Style="{StaticResource CardStyle}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource TitleStyle}" Text="Fréquence d’interrogation"/>
+                    <TextBlock Style="{StaticResource TitleStyle}" Text="Avancé"/>
+                    <TextBlock Style="{StaticResource LabelStyle}" FontWeight="SemiBold" Text="Fréquence d’interrogation"/>
                     <TextBlock Style="{StaticResource HintStyle}" Text="USB uniquement. La modification utilise le pilote HIDUSBF et demande les droits administrateur."/>
                     <TextBlock Style="{StaticResource LabelStyle}" Text="Fréquence mesurée"/>
                     <TextBlock x:Name="MeasuredRateText" FontSize="20" FontWeight="SemiBold" Text="— Hz"/>
