@@ -31,7 +31,7 @@ public partial class MainWindow : Window
     private static readonly Dictionary<string, System.Windows.Media.ImageSource> controllerImages = new();
 
     // Association unique modèle -> illustration, partagée par la liste et le panneau d'informations.
-    private static System.Windows.Media.ImageSource? GetControllerImage(
+    internal static System.Windows.Media.ImageSource? GetControllerImage(
         RawGameController controller)
     {
         string? file =

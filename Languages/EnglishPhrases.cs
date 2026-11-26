@@ -15,6 +15,8 @@ internal static class EnglishPhrases
         ["Paramètres"] = "Settings",
         ["Personnaliser"] = "Customize",
         ["Lectures de la manette"] = "Controller readings",
+        ["Bluetooth / sans fil"] = "Bluetooth / wireless",
+        ["Batterie : {0}"] = "Battery: {0}",
         ["Entrées en direct et calibration"] = "Live inputs and calibration",
         ["Association des boutons"] = "Button mapping",
         ["Boutons, sticks, gestes tactiles et raccourcis"] = "Buttons, sticks, touch gestures and shortcuts",

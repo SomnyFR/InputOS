@@ -34,6 +34,7 @@ public partial class PersonalizationView : UserControl
         string name = ControllerCompatibilityService.GetControllerDisplayName(controller);
         ControllerNameText.Text = name;
         CustomNameBox.Text = name;
+        FillControllerCard(name);
 
         foreach (string hex in PresetColors)
         {
@@ -107,6 +108,23 @@ public partial class PersonalizationView : UserControl
         button.Click += (_, _) => ShowPage(entry);
         navButtons.Add((entry, button));
         return button;
+    }
+
+    private async void FillControllerCard(string name)
+    {
+        CardNameText.Text = name;
+        CardNameText.ToolTip = name;
+
+        ImageSource? image = MainWindow.GetControllerImage(controller);
+        ControllerImage.Source = image;
+        ControllerGlyph.Visibility = image == null ? Visibility.Visible : Visibility.Collapsed;
+
+        // Windows ne distingue pas Bluetooth et récepteur sans fil : « sans fil » couvre les deux.
+        CardConnectionText.Text = controller.IsWireless ? Tr("Bluetooth / sans fil") : Tr("USB");
+
+        CardBatteryText.Text = Tf("Batterie : {0}", Tr("Lecture..."));
+        string? battery = await ControllerBatteryService.GetBatteryDisplayAsync(controller);
+        CardBatteryText.Text = Tf("Batterie : {0}", battery ?? Tr("Non disponible"));
     }
 
     private void ShowPage(NavEntry selected)

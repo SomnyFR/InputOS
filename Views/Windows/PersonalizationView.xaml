@@ -53,10 +53,38 @@
     </Grid.ColumnDefinitions>
 
     <!-- Navigation entre les pages (Tag = nom de la page) -->
-    <Border Background="{DynamicResource AppCardBrush}" Padding="10,22">
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel x:Name="NavPanel"/>
-        </ScrollViewer>
+    <Border Background="{DynamicResource AppCardBrush}" Padding="10,16,10,22">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Carte de la manette : image à gauche sur toute la hauteur, nom puis infos -->
+            <Border Background="{DynamicResource AppBackgroundBrush}" CornerRadius="10" Padding="10" Margin="0,0,0,14">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="72"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Image x:Name="ControllerImage" Stretch="Uniform" VerticalAlignment="Stretch" Margin="0,0,10,0"/>
+                    <TextBlock x:Name="ControllerGlyph" Text="&#xE7FC;" FontFamily="Segoe MDL2 Assets" FontSize="36"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,10,0" Visibility="Collapsed"/>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock x:Name="CardNameText" Foreground="White" FontWeight="Bold" FontSize="15"
+                                   TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="42"/>
+                        <TextBlock x:Name="CardConnectionText" Margin="0,4,0,0" FontSize="12"
+                                   Foreground="{DynamicResource AppSecondaryTextBrush}"/>
+                        <TextBlock x:Name="CardBatteryText" Margin="0,2,0,0" FontSize="12"
+                                   Foreground="{DynamicResource AppSecondaryTextBrush}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="NavPanel"/>
+            </ScrollViewer>
+        </Grid>
     </Border>
 
     <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="22">
