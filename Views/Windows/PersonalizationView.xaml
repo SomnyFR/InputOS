@@ -106,7 +106,24 @@
         </Grid>
     </Border>
 
-    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="16,14">
+    <!-- Lectures de la manette : hors défilement ; le testeur est réduit pour tenir dans la hauteur. -->
+    <DockPanel x:Name="TestPage" Grid.Column="1" Margin="16,14">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+            <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center">
+                <Run Text="Fréquence mesurée : " Foreground="{DynamicResource AppSecondaryTextBrush}"/>
+                <Run x:Name="TestRateText" Text="— Hz" FontWeight="SemiBold"/>
+            </TextBlock>
+            <TextBlock Style="{StaticResource TitleStyle}" Margin="0" Text="Lectures de la manette"/>
+        </DockPanel>
+        <Grid x:Name="TestArea">
+            <!-- Largeur imposée = largeur disponible (les boutons se répartissent) ; réduction seulement si trop haut. -->
+            <Viewbox Stretch="Uniform" StretchDirection="DownOnly" VerticalAlignment="Top">
+                <ContentControl x:Name="TesterHost" Width="{Binding ActualWidth, ElementName=TestArea}"/>
+            </Viewbox>
+        </Grid>
+    </DockPanel>
+
+    <ScrollViewer x:Name="PageScroller" Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="16,14">
         <StackPanel>
 
             <!-- Nom déjà affiché dans la carte de la manette. -->
@@ -123,21 +140,6 @@
                     <TextBlock x:Name="PlannedTitleText" Style="{StaticResource TitleStyle}"/>
                     <TextBlock x:Name="PlannedDescriptionText" Style="{StaticResource HintStyle}"/>
                     <TextBlock x:Name="PlannedNoteText" TextWrapping="Wrap"/>
-                </StackPanel>
-            </Border>
-
-            <!-- Test -->
-            <!-- Les cartes du testeur servent directement de page : pas de carte englobante. -->
-            <Border x:Name="TestPage">
-                <StackPanel>
-                    <DockPanel Margin="0,0,0,10">
-                        <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center">
-                            <Run Text="Fréquence mesurée : " Foreground="{DynamicResource AppSecondaryTextBrush}"/>
-                            <Run x:Name="TestRateText" Text="— Hz" FontWeight="SemiBold"/>
-                        </TextBlock>
-                        <TextBlock Style="{StaticResource TitleStyle}" Margin="0" Text="Lectures de la manette"/>
-                    </DockPanel>
-                    <ContentControl x:Name="TesterHost"/>
                 </StackPanel>
             </Border>
 

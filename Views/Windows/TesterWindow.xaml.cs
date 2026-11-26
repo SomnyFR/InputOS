@@ -317,6 +317,8 @@ public partial class TesterWindow : Window
         Content = null;
         HeaderPanel.Visibility = Visibility.Collapsed; // nom et VID/PID déjà dans la carte de la manette
         RootPanel.Margin = new Thickness(0);
+        if (embeddedContent is ScrollViewer scroller)
+            scroller.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled; // la page réduit le testeur au lieu de défiler
         // Les styles locaux de la fenêtre doivent suivre le contenu.
         embeddedContent.Resources.MergedDictionaries.Add(Resources);
         return embeddedContent;
