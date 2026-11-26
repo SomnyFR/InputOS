@@ -658,7 +658,8 @@
         <!-- Personnalisation affichée à la place de l'accueil (pas de nouvelle fenêtre). -->
         <ContentControl x:Name="PersonalizationHost"
                         Grid.Row="0"
-                        Grid.Column="1"
+                        Grid.Column="0"
+                        Grid.ColumnSpan="2"
                         Visibility="Collapsed"/>
 
         <!-- =========================================================================
