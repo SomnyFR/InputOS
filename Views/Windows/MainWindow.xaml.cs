@@ -75,6 +75,10 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
+        // Version lue dans l’assembly (<Version> du .csproj), pour ne plus la recopier à la main.
+        Version? appVersion = typeof(MainWindow).Assembly.GetName().Version;
+        VersionText.Text = appVersion == null ? "InputOS" : $"InputOS v{appVersion.Major}.{appVersion.Minor}.{appVersion.Build}";
+
 
         InitializeTrayIcon();
 

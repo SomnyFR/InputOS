@@ -691,7 +691,7 @@
 
             <StatusBarItem>
 
-                <TextBlock Text="InputOS v0.1.0"/>
+                <TextBlock x:Name="VersionText"/>
 
             </StatusBarItem>
 

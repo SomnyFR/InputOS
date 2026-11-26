@@ -119,7 +119,6 @@ internal static class EnglishPhrases
         ["État"] = "Status",
         ["Aucun périphérique sélectionné"] = "No device selected",
         ["Prêt"] = "Ready",
-        ["InputOS v0.1.0"] = "InputOS v0.1.0",
         ["InputOS - Test de la manette"] = "InputOS - Controller test",
         ["Manette"] = "Controller",
         ["VID : - | PID : -"] = "VID : - | PID : -",
