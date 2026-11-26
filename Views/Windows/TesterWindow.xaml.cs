@@ -310,6 +310,8 @@ public partial class TesterWindow : Window
     {
         embeddedContent = (FrameworkElement)Content;
         Content = null;
+        HeaderPanel.Visibility = Visibility.Collapsed; // nom et VID/PID déjà dans la carte de la manette
+        RootPanel.Margin = new Thickness(0);
         // Les styles locaux de la fenêtre doivent suivre le contenu.
         embeddedContent.Resources.MergedDictionaries.Add(Resources);
         return embeddedContent;

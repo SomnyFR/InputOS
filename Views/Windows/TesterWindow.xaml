@@ -32,10 +32,10 @@
                     Value="14"/>
 
             <Setter Property="Padding"
-                    Value="22"/>
+                    Value="14"/>
 
             <Setter Property="Margin"
-                    Value="0,0,0,16"/>
+                    Value="0,0,0,10"/>
 
         </Style>
 
@@ -60,6 +60,13 @@
 
         <Style x:Key="StickBorderStyle"
                TargetType="Border">
+
+            <!-- Sticks réduits pour tenir dans la page sans défilement (géométrie interne inchangée). -->
+            <Setter Property="LayoutTransform">
+                <Setter.Value>
+                    <ScaleTransform ScaleX="0.7" ScaleY="0.7"/>
+                </Setter.Value>
+            </Setter>
 
             <Setter Property="Width"
                     Value="200"/>
@@ -86,14 +93,14 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
 
-        <StackPanel Margin="28,26,28,12">
+        <StackPanel x:Name="RootPanel" Margin="28,26,28,12">
 
 
             <!-- =========================================================================
                  FONCTIONNALITÉ : INFORMATIONS MANETTE
                  ========================================================================= -->
 
-            <StackPanel Margin="0,0,0,22">
+            <StackPanel x:Name="HeaderPanel" Margin="0,0,0,22">
 
                 <TextBlock x:Name="ControllerNameText"
                            Text="Manette"
@@ -118,6 +125,12 @@
                  FONCTIONNALITÉ : TEST DES STICKS
                  ========================================================================= -->
 
+            <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
             <Border x:Name="SticksCard" Style="{StaticResource CardStyle}">
 
                 <StackPanel>
@@ -246,6 +259,7 @@
 
 
 
+            <StackPanel Grid.Column="2">
             <!-- Profil « Autre » : entrées nommées génériques, sans schéma de manette. -->
             <Image x:Name="ProfileTypeImage" Visibility="Collapsed" Height="120" Stretch="Uniform" Margin="0,0,0,16"/>
 
@@ -385,6 +399,9 @@
             </Grid>
 
 
+
+            </StackPanel>
+            </Grid>
 
             <!-- =========================================================================
                  FONCTIONNALITÉ : TEST DES BOUTONS
