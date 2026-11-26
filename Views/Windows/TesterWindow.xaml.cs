@@ -272,6 +272,11 @@ public partial class TesterWindow : Window
                 (System.Windows.Media.Brush)FindResource("AppForegroundBrush"));
 
 
+            // Les directions de la croix sont déjà affichées dans l'encadré « Croix (D-Pad) ».
+            // Masquées et non retirées : buttonIndicators reste aligné sur les indices des mappings.
+            if (inputProfile?.Buttons.Mappings[i].Id.StartsWith("Dpad", StringComparison.Ordinal) == true)
+                buttonBorder.Visibility = Visibility.Collapsed;
+
             buttonIndicators.Add(
                 buttonBorder);
 
