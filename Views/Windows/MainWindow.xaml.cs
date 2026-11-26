@@ -625,9 +625,8 @@ public partial class MainWindow : Window
         RawGameController controller)
     {
         var localProfile = ControllerLocalProfileService.Load(controller);
-        TesterButton.IsEnabled =
+        PersonalizeButton.IsEnabled =
             ControllerCompatibilityService.HasValidatedProfile(controller) || localProfile != null;
-        PersonalizeButton.IsEnabled = TesterButton.IsEnabled;
         ControllerCompatibilityWarningText.Text = localProfile != null
             ? Tr("Profil local provisoire actif. Un profil officiel prendra la priorité lorsqu’il sera disponible.")
             : Tr("Manette non compatible. Aidez-nous à l’ajouter à InputOS.");
@@ -744,8 +743,6 @@ public partial class MainWindow : Window
             Visibility.Collapsed;
 
 
-        TesterButton.IsEnabled =
-            false;
         PersonalizeButton.IsEnabled = false;
 
 
@@ -849,51 +846,6 @@ public partial class MainWindow : Window
 
     // ============================================================================
     // FIN FONCTIONNALITÉ : SUGGESTION D'UNE MANETTE
-    // ============================================================================
-
-
-
-    // ============================================================================
-    // FONCTIONNALITÉ : OUVERTURE DU TESTEUR DE MANETTE
-    // ============================================================================
-
-    // ---------------------------------------------------------------------------
-    // LOGIQUE
-    // ---------------------------------------------------------------------------
-
-    private void TesterButton_Click(
-        object sender,
-        RoutedEventArgs e)
-    {
-        if (DeviceTreeView.SelectedItem
-                is not TreeViewItem selectedItem ||
-            selectedItem.Tag
-                is not RawGameController controller)
-        {
-            MessageBox.Show(
-                Tr("Sélectionnez d'abord une manette."),
-                "InputOS",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
-
-
-            return;
-        }
-
-
-        TesterWindow testerWindow =
-            new(controller)
-            {
-                Owner =
-                    this
-            };
-
-
-        testerWindow.Show();
-    }
-
-    // ============================================================================
-    // FIN FONCTIONNALITÉ : OUVERTURE DU TESTEUR DE MANETTE
     // ============================================================================
 
 

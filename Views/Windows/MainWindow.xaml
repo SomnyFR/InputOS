@@ -340,38 +340,6 @@
                 </Button>
 
 
-                <Button x:Name="TesterButton"
-                        IsEnabled="False"
-                        Style="{StaticResource NavButtonStyle}"
-                        Click="TesterButton_Click">
-
-                    <StackPanel Orientation="Horizontal">
-
-                        <TextBlock Text="&#xE7FC;"
-                                   Style="{StaticResource NavGlyphStyle}"/>
-
-                        <TextBlock Text="Tester"/>
-
-                    </StackPanel>
-
-                </Button>
-
-
-                <Button x:Name="PersonalizeButton"
-                        IsEnabled="False"
-                        Style="{StaticResource NavButtonStyle}"
-                        Click="PersonalizeButton_Click">
-
-                    <StackPanel Orientation="Horizontal">
-
-                        <TextBlock Text="&#xE790;"
-                                   Style="{StaticResource NavGlyphStyle}"/>
-
-                        <TextBlock Text="Personnaliser"/>
-
-                    </StackPanel>
-
-                </Button>
 
 
                 <Button Style="{StaticResource NavButtonStyle}"
@@ -472,8 +440,30 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
-                    <TextBlock Text="INFORMATIONS"
-                               Style="{StaticResource SectionTitleStyle}"/>
+                    <DockPanel>
+
+                        <Button x:Name="PersonalizeButton"
+                                DockPanel.Dock="Right"
+                                IsEnabled="False"
+                                VerticalAlignment="Top"
+                                Style="{StaticResource NavButtonStyle}"
+                                Click="PersonalizeButton_Click">
+
+                            <StackPanel Orientation="Horizontal">
+
+                                <TextBlock Text="&#xE790;"
+                                           Style="{StaticResource NavGlyphStyle}"/>
+
+                                <TextBlock Text="Personnaliser"/>
+
+                            </StackPanel>
+
+                        </Button>
+
+                        <TextBlock Text="INFORMATIONS"
+                                   Style="{StaticResource SectionTitleStyle}"/>
+
+                    </DockPanel>
 
 
                     <!-- Illustration du modèle (DualShock 4 et manettes Xbox) ; masquée pour les autres. -->
