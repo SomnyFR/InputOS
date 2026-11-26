@@ -369,7 +369,8 @@
              FONCTIONNALITÉ : GESTION DES PÉRIPHÉRIQUES
              ========================================================================= -->
 
-        <Grid Grid.Row="0"
+        <Grid x:Name="HomeContent"
+              Grid.Row="0"
               Grid.Column="1"
               Margin="32,28,32,20">
 
@@ -438,32 +439,11 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <DockPanel>
-
-                        <Button x:Name="PersonalizeButton"
-                                DockPanel.Dock="Right"
-                                IsEnabled="False"
-                                VerticalAlignment="Top"
-                                Style="{StaticResource NavButtonStyle}"
-                                Click="PersonalizeButton_Click">
-
-                            <StackPanel Orientation="Horizontal">
-
-                                <TextBlock Text="&#xE790;"
-                                           Style="{StaticResource NavGlyphStyle}"/>
-
-                                <TextBlock Text="Personnaliser"/>
-
-                            </StackPanel>
-
-                        </Button>
-
-                        <TextBlock Text="INFORMATIONS"
-                                   Style="{StaticResource SectionTitleStyle}"/>
-
-                    </DockPanel>
+                    <TextBlock Text="INFORMATIONS"
+                               Style="{StaticResource SectionTitleStyle}"/>
 
 
                     <!-- Illustration du modèle (DualShock 4 et manettes Xbox) ; masquée pour les autres. -->
@@ -631,11 +611,55 @@
 
                     </ScrollViewer>
 
+
+                    <!-- Bouton principal : ouvre la personnalisation dans la fenêtre actuelle. -->
+                    <Button x:Name="PersonalizeButton"
+                            Grid.Row="4"
+                            IsEnabled="False"
+                            Margin="0,16,0,0"
+                            Padding="0,12"
+                            HorizontalAlignment="Stretch"
+                            Background="{DynamicResource AppAccentBrush}"
+                            Foreground="White"
+                            FontWeight="SemiBold"
+                            FontSize="15"
+                            Click="PersonalizeButton_Click">
+
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Bg"
+                                        Background="{TemplateBinding Background}"
+                                        CornerRadius="10"
+                                        Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter HorizontalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Bg" Property="Opacity" Value="0.85"/>
+                                    </Trigger>
+                                    <Trigger Property="IsEnabled" Value="False">
+                                        <Setter TargetName="Bg" Property="Opacity" Value="0.35"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+
+                        <TextBlock Text="Personnaliser"/>
+
+                    </Button>
+
                 </Grid>
 
             </Border>
 
         </Grid>
+
+
+        <!-- Personnalisation affichée à la place de l'accueil (pas de nouvelle fenêtre). -->
+        <ContentControl x:Name="PersonalizationHost"
+                        Grid.Row="0"
+                        Grid.Column="1"
+                        Visibility="Collapsed"/>
 
         <!-- =========================================================================
              FIN FONCTIONNALITÉ : GESTION DES PÉRIPHÉRIQUES

@@ -860,8 +860,21 @@ public partial class MainWindow : Window
 
     private void PersonalizeButton_Click(object sender, RoutedEventArgs e)
     {
-        if (DeviceTreeView.SelectedItem is TreeViewItem { Tag: RawGameController controller })
-            new PersonalizationWindow(controller) { Owner = this }.ShowDialog();
+        if (DeviceTreeView.SelectedItem is not TreeViewItem { Tag: RawGameController controller })
+            return;
+
+        PersonalizationView view = new(controller);
+        LocalizationService.Translate(view); // la traduction automatique ne vise que les fenêtres
+        view.BackRequested += () =>
+        {
+            PersonalizationHost.Content = null;
+            PersonalizationHost.Visibility = Visibility.Collapsed;
+            HomeContent.Visibility = Visibility.Visible;
+        };
+
+        PersonalizationHost.Content = view;
+        HomeContent.Visibility = Visibility.Collapsed;
+        PersonalizationHost.Visibility = Visibility.Visible;
     }
 
 

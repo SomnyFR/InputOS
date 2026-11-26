@@ -5,19 +5,23 @@ using Windows.Gaming.Input;
 using InputOS.Services;
 using static InputOS.Services.LocalizationService;
 using Button = System.Windows.Controls.Button;
+using UserControl = System.Windows.Controls.UserControl;
 using Brush = System.Windows.Media.Brush;
 
 namespace InputOS;
 
 // Interface de personnalisation (1.2.2) : aucun réglage n'est encore appliqué ni enregistré.
-public partial class PersonalizationWindow : Window
+public partial class PersonalizationView : UserControl
 {
+    // Demande de retour à l'accueil (la vue est affichée dans MainWindow).
+    public event Action? BackRequested;
+
     private static readonly string[] PresetColors =
         ["#2F6BFF", "#E5342F", "#2FBF5A", "#F2C230", "#B04DE0", "#FFFFFF"];
 
     private readonly RawGameController controller;
 
-    public PersonalizationWindow(RawGameController controller)
+    public PersonalizationView(RawGameController controller)
     {
         InitializeComponent();
         this.controller = controller;
@@ -63,11 +67,11 @@ public partial class PersonalizationWindow : Window
 
     // shortcut: le testeur reste une fenêtre séparée, l'intégrer comme page demande de refondre TesterWindow.
     private void OpenTester_Click(object sender, RoutedEventArgs e) =>
-        new TesterWindow(controller) { Owner = this }.Show();
+        new TesterWindow(controller) { Owner = Window.GetWindow(this) }.Show();
 
     private void NotAvailable_Click(object sender, RoutedEventArgs e) =>
-        MessageBox.Show(this, Tr("Cette fonction n’est pas encore disponible."), "InputOS",
+        MessageBox.Show(Window.GetWindow(this)!, Tr("Cette fonction n’est pas encore disponible."), "InputOS",
             MessageBoxButton.OK, MessageBoxImage.Information);
 
-    private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
+    private void CloseButton_Click(object sender, RoutedEventArgs e) => BackRequested?.Invoke();
 }
