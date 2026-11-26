@@ -627,6 +627,7 @@ public partial class MainWindow : Window
         var localProfile = ControllerLocalProfileService.Load(controller);
         TesterButton.IsEnabled =
             ControllerCompatibilityService.HasValidatedProfile(controller) || localProfile != null;
+        PersonalizeButton.IsEnabled = TesterButton.IsEnabled;
         ControllerCompatibilityWarningText.Text = localProfile != null
             ? Tr("Profil local provisoire actif. Un profil officiel prendra la priorité lorsqu’il sera disponible.")
             : Tr("Manette non compatible. Aidez-nous à l’ajouter à InputOS.");
@@ -745,6 +746,7 @@ public partial class MainWindow : Window
 
         TesterButton.IsEnabled =
             false;
+        PersonalizeButton.IsEnabled = false;
 
 
         ControllerCompatibilityWarning.Visibility =
@@ -903,6 +905,13 @@ public partial class MainWindow : Window
     // ---------------------------------------------------------------------------
     // LOGIQUE
     // ---------------------------------------------------------------------------
+
+    private void PersonalizeButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (DeviceTreeView.SelectedItem is TreeViewItem { Tag: RawGameController controller })
+            new PersonalizationWindow(controller) { Owner = this }.ShowDialog();
+    }
+
 
     private void SettingsButton_Click(
         object sender,

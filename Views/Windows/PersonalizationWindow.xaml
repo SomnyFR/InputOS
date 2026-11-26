@@ -1,0 +1,146 @@
+<Window x:Class="InputOS.PersonalizationWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Personnaliser"
+        Icon="/InputOS;component/Assets/Icons/iOSBlack.ico"
+        Width="560" Height="760"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource AppForegroundBrush}">
+
+    <Window.Resources>
+        <Style x:Key="CardStyle" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource AppCardBrush}"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Padding" Value="20"/>
+            <Setter Property="Margin" Value="0,0,0,14"/>
+        </Style>
+        <Style x:Key="TitleStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,0,0,4"/>
+        </Style>
+        <Style x:Key="HintStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource AppSecondaryTextBrush}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,0,0,12"/>
+        </Style>
+        <Style x:Key="LabelStyle" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,8,0,4"/>
+        </Style>
+    </Window.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="22">
+        <StackPanel>
+
+            <TextBlock x:Name="ControllerNameText" FontSize="22" FontWeight="Bold"/>
+            <Border Style="{StaticResource CardStyle}" Margin="0,12,0,14" BorderBrush="{DynamicResource AppAccentBrush}" BorderThickness="1">
+                <TextBlock TextWrapping="Wrap"
+                           Text="Aperçu de l’interface : les réglages ne sont pas encore appliqués à la manette."/>
+            </Border>
+
+            <!-- Lumière et LED (envoyé à la manette) -->
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TitleStyle}" Text="Lumière et LED"/>
+                    <TextBlock Style="{StaticResource HintStyle}" Text="Envoyé à la manette. Steam ou un jeu peut remplacer ces réglages."/>
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="Couleur de la barre lumineuse"/>
+                    <WrapPanel x:Name="ColorPresetsPanel"/>
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="Luminosité"/>
+                    <Slider Minimum="0" Maximum="100" Value="100"/>
+                    <CheckBox Margin="0,10,0,0" Content="Couleur selon le niveau de batterie"/>
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="LED joueur (DualSense)"/>
+                    <ComboBox SelectedIndex="0">
+                        <ComboBoxItem Content="Automatique"/>
+                        <ComboBoxItem Content="Joueur 1"/>
+                        <ComboBoxItem Content="Joueur 2"/>
+                        <ComboBoxItem Content="Joueur 3"/>
+                        <ComboBoxItem Content="Joueur 4"/>
+                        <ComboBoxItem Content="Éteintes"/>
+                    </ComboBox>
+                    <CheckBox Margin="0,10,0,0" Content="LED du micro allumée (DualSense)"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Vibrations et gâchettes adaptatives (envoyé à la manette) -->
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TitleStyle}" Text="Vibrations et gâchettes"/>
+                    <TextBlock Style="{StaticResource HintStyle}" Text="Envoyé à la manette. Les tests sont courts et s’arrêtent à la fermeture de la fenêtre."/>
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="Moteur gauche"/>
+                    <Slider Minimum="0" Maximum="100" Value="50"/>
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="Moteur droit"/>
+                    <Slider Minimum="0" Maximum="100" Value="50"/>
+                    <Button Margin="0,10,0,0" HorizontalAlignment="Left" Padding="14,6" Content="Tester la vibration" Click="NotAvailable_Click"/>
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="Gâchettes adaptatives (DualSense)"/>
+                    <ComboBox SelectedIndex="0">
+                        <ComboBoxItem Content="Désactivées"/>
+                        <ComboBoxItem Content="Résistance"/>
+                        <ComboBoxItem Content="Cran (arme)"/>
+                        <ComboBoxItem Content="Vibration"/>
+                    </ComboBox>
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="Force"/>
+                    <Slider Minimum="0" Maximum="100" Value="50"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Réglages dans InputOS -->
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TitleStyle}" Text="Sticks et gâchettes"/>
+                    <TextBlock Style="{StaticResource HintStyle}" Text="S’applique uniquement dans InputOS : les jeux reçoivent toujours les valeurs d’origine."/>
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="Nom de la manette"/>
+                    <TextBox x:Name="CustomNameBox" Padding="6,4" MaxLength="40"/>
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="Zone morte du stick gauche (%)"/>
+                    <Slider Minimum="0" Maximum="30" Value="5" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="Zone morte du stick droit (%)"/>
+                    <Slider Minimum="0" Maximum="30" Value="5" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="Courbe de réponse"/>
+                    <ComboBox SelectedIndex="0">
+                        <ComboBoxItem Content="Linéaire"/>
+                        <ComboBoxItem Content="Douce"/>
+                        <ComboBoxItem Content="Agressive"/>
+                    </ComboBox>
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="Début de course des gâchettes (%)"/>
+                    <Slider Minimum="0" Maximum="50" Value="0"/>
+                    <CheckBox Margin="0,10,0,0" Content="Inverser l’axe Y du stick gauche"/>
+                    <CheckBox Margin="0,6,0,0" Content="Inverser l’axe Y du stick droit"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Fréquence -->
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TitleStyle}" Text="Fréquence d’interrogation"/>
+                    <TextBlock Style="{StaticResource HintStyle}" Text="USB uniquement. La modification utilise le pilote HIDUSBF et demande les droits administrateur."/>
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="Fréquence mesurée"/>
+                    <TextBlock x:Name="MeasuredRateText" FontSize="20" FontWeight="SemiBold" Text="— Hz"/>
+                    <Button Margin="0,8,0,0" HorizontalAlignment="Left" Padding="14,6" Content="Mesurer" Click="NotAvailable_Click"/>
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="Fréquence souhaitée"/>
+                    <ComboBox SelectedIndex="0">
+                        <ComboBoxItem Content="Par défaut"/>
+                        <ComboBoxItem Content="250 Hz"/>
+                        <ComboBoxItem Content="500 Hz"/>
+                        <ComboBoxItem Content="1000 Hz"/>
+                        <ComboBoxItem Content="2000 Hz" IsEnabled="False"/>
+                        <ComboBoxItem Content="4000 Hz" IsEnabled="False"/>
+                        <ComboBoxItem Content="8000 Hz" IsEnabled="False"/>
+                    </ComboBox>
+                    <TextBlock Style="{StaticResource HintStyle}" Margin="0,6,0,0"
+                               Text="Au-delà de 1000 Hz, la manette doit être un périphérique USB High-Speed."/>
+                    <WrapPanel>
+                        <Button Margin="0,0,8,0" Padding="14,6" Content="Appliquer" Click="NotAvailable_Click"/>
+                        <Button Margin="0,0,8,0" Padding="14,6" Content="Réinitialiser la fréquence" Click="NotAvailable_Click"/>
+                        <Button Padding="14,6" Content="Tout réinitialiser" Click="NotAvailable_Click"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <WrapPanel HorizontalAlignment="Right">
+                <Button Margin="0,0,8,0" Padding="16,6" Content="Valeurs par défaut" Click="NotAvailable_Click"/>
+                <Button Padding="16,6" Content="Fermer" IsCancel="True" Click="CloseButton_Click"/>
+            </WrapPanel>
+
+        </StackPanel>
+    </ScrollViewer>
+</Window>

@@ -357,6 +357,23 @@
                 </Button>
 
 
+                <Button x:Name="PersonalizeButton"
+                        IsEnabled="False"
+                        Style="{StaticResource NavButtonStyle}"
+                        Click="PersonalizeButton_Click">
+
+                    <StackPanel Orientation="Horizontal">
+
+                        <TextBlock Text="&#xE790;"
+                                   Style="{StaticResource NavGlyphStyle}"/>
+
+                        <TextBlock Text="Personnaliser"/>
+
+                    </StackPanel>
+
+                </Button>
+
+
                 <Button Style="{StaticResource NavButtonStyle}"
                         Click="SettingsButton_Click">
 
