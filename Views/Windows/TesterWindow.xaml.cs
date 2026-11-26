@@ -302,11 +302,36 @@ public partial class TesterWindow : Window
     // LOGIQUE
     // ---------------------------------------------------------------------------
 
+    // Contenu intégré dans la page « Lectures de la manette » (la fenêtre n'est alors jamais affichée).
+    private FrameworkElement? embeddedContent;
+
+    // shortcut: en mode intégré, les messages d'erreur écrits dans Title ne sont pas visibles ; à afficher dans la page plus tard.
+    internal FrameworkElement DetachContent()
+    {
+        embeddedContent = (FrameworkElement)Content;
+        Content = null;
+        // Les styles locaux de la fenêtre doivent suivre le contenu.
+        embeddedContent.Resources.MergedDictionaries.Add(Resources);
+        return embeddedContent;
+    }
+
+    // Arrêt explicite : Closed n'est pas garanti pour une fenêtre jamais affichée.
+    internal void StopEmbedded()
+    {
+        Closed -= TesterWindow_Closed;
+        TesterWindow_Closed(this, EventArgs.Empty);
+        Close();
+    }
+
     private void InputTimer_Tick(
         object? sender,
         EventArgs e)
     {
-        if (!IsActive)
+        bool active = embeddedContent == null
+            ? IsActive
+            : GetWindow(embeddedContent)?.IsActive == true;
+
+        if (!active)
         {
             CenterStickPoints();
 

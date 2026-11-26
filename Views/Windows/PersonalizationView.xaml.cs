@@ -26,6 +26,7 @@ public partial class PersonalizationView : UserControl
     {
         InitializeComponent();
         this.controller = controller;
+        Unloaded += (_, _) => StopTester();
 
         foreach (NavEntry entry in NavEntries)
             NavPanel.Children.Add(CreateNavButton(entry));
@@ -132,6 +133,9 @@ public partial class PersonalizationView : UserControl
         foreach (string page in new[] { "PlannedPage", "TestPage", "LightPage", "VibrationPage", "SticksPage", "RatePage" })
             ((FrameworkElement)FindName(page)).Visibility = page == selected.Page ? Visibility.Visible : Visibility.Collapsed;
 
+        if (selected.Page == "TestPage")
+            ShowTester();
+
         if (selected.Note != null)
         {
             PlannedTitleText.Text = Tr(selected.Title);
@@ -145,9 +149,22 @@ public partial class PersonalizationView : UserControl
                 : Brushes.Transparent;
     }
 
-    // shortcut: le testeur reste une fenêtre séparée, l'intégrer comme page demande de refondre TesterWindow.
-    private void OpenTester_Click(object sender, RoutedEventArgs e) =>
-        new TesterWindow(controller) { Owner = Window.GetWindow(this) }.Show();
+    // Testeur existant affiché dans la page ; arrêté (lecteur et minuterie) quand on quitte la personnalisation.
+    private TesterWindow? tester;
+
+    private void ShowTester()
+    {
+        if (tester != null) return;
+        tester = new TesterWindow(controller);
+        TesterHost.Content = tester.DetachContent();
+    }
+
+    private void StopTester()
+    {
+        TesterHost.Content = null;
+        tester?.StopEmbedded();
+        tester = null;
+    }
 
     private void NotAvailable_Click(object sender, RoutedEventArgs e) =>
         MessageBox.Show(Window.GetWindow(this)!, Tr("Cette fonction n’est pas encore disponible."), "InputOS",
