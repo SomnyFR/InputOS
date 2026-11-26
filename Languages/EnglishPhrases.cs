@@ -17,6 +17,7 @@ internal static class EnglishPhrases
         ["Lectures de la manette"] = "Controller readings",
         ["Bluetooth / sans fil"] = "Bluetooth / wireless",
         ["Revenir en arrière"] = "Go back",
+        ["Croix (D-Pad)"] = "D-Pad",
         ["Fréquence mesurée : "] = "Measured rate: ",
         ["Batterie : {0}"] = "Battery: {0}",
         ["Entrées en direct et calibration"] = "Live inputs and calibration",
