@@ -57,11 +57,30 @@
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
+            <!-- Seul bouton de retour vers l'accueil -->
+            <Button Margin="0,0,0,12" Padding="0,10" Foreground="White" FontWeight="SemiBold"
+                    Background="{DynamicResource AppAccentBrush}" Cursor="Hand" Click="CloseButton_Click">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Opacity" Value="0.85"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+                <TextBlock Text="Revenir en arrière"/>
+            </Button>
+
             <!-- Carte de la manette : image à gauche sur toute la hauteur, nom puis infos -->
-            <Border Background="{DynamicResource AppBackgroundBrush}" CornerRadius="10" Padding="10" Margin="0,0,0,14">
+            <Border Grid.Row="1" Background="{DynamicResource AppBackgroundBrush}" CornerRadius="10" Padding="10" Margin="0,0,0,14">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="72"/>
@@ -81,7 +100,7 @@
                 </Grid>
             </Border>
 
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
                 <StackPanel x:Name="NavPanel"/>
             </ScrollViewer>
         </Grid>
@@ -216,8 +235,7 @@
             </Border>
 
             <WrapPanel HorizontalAlignment="Right">
-                <Button Margin="0,0,8,0" Padding="16,6" Content="Valeurs par défaut" Click="NotAvailable_Click"/>
-                <Button Padding="16,6" Content="Retour" Click="CloseButton_Click"/>
+                <Button Padding="16,6" Content="Valeurs par défaut" Click="NotAvailable_Click"/>
             </WrapPanel>
 
         </StackPanel>
