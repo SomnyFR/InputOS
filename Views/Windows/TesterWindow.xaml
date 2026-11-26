@@ -116,7 +116,7 @@
 
 
             <!-- =========================================================================
-                 FONCTIONNALITÉ : STICKS ET AXES (sticks aux extrémités, axes entre eux ;
+                 FONCTIONNALITÉ : STICKS ET AXES (sticks aux extrémités, axes sous chaque stick ;
                  L2 et R2 au centre du bord extérieur de leur encadré)
                  ========================================================================= -->
 
@@ -135,11 +135,10 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Column="0">
+                    <StackPanel Grid.Column="0" Width="260">
                         <TextBlock Text="Stick gauche" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,6"/>
                         <Border Style="{StaticResource StickBorderStyle}">
                             <Canvas x:Name="LeftStickCanvas" Width="198" Height="198">
@@ -151,43 +150,22 @@
                         <CheckBox x:Name="LeftInvertYAxisCheckBox" Content="Inverser l'axe Y" Margin="0,8,0,0" HorizontalAlignment="Center"
                                   Foreground="{DynamicResource AppForegroundBrush}"
                                   Checked="LeftInvertYAxisCheckBox_Changed" Unchecked="LeftInvertYAxisCheckBox_Changed"/>
+                        <Border Background="{DynamicResource AppCardHoverBrush}" CornerRadius="10" Padding="4,8" Margin="0,8,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="10,0">
+                                    <TextBlock Text="L2" HorizontalAlignment="Center" Foreground="{DynamicResource AppSecondaryTextBrush}"/>
+                                    <TextBlock HorizontalAlignment="Center" FontSize="18"><Run x:Name="LeftTriggerText" Text="0.000" FontWeight="Bold"/></TextBlock>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                    <TextBlock Margin="0,3"><Run Text="Left X : " Foreground="{DynamicResource AppSecondaryTextBrush}"/><Run x:Name="LeftXText" Text="0.000" FontWeight="Bold"/></TextBlock>
+                                    <TextBlock Margin="0,3"><Run Text="Left Y : " Foreground="{DynamicResource AppSecondaryTextBrush}"/><Run x:Name="LeftYText" Text="0.000" FontWeight="Bold"/></TextBlock>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
                     </StackPanel>
 
-                    <Border Grid.Column="1" Background="{DynamicResource AppCardHoverBrush}" CornerRadius="10" Padding="4,10" Margin="12,0,6,0" VerticalAlignment="Center">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="10,0">
-                                <TextBlock Text="L2" HorizontalAlignment="Center" Foreground="{DynamicResource AppSecondaryTextBrush}"/>
-                                <TextBlock HorizontalAlignment="Center" FontSize="18"><Run x:Name="LeftTriggerText" Text="0.000" FontWeight="Bold"/></TextBlock>
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center">
-                                <TextBlock Margin="0,3"><Run Text="Left X : " Foreground="{DynamicResource AppSecondaryTextBrush}"/><Run x:Name="LeftXText" Text="0.000" FontWeight="Bold"/></TextBlock>
-                                <TextBlock Margin="0,3"><Run Text="Left Y : " Foreground="{DynamicResource AppSecondaryTextBrush}"/><Run x:Name="LeftYText" Text="0.000" FontWeight="Bold"/></TextBlock>
-                            </StackPanel>
-                        </Grid>
-                    </Border>
-
-                    <Border Grid.Column="2" Background="{DynamicResource AppCardHoverBrush}" CornerRadius="10" Padding="4,10" Margin="6,0,12,0" VerticalAlignment="Center">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                <TextBlock Margin="0,3"><Run Text="Right X : " Foreground="{DynamicResource AppSecondaryTextBrush}"/><Run x:Name="RightXText" Text="0.000" FontWeight="Bold"/></TextBlock>
-                                <TextBlock Margin="0,3"><Run Text="Right Y : " Foreground="{DynamicResource AppSecondaryTextBrush}"/><Run x:Name="RightYText" Text="0.000" FontWeight="Bold"/></TextBlock>
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="10,0">
-                                <TextBlock Text="R2" HorizontalAlignment="Center" Foreground="{DynamicResource AppSecondaryTextBrush}"/>
-                                <TextBlock HorizontalAlignment="Center" FontSize="18"><Run x:Name="RightTriggerText" Text="0.000" FontWeight="Bold"/></TextBlock>
-                            </StackPanel>
-                        </Grid>
-                    </Border>
-
-                    <StackPanel Grid.Column="3">
+                    <StackPanel Grid.Column="2" Width="260">
                         <TextBlock Text="Stick droit" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,6"/>
                         <Border Style="{StaticResource StickBorderStyle}">
                             <Canvas x:Name="RightStickCanvas" Width="198" Height="198">
@@ -199,6 +177,19 @@
                         <CheckBox x:Name="RightInvertYAxisCheckBox" Content="Inverser l'axe Y" Margin="0,8,0,0" HorizontalAlignment="Center"
                                   Foreground="{DynamicResource AppForegroundBrush}"
                                   Checked="RightInvertYAxisCheckBox_Changed" Unchecked="RightInvertYAxisCheckBox_Changed"/>
+                        <Border Background="{DynamicResource AppCardHoverBrush}" CornerRadius="10" Padding="4,8" Margin="0,8,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="10,0">
+                                    <TextBlock Text="R2" HorizontalAlignment="Center" Foreground="{DynamicResource AppSecondaryTextBrush}"/>
+                                    <TextBlock HorizontalAlignment="Center" FontSize="18"><Run x:Name="RightTriggerText" Text="0.000" FontWeight="Bold"/></TextBlock>
+                                </StackPanel>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                    <TextBlock Margin="0,3"><Run Text="Right X : " Foreground="{DynamicResource AppSecondaryTextBrush}"/><Run x:Name="RightXText" Text="0.000" FontWeight="Bold"/></TextBlock>
+                                    <TextBlock Margin="0,3"><Run Text="Right Y : " Foreground="{DynamicResource AppSecondaryTextBrush}"/><Run x:Name="RightYText" Text="0.000" FontWeight="Bold"/></TextBlock>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
                     </StackPanel>
                 </Grid>
             </Border>
