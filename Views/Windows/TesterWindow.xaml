@@ -61,12 +61,6 @@
         <Style x:Key="StickBorderStyle"
                TargetType="Border">
 
-            <!-- Sticks réduits pour tenir dans la page sans défilement (géométrie interne inchangée). -->
-            <Setter Property="LayoutTransform">
-                <Setter.Value>
-                    <ScaleTransform ScaleX="0.7" ScaleY="0.7"/>
-                </Setter.Value>
-            </Setter>
 
             <Setter Property="Width"
                     Value="200"/>
@@ -416,7 +410,12 @@
 
                     <!-- Les boutons sont générés dynamiquement en C# -->
 
-                    <WrapPanel x:Name="ButtonsPanel"/>
+                    <!-- Boutons réduits à 65 % pour éviter le défilement (icônes et textes gardent leurs proportions). -->
+                    <WrapPanel x:Name="ButtonsPanel">
+                        <WrapPanel.LayoutTransform>
+                            <ScaleTransform ScaleX="0.65" ScaleY="0.65"/>
+                        </WrapPanel.LayoutTransform>
+                    </WrapPanel>
 
                 </StackPanel>
 
