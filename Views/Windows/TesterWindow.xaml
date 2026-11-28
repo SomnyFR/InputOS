@@ -201,19 +201,39 @@
             <Border Style="{StaticResource CardStyle}">
                 <StackPanel>
                     <TextBlock Text="BOUTONS" Style="{StaticResource SectionTitleStyle}"/>
-                    <DockPanel>
-                        <!-- Croix (D-Pad) ; masquée pour les profils « Autre ». -->
-                        <Border x:Name="AxesDPadGrid" DockPanel.Dock="Left" Background="{DynamicResource AppCardHoverBrush}"
-                                CornerRadius="10" Padding="12,8" Margin="0,3,10,3" MinWidth="120" VerticalAlignment="Top">
-                            <StackPanel>
-                                <TextBlock Text="Croix (D-Pad)" Foreground="{DynamicResource AppSecondaryTextBrush}"/>
-                                <TextBlock x:Name="DPadText" Text="Neutre" FontSize="18" FontWeight="Bold"
+                    <!-- Disposition d'une manette : 9 colonnes, gâchettes en haut, croix à gauche,
+                         boutons de face en losange à droite, boutons centraux au milieu.
+                         Les boutons sont placés par CreateButtonIndicators (ButtonSlots). -->
+                    <Grid x:Name="ButtonsPanel" HorizontalAlignment="Center">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="66"/>
+                            <ColumnDefinition Width="66"/>
+                            <ColumnDefinition Width="66"/>
+                            <ColumnDefinition Width="66"/>
+                            <ColumnDefinition Width="66"/>
+                            <ColumnDefinition Width="66"/>
+                            <ColumnDefinition Width="66"/>
+                            <ColumnDefinition Width="66"/>
+                            <ColumnDefinition Width="66"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Croix (D-Pad), à gauche comme sur une manette ; masquée pour les profils « Autre ». -->
+                        <Border x:Name="AxesDPadGrid" Grid.Row="1" Grid.RowSpan="2" Grid.ColumnSpan="2"
+                                Background="{DynamicResource AppCardHoverBrush}"
+                                CornerRadius="10" Padding="10,8" Margin="4">
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <TextBlock Text="Croix (D-Pad)" HorizontalAlignment="Center" Foreground="{DynamicResource AppSecondaryTextBrush}"/>
+                                <TextBlock x:Name="DPadText" Text="Neutre" FontSize="18" FontWeight="Bold" TextAlignment="Center"
                                            Foreground="{DynamicResource AppAccentBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
                         </Border>
-                        <!-- Boutons générés en C# (taille fixée dans CreateButtonIndicators). -->
-                        <WrapPanel x:Name="ButtonsPanel"/>
-                    </DockPanel>
+                    </Grid>
                 </StackPanel>
             </Border>
 

@@ -188,26 +188,56 @@ public partial class TesterWindow : Window
     // CONFIGURATION
     // ---------------------------------------------------------------------------
 
-    // Case sans profil (libellé B0, B1…).
-    private const double ButtonWidth = 76;
+    // Toutes les cases font une cellule (58 px + 4 px de marge = colonne de 66 px).
+    private const double ButtonSize = 58;
 
-    private const double ButtonHeight = 60;
-
-    // Case avec icône : taille de l'icône agrandie + petite marge.
+    // Icône agrandie, puis réduite si besoin pour tenir dans la case (badges longs : Options, Create…).
     private const double IconScale = 1.7;
 
-    private const double IconButtonSize = 58;
+    private const int LayoutRows = 4;
+    private const int LayoutColumns = 9;
+
+    // Emplacement de chaque commande, comme sur une manette (ligne, colonne).
+    // La croix occupe les lignes 1-2, colonnes 0-1 (encadré AxesDPadGrid).
+    private static readonly Dictionary<string, (int Row, int Column)> ButtonSlots = new()
+    {
+        ["LeftTrigger"] = (0, 0), ["LeftShoulder"] = (0, 1), ["Touchpad"] = (0, 4),
+        ["RightShoulder"] = (0, 7), ["RightTrigger"] = (0, 8),
+        ["MenuLeft"] = (1, 3), ["MenuRight"] = (1, 5), ["FaceTop"] = (1, 7),
+        ["FnLeft"] = (2, 2), ["Capture"] = (2, 3), ["Home"] = (2, 4), ["FnRight"] = (2, 5),
+        ["FaceLeft"] = (2, 6), ["FaceRight"] = (2, 8),
+        ["BackLeft"] = (3, 0), ["LeftStick"] = (3, 1), ["Microphone"] = (3, 4),
+        ["RightStick"] = (3, 5), ["FaceBottom"] = (3, 7), ["BackRight"] = (3, 8),
+    };
 
 
     // ---------------------------------------------------------------------------
     // LOGIQUE
     // ---------------------------------------------------------------------------
 
+    // Place une case : à son emplacement de manette, sinon à la suite sous la manette.
+    private void PlaceButton(Border button, string? id, ref int nextFreeSlot)
+    {
+        (int row, int column) = id != null && ButtonSlots.TryGetValue(id, out var slot)
+            ? slot
+            : (LayoutRows + nextFreeSlot / LayoutColumns, nextFreeSlot++ % LayoutColumns);
+
+        while (ButtonsPanel.RowDefinitions.Count <= row)
+            ButtonsPanel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        Grid.SetRow(button, row);
+        Grid.SetColumn(button, column);
+    }
+
     private void CreateButtonIndicators()
     {
-        ButtonsPanel.Children.Clear();
+        // La croix (AxesDPadGrid) fait partie de la grille : ne retirer que les cases de boutons.
+        foreach (Border indicator in buttonIndicators)
+            ButtonsPanel.Children.Remove(indicator);
 
         buttonIndicators.Clear();
+
+        int nextFreeSlot = 0;
 
 
         for (int i = 0; i < (inputProfile?.Buttons.Mappings.Length ?? controller.ButtonCount); i++)
@@ -241,8 +271,14 @@ public partial class TesterWindow : Window
                 icon.HorizontalAlignment = HorizontalAlignment.Center;
                 icon.LayoutTransform = new System.Windows.Media.ScaleTransform(IconScale, IconScale);
 
-                // Icône seule ; le nom reste disponible au survol.
-                content.Children.Add(icon);
+                // Icône seule (réduite si trop large pour la case) ; le nom reste disponible au survol.
+                content.Children.Add(new Viewbox
+                {
+                    Child = icon,
+                    StretchDirection = StretchDirection.DownOnly,
+                    MaxWidth = ButtonSize - 10,
+                    MaxHeight = ButtonSize - 10
+                });
                 content.ToolTip = buttonText.Text;
 
                 buttonContent = content;
@@ -251,11 +287,8 @@ public partial class TesterWindow : Window
 
             Border buttonBorder = new()
             {
-                // Avec icône : case carrée qui s'élargit seulement pour les badges longs (Options, Create…).
-                Width = inputProfile != null ? double.NaN : ButtonWidth,
-                MinWidth = inputProfile != null ? IconButtonSize : 0,
-                Height = inputProfile != null ? IconButtonSize : ButtonHeight,
-                Padding = new Thickness(6, 0, 6, 0),
+                Width = ButtonSize,
+                Height = ButtonSize,
 
                 Margin =
                     new Thickness(4),
@@ -290,6 +323,8 @@ public partial class TesterWindow : Window
             buttonIndicators.Add(
                 buttonBorder);
 
+            if (buttonBorder.Visibility == Visibility.Visible)
+                PlaceButton(buttonBorder, inputProfile?.Buttons.Mappings[i].Id, ref nextFreeSlot);
 
             ButtonsPanel.Children.Add(
                 buttonBorder);
