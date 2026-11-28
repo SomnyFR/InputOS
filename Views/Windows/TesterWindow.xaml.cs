@@ -233,10 +233,10 @@ public partial class TesterWindow : Window
                         buttonText.Text);
 
                 icon.HorizontalAlignment = HorizontalAlignment.Center;
-                icon.Margin = new Thickness(0, 0, 0, 5);
 
+                // Icône seule ; le nom reste disponible au survol.
                 content.Children.Add(icon);
-                content.Children.Add(buttonText);
+                content.ToolTip = buttonText.Text;
 
                 buttonContent = content;
             }
