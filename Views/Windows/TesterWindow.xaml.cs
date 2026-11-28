@@ -52,6 +52,7 @@ public partial class TesterWindow : Window
 
         controller = selectedController;
         inputProfile = DualSenseProfileService.Load(controller) ?? XboxSeriesProfileService.Load(controller)
+            ?? CompatibleProfileService.Load(controller)
             ?? ControllerLocalProfileService.Load(controller);
         // Lecteur choisi par modèle et connexion (profil connu), sinon lecture Windows brute.
         // Un échec du lecteur spécifique retombe sur la lecture brute (avertissement dans le titre).
