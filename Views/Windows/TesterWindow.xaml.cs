@@ -291,6 +291,26 @@ public partial class TesterWindow : Window
                 content.ToolTip = buttonText.Text;
 
                 buttonContent = content;
+
+                string id = inputProfile.Buttons.Mappings[i].Id;
+                if (id is "LeftTrigger" or "RightTrigger")
+                {
+                    // Jauge derrière l'icône, remplie selon l'enfoncement de la gâchette.
+                    Border gauge = new()
+                    {
+                        Height = 0,
+                        VerticalAlignment = VerticalAlignment.Bottom,
+                        CornerRadius = new CornerRadius(0, 0, 9, 9),
+                        Background = new System.Windows.Media.SolidColorBrush(
+                            System.Windows.Media.Color.FromArgb(0x90, 0x00, 0xC2, 0xFF))
+                    };
+                    if (id == "LeftTrigger") leftTriggerGauge = gauge; else rightTriggerGauge = gauge;
+
+                    Grid layered = new();
+                    layered.Children.Add(gauge);
+                    layered.Children.Add(content);
+                    buttonContent = layered;
+                }
             }
 
 
@@ -695,6 +715,19 @@ public partial class TesterWindow : Window
 
         RightTriggerText.Text =
             rightTrigger.ToString("0.000");
+
+        SetGauge(leftTriggerGauge, leftTrigger);
+        SetGauge(rightTriggerGauge, rightTrigger);
+    }
+
+    // Jauges analogiques L2/R2 : remplissage depuis le bas de la case.
+    private Border? leftTriggerGauge;
+    private Border? rightTriggerGauge;
+
+    private static void SetGauge(Border? gauge, double value)
+    {
+        if (gauge != null)
+            gauge.Height = Math.Clamp(value, 0, 1) * (ButtonSize - 2);
     }
 
 
