@@ -197,16 +197,20 @@ public partial class TesterWindow : Window
     private const int LayoutRows = 4;
     private const int LayoutColumns = 9;
 
-    // Emplacement de chaque commande, comme sur une manette (ligne, colonne).
-    // La croix occupe les lignes 1-2, colonnes 0-1 (encadré AxesDPadGrid).
+    // Emplacement de chaque commande, comme sur une manette (ligne, colonne) :
+    //  L2  .   .   Create Pavé Options .   .   R2
+    //  L1  ↑   .   .      PS   .       .   △   R1
+    //  ←   .   →   Fn     Share Fn     □   .   ○
+    //  Pal ↓   .   L3     Mic  R3      .   ✕   Pal
     private static readonly Dictionary<string, (int Row, int Column)> ButtonSlots = new()
     {
-        ["LeftTrigger"] = (0, 0), ["LeftShoulder"] = (0, 1), ["Touchpad"] = (0, 4),
-        ["RightShoulder"] = (0, 7), ["RightTrigger"] = (0, 8),
-        ["MenuLeft"] = (1, 3), ["MenuRight"] = (1, 5), ["FaceTop"] = (1, 7),
-        ["FnLeft"] = (2, 2), ["Capture"] = (2, 3), ["Home"] = (2, 4), ["FnRight"] = (2, 5),
-        ["FaceLeft"] = (2, 6), ["FaceRight"] = (2, 8),
-        ["BackLeft"] = (3, 0), ["LeftStick"] = (3, 1), ["Microphone"] = (3, 4),
+        ["LeftTrigger"] = (0, 0), ["MenuLeft"] = (0, 3), ["Touchpad"] = (0, 4), ["MenuRight"] = (0, 5),
+        ["RightTrigger"] = (0, 8),
+        ["LeftShoulder"] = (1, 0), ["DpadUp"] = (1, 1), ["Home"] = (1, 4), ["FaceTop"] = (1, 7),
+        ["RightShoulder"] = (1, 8),
+        ["DpadLeft"] = (2, 0), ["DpadRight"] = (2, 2), ["FnLeft"] = (2, 3), ["Capture"] = (2, 4),
+        ["FnRight"] = (2, 5), ["FaceLeft"] = (2, 6), ["FaceRight"] = (2, 8),
+        ["BackLeft"] = (3, 0), ["DpadDown"] = (3, 1), ["LeftStick"] = (3, 3), ["Microphone"] = (3, 4),
         ["RightStick"] = (3, 5), ["FaceBottom"] = (3, 7), ["BackRight"] = (3, 8),
     };
 
@@ -238,6 +242,11 @@ public partial class TesterWindow : Window
         buttonIndicators.Clear();
 
         int nextFreeSlot = 0;
+
+        // Avec un profil, la croix est montrée par ses 4 boutons ; l'encadré texte ne sert qu'aux manettes sans profil.
+        AxesDPadGrid.Visibility = inputProfile?.Buttons.Mappings.Any(m => m.Id.StartsWith("Dpad", StringComparison.Ordinal)) == true
+            ? Visibility.Collapsed
+            : AxesDPadGrid.Visibility;
 
 
         for (int i = 0; i < (inputProfile?.Buttons.Mappings.Length ?? controller.ButtonCount); i++)
@@ -314,11 +323,6 @@ public partial class TesterWindow : Window
                 buttonBorder,
                 (System.Windows.Media.Brush)FindResource("AppForegroundBrush"));
 
-
-            // Les directions de la croix sont déjà affichées dans l'encadré « Croix (D-Pad) ».
-            // Masquées et non retirées : buttonIndicators reste aligné sur les indices des mappings.
-            if (inputProfile?.Buttons.Mappings[i].Id.StartsWith("Dpad", StringComparison.Ordinal) == true)
-                buttonBorder.Visibility = Visibility.Collapsed;
 
             buttonIndicators.Add(
                 buttonBorder);
