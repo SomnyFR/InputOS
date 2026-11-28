@@ -154,7 +154,7 @@
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="10,0">
-                                    <TextBlock Text="L2" HorizontalAlignment="Center" Foreground="{DynamicResource AppSecondaryTextBrush}"/>
+                                    <TextBlock x:Name="LeftTriggerLabel" Text="L2" HorizontalAlignment="Center" Foreground="{DynamicResource AppSecondaryTextBrush}"/>
                                     <TextBlock HorizontalAlignment="Center" FontSize="18"><Run x:Name="LeftTriggerText" Text="0.000" FontWeight="Bold"/></TextBlock>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center">
@@ -181,7 +181,7 @@
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="10,0">
-                                    <TextBlock Text="R2" HorizontalAlignment="Center" Foreground="{DynamicResource AppSecondaryTextBrush}"/>
+                                    <TextBlock x:Name="RightTriggerLabel" Text="R2" HorizontalAlignment="Center" Foreground="{DynamicResource AppSecondaryTextBrush}"/>
                                     <TextBlock HorizontalAlignment="Center" FontSize="18"><Run x:Name="RightTriggerText" Text="0.000" FontWeight="Bold"/></TextBlock>
                                 </StackPanel>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Center">

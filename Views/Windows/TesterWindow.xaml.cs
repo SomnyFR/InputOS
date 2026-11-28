@@ -220,10 +220,17 @@ public partial class TesterWindow : Window
     // ---------------------------------------------------------------------------
 
     // Place une case : à son emplacement de manette, sinon à la suite sous la manette.
-    private void PlaceButton(Border button, string? id, ref int nextFreeSlot)
+    // Manettes sans pavé tactile (Xbox) : View/Menu descendent au centre, à hauteur de LB/RB.
+    private static readonly Dictionary<string, (int Row, int Column)> NoTouchpadSlots = new()
     {
-        (int row, int column) = id != null && ButtonSlots.TryGetValue(id, out var slot)
-            ? slot
+        ["MenuLeft"] = (1, 3), ["MenuRight"] = (1, 5),
+    };
+
+    private void PlaceButton(Border button, string? id, bool hasTouchpad, ref int nextFreeSlot)
+    {
+        (int row, int column) =
+            id != null && !hasTouchpad && NoTouchpadSlots.TryGetValue(id, out var xboxSlot) ? xboxSlot
+            : id != null && ButtonSlots.TryGetValue(id, out var slot) ? slot
             : (LayoutRows + nextFreeSlot / LayoutColumns, nextFreeSlot++ % LayoutColumns);
 
         while (ButtonsPanel.RowDefinitions.Count <= row)
@@ -242,6 +249,12 @@ public partial class TesterWindow : Window
         buttonIndicators.Clear();
 
         int nextFreeSlot = 0;
+        bool hasTouchpad = inputProfile?.Buttons.Mappings.Any(m => m.Id == "Touchpad") == true;
+
+        // Noms des gâchettes selon la marque (LT/RT sur Xbox, L2/R2 sinon).
+        bool xbox = controller.HardwareVendorId == 0x045E;
+        LeftTriggerLabel.Text = xbox ? "LT" : "L2";
+        RightTriggerLabel.Text = xbox ? "RT" : "R2";
 
         // Avec un profil, la croix est montrée par ses 4 boutons ; l'encadré texte ne sert qu'aux manettes sans profil.
         AxesDPadGrid.Visibility = inputProfile?.Buttons.Mappings.Any(m => m.Id.StartsWith("Dpad", StringComparison.Ordinal)) == true
@@ -348,7 +361,7 @@ public partial class TesterWindow : Window
                 buttonBorder);
 
             if (buttonBorder.Visibility == Visibility.Visible)
-                PlaceButton(buttonBorder, inputProfile?.Buttons.Mappings[i].Id, ref nextFreeSlot);
+                PlaceButton(buttonBorder, inputProfile?.Buttons.Mappings[i].Id, hasTouchpad, ref nextFreeSlot);
 
             ButtonsPanel.Children.Add(
                 buttonBorder);
