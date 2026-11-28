@@ -116,9 +116,10 @@
             <TextBlock Style="{StaticResource TitleStyle}" Margin="0" Text="Lectures de la manette"/>
         </DockPanel>
         <Grid x:Name="TestArea">
-            <!-- Largeur imposée = largeur disponible (les boutons se répartissent) ; réduction seulement si trop haut. -->
-            <Viewbox Stretch="Uniform" StretchDirection="DownOnly" VerticalAlignment="Top">
-                <ContentControl x:Name="TesterHost" Width="{Binding ActualWidth, ElementName=TestArea}"/>
+            <!-- Format figé : le testeur est mis en page à 670 px de large (disposition validée),
+                 puis agrandi ou réduit en bloc selon la fenêtre, sans jamais changer de disposition. -->
+            <Viewbox Stretch="Uniform" StretchDirection="Both" VerticalAlignment="Top" HorizontalAlignment="Center">
+                <ContentControl x:Name="TesterHost" Width="670"/>
             </Viewbox>
         </Grid>
     </DockPanel>
