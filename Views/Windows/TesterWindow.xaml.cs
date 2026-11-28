@@ -188,9 +188,15 @@ public partial class TesterWindow : Window
     // CONFIGURATION
     // ---------------------------------------------------------------------------
 
-    private const double ButtonWidth = 118;
+    // Case sans profil (libellé B0, B1…).
+    private const double ButtonWidth = 76;
 
-    private const double ButtonHeight = 92;
+    private const double ButtonHeight = 60;
+
+    // Case avec icône : taille de l'icône agrandie + petite marge.
+    private const double IconScale = 1.7;
+
+    private const double IconButtonSize = 58;
 
 
     // ---------------------------------------------------------------------------
@@ -233,6 +239,7 @@ public partial class TesterWindow : Window
                         buttonText.Text);
 
                 icon.HorizontalAlignment = HorizontalAlignment.Center;
+                icon.LayoutTransform = new System.Windows.Media.ScaleTransform(IconScale, IconScale);
 
                 // Icône seule ; le nom reste disponible au survol.
                 content.Children.Add(icon);
@@ -244,11 +251,14 @@ public partial class TesterWindow : Window
 
             Border buttonBorder = new()
             {
-                Width = ButtonWidth,
-                Height = ButtonHeight,
+                // Avec icône : case carrée qui s'élargit seulement pour les badges longs (Options, Create…).
+                Width = inputProfile != null ? double.NaN : ButtonWidth,
+                MinWidth = inputProfile != null ? IconButtonSize : 0,
+                Height = inputProfile != null ? IconButtonSize : ButtonHeight,
+                Padding = new Thickness(6, 0, 6, 0),
 
                 Margin =
-                    new Thickness(5),
+                    new Thickness(4),
 
                 BorderThickness =
                     new Thickness(1),

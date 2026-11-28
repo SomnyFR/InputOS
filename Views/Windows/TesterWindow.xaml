@@ -211,12 +211,8 @@
                                            Foreground="{DynamicResource AppAccentBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
                         </Border>
-                        <!-- Boutons générés en C#, réduits à 65 % pour éviter le défilement. -->
-                        <WrapPanel x:Name="ButtonsPanel">
-                            <WrapPanel.LayoutTransform>
-                                <ScaleTransform ScaleX="0.65" ScaleY="0.65"/>
-                            </WrapPanel.LayoutTransform>
-                        </WrapPanel>
+                        <!-- Boutons générés en C# (taille fixée dans CreateButtonIndicators). -->
+                        <WrapPanel x:Name="ButtonsPanel"/>
                     </DockPanel>
                 </StackPanel>
             </Border>
