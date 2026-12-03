@@ -17,6 +17,7 @@ internal static class EnglishPhrases
         ["Lectures de la manette"] = "Controller readings",
         ["Bluetooth / sans fil"] = "Bluetooth / wireless",
         ["Revenir en arrière"] = "Go back",
+        ["Pas encore disponible"] = "Not available yet",
         ["Réinitialiser"] = "Reset",
         ["Tous les réglages de personnalisation de cette manette (sur cette connexion) vont être effacés : nom, boutons, axes, lumière, pavé tactile, gyroscope, gâchettes et vibrations. La fréquence n’est pas modifiée."] = "All customization settings of this controller (on this connection) will be erased: name, buttons, axes, lights, touchpad, gyro, triggers and vibration. The polling rate is not changed.",
         ["Personnalisation réinitialisée : {0}"] = "Customization reset: {0}",

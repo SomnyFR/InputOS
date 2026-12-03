@@ -295,8 +295,6 @@
                     <!-- Aperçu en direct : point gris = valeur brute, point bleu = valeur corrigée. -->
                     <UniformGrid x:Name="AxisPreview" Columns="2"/>
                     <TextBlock x:Name="TriggerPreviewText" HorizontalAlignment="Center" Margin="0,6,0,0"/>
-                    <TextBlock Style="{StaticResource LabelStyle}" Text="Nom de la manette"/>
-                    <TextBox x:Name="CustomNameBox" MaxLength="40"/>
                     <TextBlock Style="{StaticResource LabelStyle}" Text="Zone morte du stick gauche (%)"/>
                     <Slider x:Name="LeftDeadzoneSlider" Minimum="0" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True"/>
                     <TextBlock Style="{StaticResource LabelStyle}" Text="Zone morte du stick droit (%)"/>
@@ -384,6 +382,8 @@
             <Border x:Name="RatePage" Style="{StaticResource CardStyle}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource TitleStyle}" Text="Avancé"/>
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="Nom de la manette"/>
+                    <TextBox x:Name="CustomNameBox" MaxLength="40" Margin="0,0,0,10"/>
                     <TextBlock Style="{StaticResource LabelStyle}" FontWeight="SemiBold" Text="Fréquence d’interrogation"/>
                     <TextBlock Style="{StaticResource HintStyle}" Text="USB uniquement. La modification utilise le pilote HIDUSBF et demande les droits administrateur."/>
                     <TextBlock Style="{StaticResource LabelStyle}" Text="Fréquence mesurée"/>

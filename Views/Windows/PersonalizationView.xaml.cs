@@ -262,7 +262,7 @@ public partial class PersonalizationView : UserControl
     }
 
     // Page = élément XAML existant, ou PlannedPage avec Note (fonction pas encore développée).
-    private sealed record NavEntry(string Glyph, string Title, string Subtitle, string Page, string? Note = null);
+    private sealed record NavEntry(string Glyph, string Title, string Subtitle, string Page, string? Note = null, bool Available = true);
 
     private const string NoDriverNote = "Prévu sans pilote : fonctionne dans InputOS et peut piloter le clavier et la souris de Windows.";
     private const string DriverNote = "Pour que les jeux voient ces réglages comme une manette, il faudrait un pilote de manette virtuelle, exclu pour l’instant. Prévu d’abord dans InputOS et vers le clavier et la souris.";
@@ -271,7 +271,7 @@ public partial class PersonalizationView : UserControl
     [
         new("", "Lectures de la manette", "Entrées en direct et calibration", "TestPage"),
         new("", "Boutons", "Touches, clics, macros et programmes", "MappingPage"),
-        new("", "Axes", "Sticks, gâchettes, zones mortes et courbes", "SticksPage"),
+        new("", "Axes", "Sticks, gâchettes, zones mortes et courbes", "SticksPage", Available: false),
         new("", "Barre lumineuse", "Couleur, batterie, clignotement et charge", "LightPage"),
         new("", "Pavé tactile", "Souris, gestes, transmission et position", "TouchPage"),
         new("", "Gyroscope", "Visée par mouvement, direction et balayages", "GyroPage"),
@@ -301,7 +301,7 @@ public partial class PersonalizationView : UserControl
         texts.Children.Add(new TextBlock { Text = Tr(entry.Title), FontSize = 15, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
         texts.Children.Add(new TextBlock
         {
-            Text = Tr(entry.Subtitle),
+            Text = Tr(entry.Available ? entry.Subtitle : "Pas encore disponible"),
             FontSize = 12,
             TextWrapping = TextWrapping.Wrap,
             Foreground = (Brush)FindResource("AppSecondaryTextBrush")
@@ -312,6 +312,12 @@ public partial class PersonalizationView : UserControl
 
         Button button = new() { Content = content, Style = (Style)FindResource("NavItemStyle") };
         button.Click += (_, _) => ShowPage(entry);
+        // Fonction gardée mais grisée : elle attend une manette virtuelle pour agir dans les jeux.
+        if (!entry.Available)
+        {
+            button.IsEnabled = false;
+            button.Opacity = 0.4;
+        }
         navButtons.Add((entry, button));
         return button;
     }
@@ -319,6 +325,11 @@ public partial class PersonalizationView : UserControl
     // ---- Axes : réglages logiciels, seulement dans InputOS. ----
 
     private AxisSettings axisSettings = new();
+
+    // Tant que la page « Axes » est grisée, ses corrections enregistrées ne sont pas appliquées
+    // (elles restent sur le disque). L'inversion Y, réglable dans le testeur, reste active.
+    private static AxisSettings Applied(AxisSettings settings) => NavEntries.Any(e => e.Page == "SticksPage" && e.Available)
+        ? settings : new AxisSettings(Name: settings.Name, InvertLeftY: settings.InvertLeftY, InvertRightY: settings.InvertRightY);
 
     private void SetUpAxisPage()
     {
@@ -353,7 +364,7 @@ public partial class PersonalizationView : UserControl
             CardNameText.Text = ControllerNameText.Text = axisSettings.Name ?? usual;
             if (tester != null)
             {
-                tester.AxisSettings = axisSettings;
+                tester.AxisSettings = Applied(axisSettings);
                 tester.LeftInvertYAxisCheckBox.IsChecked = axisSettings.InvertLeftY;
                 tester.RightInvertYAxisCheckBox.IsChecked = axisSettings.InvertRightY;
             }
@@ -1122,7 +1133,7 @@ public partial class PersonalizationView : UserControl
     {
         if (tester != null) return;
         tester = new TesterWindow(controller);
-        tester.AxisSettings = axisSettings;
+        tester.AxisSettings = Applied(axisSettings);
         tester.LeftInvertYAxisCheckBox.IsChecked = axisSettings.InvertLeftY;
         tester.RightInvertYAxisCheckBox.IsChecked = axisSettings.InvertRightY;
         // Les cases du testeur et celles de la page « Axes » sont le même réglage.
