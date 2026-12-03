@@ -186,14 +186,12 @@ public sealed class MotionDevice : IDisposable
 
     public MotionSample? Latest => (MotionSample?)Volatile.Read(ref latest);
 
-    public static bool IsSupported(ushort vendor, ushort product) => ControllerLedService.IsSupported(vendor, product);
-
     // Démarre, met à jour ou arrête la lecture d'une manette. preview : la page est ouverte et affiche les mesures.
     // À appeler depuis le fil de l'interface.
     public static MotionDevice? Update(RawGameController controller, MotionSettings wanted, bool preview)
     {
         ushort vendor = controller.HardwareVendorId, product = controller.HardwareProductId;
-        if (!IsSupported(vendor, product)) return null;
+        if (!PersonalizationSupport.IsAvailable(vendor, product, controller.IsWireless)) return null;
         string identity = controller.NonRoamableId;
         running.TryGetValue(identity, out MotionDevice? device);
         if (device is { stopped: true }) { running.Remove(identity); device = null; }

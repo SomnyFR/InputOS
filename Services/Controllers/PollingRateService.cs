@@ -138,7 +138,7 @@ public static class PollingRateService
             if (args.Length != 3 || !AllowedInstance.IsMatch(args[1]) || !int.TryParse(args[2], out int interval) ||
                 !FilteredInstances().Contains(args[1], StringComparer.OrdinalIgnoreCase)) return 1;
             ushort product = Convert.ToUInt16(args[1].Substring(args[1].IndexOf("PID_", StringComparison.OrdinalIgnoreCase) + 4, 4), 16);
-            if (IsHighSpeed(0x054C, product) is not bool highSpeed ||
+            if (!PersonalizationSupport.IsAvailable(0x054C, product, wireless: false) || IsHighSpeed(0x054C, product) is not bool highSpeed ||
                 Choices(highSpeed).All(choice => choice.Interval != interval)) return 1;
 
             using (RegistryKey? key = OpenDriverKey(args[1], true))

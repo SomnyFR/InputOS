@@ -33,8 +33,19 @@ public partial class PersonalizationView : UserControl
         Unloaded += (_, _) => StopTester();
         StartRateMeter();
 
+        // Pages de réglage : masquées pour les manettes et connexions non essayées.
         foreach (NavEntry entry in NavEntries)
-            NavPanel.Children.Add(CreateNavButton(entry));
+            if (Customizable || entry.Page is "TestPage" or "RatePage" or "JournalPage")
+                NavPanel.Children.Add(CreateNavButton(entry));
+        if (!Customizable)
+            NavPanel.Children.Add(new TextBlock
+            {
+                Text = Tr("Les réglages de personnalisation ne sont proposés que pour la DualSense en USB."),
+                TextWrapping = TextWrapping.Wrap,
+                FontSize = 12,
+                Margin = new Thickness(12, 10, 12, 4),
+                Foreground = (Brush)FindResource("AppSecondaryTextBrush")
+            });
         ShowPage(NavEntries[0]);
 
         string name = AxisSettingsService.DisplayName(controller);
@@ -185,8 +196,10 @@ public partial class PersonalizationView : UserControl
         return System.Windows.Media.Color.FromRgb(r, g, b);
     }
 
-    private bool LedSupported =>
-        ControllerLedService.IsSupported(controller.HardwareVendorId, controller.HardwareProductId);
+    private bool Customizable => PersonalizationSupport.IsAvailable(
+        controller.HardwareVendorId, controller.HardwareProductId, controller.IsWireless);
+
+    private bool LedSupported => Customizable;
 
     private void SetUpLedPage()
     {
@@ -499,7 +512,7 @@ public partial class PersonalizationView : UserControl
     {
         ushort vendor = controller.HardwareVendorId, product = controller.HardwareProductId;
         bool wireless = controller.IsWireless;
-        if (!MotionDevice.IsSupported(vendor, product))
+        if (!Customizable)
         {
             MappingStatusText.Text = Tr("Disponible uniquement sur DualShock 4 et DualSense.");
             return;
@@ -702,7 +715,7 @@ public partial class PersonalizationView : UserControl
     {
         ushort vendor = controller.HardwareVendorId, product = controller.HardwareProductId;
         bool wireless = controller.IsWireless;
-        if (!MotionDevice.IsSupported(vendor, product))
+        if (!Customizable)
         {
             TouchControls.IsEnabled = GyroControls.IsEnabled = false;
             TouchStatusText.Text = GyroStatusText.Text = Tr("Disponible uniquement sur DualShock 4 et DualSense.");
@@ -783,7 +796,7 @@ public partial class PersonalizationView : UserControl
     {
         ushort vendor = controller.HardwareVendorId, product = controller.HardwareProductId;
         bool? highSpeed = PollingRateService.IsHighSpeed(vendor, product);
-        string? instance = highSpeed == null || controller.IsWireless
+        string? instance = highSpeed == null || !Customizable
             ? null : PollingRateService.FindFilteredInstance(vendor, product);
 
         foreach ((int hz, int interval) in PollingRateService.Choices(highSpeed ?? false))
@@ -802,6 +815,13 @@ public partial class PersonalizationView : UserControl
         ResetAllRateButton.IsEnabled = PollingRateService.HasBackups();
 
         DriverPageButton.Visibility = instance == null ? Visibility.Visible : Visibility.Collapsed;
+        if (!Customizable)
+        {
+            // Réglage de fréquence masqué ; la réinitialisation reste possible s'il y a une sauvegarde.
+            DriverStatusText.Visibility = DriverPageButton.Visibility = RateControls.Visibility =
+                ApplyRateButton.Visibility = ResetRateButton.Visibility = Visibility.Collapsed;
+            if (!PollingRateService.HasBackups()) ResetAllRateButton.Visibility = Visibility.Collapsed;
+        }
         DriverPageButton.Click += (_, _) => System.Diagnostics.Process.Start(
             new System.Diagnostics.ProcessStartInfo(PollingRateService.DriverPage) { UseShellExecute = true });
 
