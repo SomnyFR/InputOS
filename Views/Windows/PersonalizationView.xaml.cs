@@ -275,8 +275,6 @@ public partial class PersonalizationView : UserControl
         new("", "Barre lumineuse", "Couleur, batterie, clignotement et charge", "LightPage"),
         new("", "Pavé tactile", "Souris, gestes, transmission et position", "TouchPage"),
         new("", "Gyroscope", "Visée par mouvement, direction et balayages", "GyroPage"),
-        new("", "Haptique audio", "Transformer le son du système ou d’une application en vibrations", "PlannedPage",
-            "DualSense en USB uniquement : les vibrations haptiques passent par la sortie audio de la manette. À étudier."),
         new("", "Gâchettes", "Effets de gâchettes adaptatives persistants", "TriggerPage"),
         new("\uE877", "Vibrations", "Moteurs de la manette et essai", "RumblePage"),
         new("", "Avancé", "Fréquence, latence et compatibilité", "RatePage"),
