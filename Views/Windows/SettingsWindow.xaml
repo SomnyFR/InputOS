@@ -6,7 +6,7 @@
         Icon="/InputOS;component/Assets/Icons/iOSBlack.ico"
 
         Width="460"
-        Height="700"
+        Height="760"
 
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
@@ -275,6 +275,23 @@
                             Content="{DynamicResource Settings.Cache.Delete}"
                             Padding="12,4"
                             Click="DeleteLogsButton_Click"/>
+                </Grid>
+
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Settings.Cache.Custom}"
+                                   FontWeight="SemiBold"/>
+                        <TextBlock x:Name="CustomSizeText"
+                                   Foreground="{DynamicResource AppSecondaryTextBrush}"/>
+                    </StackPanel>
+                    <Button Grid.Column="1"
+                            Content="{DynamicResource Settings.Cache.Delete}"
+                            Padding="12,4"
+                            Click="DeleteCustomButton_Click"/>
                 </Grid>
 
                 <Grid>

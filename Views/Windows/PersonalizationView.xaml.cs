@@ -50,6 +50,7 @@ public partial class PersonalizationView : UserControl
                 selectedColor = color;
                 SendColor();
                 RememberColor(color);
+                colorChosen?.Invoke();
             };
             recentSwatches.Add(swatch);
             ColorPresetsPanel.Children.Add(swatch);
@@ -65,6 +66,7 @@ public partial class PersonalizationView : UserControl
     // ---- Barre lumineuse et LED : envoyées à la manette au moment où l'utilisateur les change. ----
 
     private System.Windows.Media.Color? selectedColor;
+    private event Action? colorChosen;
 
     private readonly List<Button> recentSwatches = [];
 
@@ -160,6 +162,7 @@ public partial class PersonalizationView : UserControl
             Canvas.SetTop(PaletteMarker, y - PaletteMarker.Height / 2);
             PaletteMarker.Visibility = Visibility.Visible;
             SendColor();
+            colorChosen?.Invoke();
         }
 
         // La manette suit la souris pendant le glissement.
@@ -198,12 +201,47 @@ public partial class PersonalizationView : UserControl
 
         PlayerLedBox.SelectionChanged += (_, _) =>
         {
-            // Index 0 : inchangées ; 1 à 4 : joueurs ; 5 : éteintes.
-            byte?[] patterns = [null, 0x04, 0x0A, 0x15, 0x1B, 0x00];
-            if (patterns[Math.Max(0, PlayerLedBox.SelectedIndex)] is byte pattern)
+            if (LightSettingsService.PlayerPatterns[Math.Max(0, PlayerLedBox.SelectedIndex)] is byte pattern)
                 _ = SendLed(new LedCommand(PlayerLeds: pattern));
         };
         SetUpMicModes();
+        RestoreAndSaveLights();
+    }
+
+    // Recharge les réglages enregistrés de cette manette, puis enregistre chaque changement.
+    private void RestoreAndSaveLights()
+    {
+        ushort vendor = controller.HardwareVendorId, product = controller.HardwareProductId;
+        bool wireless = controller.IsWireless;
+
+        if (LightSettingsService.Load(vendor, product, wireless) is { } saved)
+        {
+            if (LightSettingsService.TryParseColor(saved.Color, out byte r, out byte g, out byte b))
+                selectedColor = System.Windows.Media.Color.FromRgb(r, g, b);
+            // Les gestionnaires déjà branchés renvoient chaque réglage à la manette.
+            BrightnessSlider.Value = Math.Clamp(saved.Brightness, 0, 100);
+            BarModeBox.SelectedIndex = Math.Clamp(saved.BarMode, 0, BarModeBox.Items.Count - 1);
+            PlayerLedBox.SelectedIndex = Math.Clamp(saved.PlayerLed, 0, PlayerLedBox.Items.Count - 1);
+            MicModeBox.SelectedIndex = Math.Clamp(saved.MicMode, 0, MicModeBox.Items.Count - 1);
+            if (selectedColor != null) SendColor();
+        }
+
+        void Save() => LightSettingsService.Save(vendor, product, wireless, new LightSettings(
+            Color: selectedColor is { } color ? $"#{color.R:X2}{color.G:X2}{color.B:X2}" : null,
+            Brightness: BrightnessSlider.Value, BarMode: BarModeBox.SelectedIndex,
+            PlayerLed: PlayerLedBox.SelectedIndex, MicMode: MicModeBox.SelectedIndex));
+
+        // Écriture différée : un curseur ou la palette changent des dizaines de fois par seconde.
+        System.Windows.Threading.DispatcherTimer delay = new() { Interval = TimeSpan.FromMilliseconds(400) };
+        bool dirty = false;
+        void Changed() { dirty = true; delay.Stop(); delay.Start(); }
+        delay.Tick += (_, _) => { delay.Stop(); dirty = false; Save(); };
+        colorChosen += Changed;
+        BrightnessSlider.ValueChanged += (_, _) => Changed();
+        BarModeBox.SelectionChanged += (_, _) => Changed();
+        PlayerLedBox.SelectionChanged += (_, _) => Changed();
+        MicModeBox.SelectionChanged += (_, _) => Changed();
+        Unloaded += (_, _) => { delay.Stop(); if (dirty) Save(); };
     }
 
     // Modes de la LED du micro : index de MicModeBox. 1 à 3 sont gérés par la manette, 4 à 7 par InputOS.

@@ -93,6 +93,8 @@ public partial class SettingsWindow : Window
         ProfilesSizeText.Text = FormatSize(profiles);
         LogsSizeText.Text = FormatSize(DiagnosticLogService.GetSize());
         SettingsSizeText.Text = FormatSize(SettingsService.GetSize());
+        try { CustomSizeText.Text = FormatSize(LightSettingsService.GetSize()); }
+        catch (Exception) { CustomSizeText.Text = FormatSize(0); }
     }
 
     private void LoadSettingsIntoInterface()
@@ -172,6 +174,17 @@ public partial class SettingsWindow : Window
         RefreshCacheSizes();
     }
 
+    private void DeleteCustomButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!Confirm(settings.SkipDeleteCustomWarning, Tr("les personnalisations des manettes"), v => settings.SkipDeleteCustomWarning = v))
+            return;
+
+        try { LightSettingsService.Delete(); }
+        catch (Exception ex) { MessageBox.Show(this, ex.Message, "InputOS", MessageBoxButton.OK, MessageBoxImage.Warning); }
+
+        RefreshCacheSizes();
+    }
+
     private void DeleteSettingsButton_Click(object sender, RoutedEventArgs e)
     {
         if (!Confirm(settings.SkipDeleteSettingsWarning, Tr(Tr("les paramètres (settings.json)")), v => settings.SkipDeleteSettingsWarning = v))
@@ -187,6 +200,7 @@ public partial class SettingsWindow : Window
         settings.SkipDeleteProfilesWarning = false;
         settings.SkipDeleteSettingsWarning = false;
         settings.SkipDeleteLogsWarning = false;
+        settings.SkipDeleteCustomWarning = false;
         LoadSettingsIntoInterface();
     }
 

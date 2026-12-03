@@ -428,6 +428,8 @@ public partial class MainWindow : Window
             controllersRoot.Items.Add(
                 controllerItem);
 
+            LightSettingsService.ApplySaved(controller);
+
 
             detectedControllerCount++;
         }

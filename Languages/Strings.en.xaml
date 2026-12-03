@@ -19,5 +19,6 @@
     <sys:String x:Key="Settings.Cache.Logs">Debug logs</sys:String>
     <sys:String x:Key="Settings.Cache.NoLogs">The application does not write any log.</sys:String>
     <sys:String x:Key="Settings.Cache.Delete">Delete</sys:String>
+    <sys:String x:Key="Settings.Cache.Custom">Customizations</sys:String>
     <sys:String x:Key="Settings.Cache.Misc">Miscellaneous settings</sys:String>
 </ResourceDictionary>
