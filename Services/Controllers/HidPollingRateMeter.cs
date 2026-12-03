@@ -57,7 +57,7 @@ public sealed class HidPollingRateMeter : IDisposable
                 }
                 Pause(clock);
                 double seconds = window.Elapsed.TotalSeconds;
-                if (seconds < 0.25) continue;
+                if (seconds < 1) continue; // fenêtre d’une seconde : à 125 Hz, 250 ms ne donnaient que des pas de 4 Hz
                 latest = new Sample(count / seconds, worst);
                 window.Restart();
                 count = 0;

@@ -836,7 +836,7 @@ public partial class PersonalizationView : UserControl
             if (!PollingRateService.HasBackups()) ResetAllRateButton.Visibility = Visibility.Collapsed;
             DriverStatusText.Visibility = Visibility.Visible;
             DriverStatusText.Text = Xbox
-                ? Tr("Mesure Xbox : bougez un stick sans arrêt. Le changement de fréquence n’est pas encore disponible sur cette manette.")
+                ? Tr("Mesure Xbox : bougez un stick sans arrêt. Windows transmet environ 125 mises à jour par seconde sur ce pilote. Le changement de fréquence n’est pas encore disponible sur cette manette.")
                 : Tr("Le changement de fréquence n’est proposé que pour la DualSense en USB.");
         }
         DriverPageButton.Click += (_, _) => System.Diagnostics.Process.Start(
