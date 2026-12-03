@@ -253,22 +253,25 @@
                 <StackPanel>
                     <TextBlock Style="{StaticResource TitleStyle}" Text="Axes"/>
                     <TextBlock Style="{StaticResource HintStyle}" Text="S’applique uniquement dans InputOS : les jeux reçoivent toujours les valeurs d’origine."/>
+                    <!-- Aperçu en direct : point gris = valeur brute, point bleu = valeur corrigée. -->
+                    <UniformGrid x:Name="AxisPreview" Columns="2"/>
+                    <TextBlock x:Name="TriggerPreviewText" HorizontalAlignment="Center" Margin="0,6,0,0"/>
                     <TextBlock Style="{StaticResource LabelStyle}" Text="Nom de la manette"/>
                     <TextBox x:Name="CustomNameBox" MaxLength="40"/>
                     <TextBlock Style="{StaticResource LabelStyle}" Text="Zone morte du stick gauche (%)"/>
-                    <Slider Minimum="0" Maximum="30" Value="5" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    <Slider x:Name="LeftDeadzoneSlider" Minimum="0" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True"/>
                     <TextBlock Style="{StaticResource LabelStyle}" Text="Zone morte du stick droit (%)"/>
-                    <Slider Minimum="0" Maximum="30" Value="5" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    <Slider x:Name="RightDeadzoneSlider" Minimum="0" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True"/>
                     <TextBlock Style="{StaticResource LabelStyle}" Text="Courbe de réponse"/>
-                    <ComboBox SelectedIndex="0">
+                    <ComboBox x:Name="CurveBox" SelectedIndex="0">
                         <ComboBoxItem Content="Linéaire"/>
                         <ComboBoxItem Content="Douce"/>
                         <ComboBoxItem Content="Agressive"/>
                     </ComboBox>
                     <TextBlock Style="{StaticResource LabelStyle}" Text="Début de course des gâchettes (%)"/>
-                    <Slider Minimum="0" Maximum="50" Value="0"/>
-                    <CheckBox Margin="0,10,0,0" Content="Inverser l’axe Y du stick gauche"/>
-                    <CheckBox Margin="0,6,0,0" Content="Inverser l’axe Y du stick droit"/>
+                    <Slider x:Name="TriggerDeadSlider" Minimum="0" Maximum="50" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    <CheckBox x:Name="InvertLeftBox" Margin="0,10,0,0" Content="Inverser l’axe Y du stick gauche"/>
+                    <CheckBox x:Name="InvertRightBox" Margin="0,6,0,0" Content="Inverser l’axe Y du stick droit"/>
                 </StackPanel>
             </Border>
 

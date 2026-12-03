@@ -412,7 +412,7 @@ public partial class MainWindow : Window
                 new()
                 {
                     Header =
-                        ControllerCompatibilityService.GetControllerDisplayName(
+                        AxisSettingsService.DisplayName(
                             controller),
 
                     Tag =
@@ -615,7 +615,7 @@ public partial class MainWindow : Window
 
 
         selectedControllerName =
-            ControllerCompatibilityService.GetControllerDisplayName(
+            AxisSettingsService.DisplayName(
                 controller);
 
 
@@ -645,7 +645,7 @@ public partial class MainWindow : Window
 
 
         DeviceNameText.Text =
-            ControllerCompatibilityService.GetControllerDisplayName(
+            AxisSettingsService.DisplayName(
                 controller);
 
 
@@ -693,7 +693,7 @@ public partial class MainWindow : Window
 
 
         StatusText.Text =
-            Tf("{0} sélectionnée", ControllerCompatibilityService.GetControllerDisplayName(controller));
+            Tf("{0} sélectionnée", AxisSettingsService.DisplayName(controller));
 
 
         string? batteryDisplay =
@@ -876,6 +876,14 @@ public partial class MainWindow : Window
             PersonalizationHost.Content = null;
             PersonalizationHost.Visibility = Visibility.Collapsed;
             HomeContent.Visibility = Visibility.Visible;
+
+            // Nom personnalisé éventuellement changé (enregistré à la fermeture de la vue).
+            Dispatcher.BeginInvoke(() =>
+            {
+                string name = AxisSettingsService.DisplayName(controller);
+                if (DeviceTreeView.SelectedItem is TreeViewItem item && ReferenceEquals(item.Tag, controller))
+                    item.Header = DeviceNameText.Text = name;
+            }, System.Windows.Threading.DispatcherPriority.ContextIdle);
         };
 
         PersonalizationHost.Content = view;

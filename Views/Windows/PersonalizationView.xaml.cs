@@ -29,6 +29,7 @@ public partial class PersonalizationView : UserControl
     {
         InitializeComponent();
         this.controller = controller;
+        axisSettings = AxisSettingsService.Load(controller);
         Unloaded += (_, _) => StopTester();
         StartRateMeter();
 
@@ -36,7 +37,7 @@ public partial class PersonalizationView : UserControl
             NavPanel.Children.Add(CreateNavButton(entry));
         ShowPage(NavEntries[0]);
 
-        string name = ControllerCompatibilityService.GetControllerDisplayName(controller);
+        string name = AxisSettingsService.DisplayName(controller);
         ControllerNameText.Text = name;
         CustomNameBox.Text = name;
         FillControllerCard(name);
@@ -64,6 +65,7 @@ public partial class PersonalizationView : UserControl
         SetUpLedPage();
         SetUpVibrationPage();
         SetUpRatePage();
+        SetUpAxisPage();
     }
 
     // ---- Barre lumineuse et LED : envoyées à la manette au moment où l'utilisateur les change. ----
@@ -488,6 +490,120 @@ public partial class PersonalizationView : UserControl
         return button;
     }
 
+    // ---- Axes : réglages logiciels, seulement dans InputOS. ----
+
+    private AxisSettings axisSettings = new();
+
+    private void SetUpAxisPage()
+    {
+        AxisSettings saved = axisSettings;
+        LeftDeadzoneSlider.Value = Math.Clamp(saved.LeftDeadzone, 0, 30);
+        RightDeadzoneSlider.Value = Math.Clamp(saved.RightDeadzone, 0, 30);
+        CurveBox.SelectedIndex = Math.Clamp(saved.Curve, 0, 2);
+        TriggerDeadSlider.Value = Math.Clamp(saved.TriggerStart, 0, 50);
+        InvertLeftBox.IsChecked = saved.InvertLeftY;
+        InvertRightBox.IsChecked = saved.InvertRightY;
+
+        ushort vendor = controller.HardwareVendorId, product = controller.HardwareProductId;
+        bool wireless = controller.IsWireless;
+        System.Windows.Threading.DispatcherTimer save = new() { Interval = TimeSpan.FromMilliseconds(400) };
+        bool dirty = false;
+        void Write() { save.Stop(); dirty = false; AxisSettingsService.Save(vendor, product, wireless, axisSettings); }
+        save.Tick += (_, _) => Write();
+
+        void Changed()
+        {
+            string typed = CustomNameBox.Text.Trim();
+            string usual = ControllerCompatibilityService.GetControllerDisplayName(controller);
+            axisSettings = new AxisSettings(
+                Name: typed.Length == 0 || typed == usual ? null : typed,
+                LeftDeadzone: LeftDeadzoneSlider.Value, RightDeadzone: RightDeadzoneSlider.Value,
+                Curve: CurveBox.SelectedIndex, TriggerStart: TriggerDeadSlider.Value,
+                InvertLeftY: InvertLeftBox.IsChecked == true, InvertRightY: InvertRightBox.IsChecked == true);
+            CardNameText.Text = ControllerNameText.Text = axisSettings.Name ?? usual;
+            if (tester != null)
+            {
+                tester.AxisSettings = axisSettings;
+                tester.LeftInvertYAxisCheckBox.IsChecked = axisSettings.InvertLeftY;
+                tester.RightInvertYAxisCheckBox.IsChecked = axisSettings.InvertRightY;
+            }
+            dirty = true;
+            save.Stop();
+            save.Start();
+        }
+
+        CustomNameBox.TextChanged += (_, _) => Changed();
+        LeftDeadzoneSlider.ValueChanged += (_, _) => Changed();
+        RightDeadzoneSlider.ValueChanged += (_, _) => Changed();
+        CurveBox.SelectionChanged += (_, _) => Changed();
+        TriggerDeadSlider.ValueChanged += (_, _) => Changed();
+        InvertLeftBox.Checked += (_, _) => Changed();
+        InvertLeftBox.Unchecked += (_, _) => Changed();
+        InvertRightBox.Checked += (_, _) => Changed();
+        InvertRightBox.Unchecked += (_, _) => Changed();
+
+        var leftPreview = BuildStickPreview("Stick gauche");
+        var rightPreview = BuildStickPreview("Stick droit");
+        System.Windows.Threading.DispatcherTimer preview = new() { Interval = TimeSpan.FromMilliseconds(33) };
+        preview.Tick += (_, _) =>
+        {
+            if (!SticksPage.IsVisible || tester == null) return;
+            var raw = tester.RawSample;
+            leftPreview(raw.LeftX, raw.LeftY, axisSettings.LeftDeadzone, axisSettings.InvertLeftY);
+            rightPreview(raw.RightX, raw.RightY, axisSettings.RightDeadzone, axisSettings.InvertRightY);
+            TriggerPreviewText.Text = string.Format("L2 : {0:0.000} → {1:0.000}     R2 : {2:0.000} → {3:0.000}",
+                raw.LeftTrigger, AxisSettingsService.Trigger(raw.LeftTrigger, axisSettings.TriggerStart),
+                raw.RightTrigger, AxisSettingsService.Trigger(raw.RightTrigger, axisSettings.TriggerStart));
+        };
+        preview.Start();
+        Unloaded += (_, _) => { preview.Stop(); if (dirty) Write(); };
+    }
+
+    // Cercle avec la zone morte ; renvoie la fonction qui replace les deux points.
+    private Action<double, double, double, bool> BuildStickPreview(string title)
+    {
+        const double size = 130, radius = size / 2;
+        System.Windows.Shapes.Ellipse Circle(double diameter, Brush stroke, Brush? fill = null)
+        {
+            var circle = new System.Windows.Shapes.Ellipse { Width = diameter, Height = diameter, Stroke = stroke, Fill = fill };
+            Canvas.SetLeft(circle, radius - diameter / 2);
+            Canvas.SetTop(circle, radius - diameter / 2);
+            return circle;
+        }
+        var border = (Brush)FindResource("AppBorderBrush");
+        var zone = Circle(0, border, new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0x30, 0, 0xC2, 0xFF)));
+        var rawDot = Circle(10, Brushes.Transparent, (Brush)FindResource("AppSecondaryTextBrush"));
+        var dot = Circle(10, Brushes.Transparent, (Brush)FindResource("AppAccentBrush"));
+        Canvas canvas = new() { Width = size, Height = size };
+        canvas.Children.Add(Circle(size, border));
+        canvas.Children.Add(zone);
+        canvas.Children.Add(rawDot);
+        canvas.Children.Add(dot);
+        TextBlock values = new() { HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, FontSize = 12 };
+        StackPanel panel = new() { Margin = new Thickness(0, 0, 0, 4) };
+        panel.Children.Add(new TextBlock { Text = Tr(title), FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 6) });
+        panel.Children.Add(canvas);
+        panel.Children.Add(values);
+        AxisPreview.Children.Add(panel);
+
+        void Place(System.Windows.Shapes.Ellipse point, double x, double y)
+        {
+            Canvas.SetLeft(point, radius + Math.Clamp(x, -1, 1) * (radius - 5) - 5);
+            Canvas.SetTop(point, radius + Math.Clamp(y, -1, 1) * (radius - 5) - 5);
+        }
+        return (x, y, deadzone, invert) =>
+        {
+            var corrected = AxisSettingsService.Stick(x, y, deadzone, axisSettings.Curve);
+            double sign = invert ? -1 : 1;
+            zone.Width = zone.Height = size * deadzone / 100;
+            Canvas.SetLeft(zone, radius - zone.Width / 2);
+            Canvas.SetTop(zone, radius - zone.Height / 2);
+            Place(rawDot, x, y * sign);
+            Place(dot, corrected.X, corrected.Y * sign);
+            values.Text = $"X {x:0.000} → {corrected.X:0.000}\nY {y:0.000} → {corrected.Y:0.000}";
+        };
+    }
+
     // ---- Fréquence : uniquement avec HIDUSBF déjà installé par l'utilisateur, en USB. ----
 
     private void SetUpRatePage()
@@ -788,7 +904,7 @@ public partial class PersonalizationView : UserControl
         foreach (string page in new[] { "PlannedPage", "TestPage", "LightPage", "VibrationPage", "SticksPage", "RatePage" })
             ((FrameworkElement)FindName(page)).Visibility = page == selected.Page ? Visibility.Visible : Visibility.Collapsed;
 
-        PreviewBanner.Visibility = selected.Page == "RatePage" || selected.Page is "LightPage" or "VibrationPage" && LedSupported
+        PreviewBanner.Visibility = selected.Page is "RatePage" or "SticksPage" || selected.Page is "LightPage" or "VibrationPage" && LedSupported
             ? Visibility.Collapsed : Visibility.Visible;
         PageScroller.Visibility = selected.Page == "TestPage" ? Visibility.Collapsed : Visibility.Visible;
         if (selected.Page == "TestPage")
@@ -814,6 +930,12 @@ public partial class PersonalizationView : UserControl
     {
         if (tester != null) return;
         tester = new TesterWindow(controller);
+        tester.AxisSettings = axisSettings;
+        tester.LeftInvertYAxisCheckBox.IsChecked = axisSettings.InvertLeftY;
+        tester.RightInvertYAxisCheckBox.IsChecked = axisSettings.InvertRightY;
+        // Les cases du testeur et celles de la page « Axes » sont le même réglage.
+        tester.LeftInvertYAxisCheckBox.Click += (s, _) => InvertLeftBox.IsChecked = ((System.Windows.Controls.CheckBox)s).IsChecked;
+        tester.RightInvertYAxisCheckBox.Click += (s, _) => InvertRightBox.IsChecked = ((System.Windows.Controls.CheckBox)s).IsChecked;
         TesterHost.Content = tester.DetachContent();
     }
 

@@ -707,32 +707,33 @@ public partial class TesterWindow : Window
                 mapping.RightTrigger);
 
 
-        LeftXText.Text =
-            leftX.ToString("0.000");
+        RawSample = (leftX, leftY, rightX, rightY, leftTrigger, rightTrigger);
 
+        AxisSettings s = AxisSettings;
+        var left = AxisSettingsService.Stick(leftX, leftY, s.LeftDeadzone, s.Curve);
+        var right = AxisSettingsService.Stick(rightX, rightY, s.RightDeadzone, s.Curve);
+        double l2 = AxisSettingsService.Trigger(leftTrigger, s.TriggerStart);
+        double r2 = AxisSettingsService.Trigger(rightTrigger, s.TriggerStart);
 
-        LeftYText.Text =
-            leftY.ToString("0.000");
+        // Avec un réglage actif : « brut → corrigé ».
+        string Show(double raw, double corrected) => s.Corrects
+            ? $"{raw:0.000} → {corrected:0.000}" : raw.ToString("0.000");
 
+        LeftXText.Text = Show(leftX, left.X);
+        LeftYText.Text = Show(leftY, left.Y);
+        RightXText.Text = Show(rightX, right.X);
+        RightYText.Text = Show(rightY, right.Y);
+        LeftTriggerText.Text = Show(leftTrigger, l2).Replace(" → ", Environment.NewLine + "→ ");
+        RightTriggerText.Text = Show(rightTrigger, r2).Replace(" → ", Environment.NewLine + "→ ");
 
-        RightXText.Text =
-            rightX.ToString("0.000");
-
-
-        RightYText.Text =
-            rightY.ToString("0.000");
-
-
-        LeftTriggerText.Text =
-            leftTrigger.ToString("0.000");
-
-
-        RightTriggerText.Text =
-            rightTrigger.ToString("0.000");
-
-        SetGauge(leftTriggerGauge, leftTrigger);
-        SetGauge(rightTriggerGauge, rightTrigger);
+        SetGauge(leftTriggerGauge, l2);
+        SetGauge(rightTriggerGauge, r2);
     }
+
+    // Réglages logiciels appliqués à l'affichage ; la page « Axes » les remplace en direct.
+    internal AxisSettings AxisSettings { get; set; } = new();
+
+    internal (double LeftX, double LeftY, double RightX, double RightY, double LeftTrigger, double RightTrigger) RawSample { get; private set; }
 
     // Jauges analogiques L2/R2 : remplissage depuis le bas de la case.
     private Border? leftTriggerGauge;
@@ -836,6 +837,10 @@ public partial class TesterWindow : Window
         double rightY =
             GetNormalizedStickAxis(
                 mapping.RightY);
+
+
+        (leftX, leftY) = AxisSettingsService.Stick(leftX, leftY, AxisSettings.LeftDeadzone, AxisSettings.Curve);
+        (rightX, rightY) = AxisSettingsService.Stick(rightX, rightY, AxisSettings.RightDeadzone, AxisSettings.Curve);
 
 
         if (invertLeftYAxisVisual)
