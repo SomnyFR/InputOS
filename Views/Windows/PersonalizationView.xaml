@@ -109,10 +109,14 @@
     <!-- Lectures de la manette : hors défilement ; le testeur est réduit pour tenir dans la hauteur. -->
     <DockPanel x:Name="TestPage" Grid.Column="1" Margin="16,14">
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-            <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center">
-                <Run Text="Fréquence mesurée : " Foreground="{DynamicResource AppSecondaryTextBrush}"/>
-                <Run x:Name="TestRateText" Text="— Hz" FontWeight="SemiBold"/>
-            </TextBlock>
+            <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                <TextBlock HorizontalAlignment="Right">
+                    <Run Text="Fréquence mesurée : " Foreground="{DynamicResource AppSecondaryTextBrush}"/>
+                    <Run x:Name="TestRateText" Text="— Hz" FontWeight="SemiBold"/>
+                </TextBlock>
+                <TextBlock x:Name="TestLatencyText" HorizontalAlignment="Right" Text="Latence : 0,000000 ms"
+                           ToolTip="Intervalle moyen entre deux rapports de la manette ; ce n’est pas le délai total jusqu’au jeu."/>
+            </StackPanel>
             <TextBlock Style="{StaticResource TitleStyle}" Margin="0" Text="Lectures de la manette"/>
         </DockPanel>
         <Grid x:Name="TestArea">
@@ -221,6 +225,8 @@
                     <TextBlock Style="{StaticResource HintStyle}" Text="USB uniquement. La modification utilise le pilote HIDUSBF et demande les droits administrateur."/>
                     <TextBlock Style="{StaticResource LabelStyle}" Text="Fréquence mesurée"/>
                     <TextBlock x:Name="MeasuredRateText" FontSize="20" FontWeight="SemiBold" Text="— Hz"/>
+                    <TextBlock x:Name="MeasuredLatencyText" Text="Latence : 0,000000 ms"
+                               ToolTip="Intervalle moyen entre deux rapports de la manette ; ce n’est pas le délai total jusqu’au jeu."/>
                     <TextBlock x:Name="RateDetailText" Style="{StaticResource HintStyle}" Margin="0,2,0,0"/>
                     <TextBlock Style="{StaticResource HintStyle}" Text="Mesure en continu, sans rien envoyer à la manette. Certaines manettes n’envoient des rapports que lorsqu’on les utilise : bougez un stick."/>
                     <TextBlock Style="{StaticResource LabelStyle}" Text="Fréquence souhaitée"/>

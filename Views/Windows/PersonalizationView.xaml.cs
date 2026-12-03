@@ -181,6 +181,9 @@ public partial class PersonalizationView : UserControl
                 : $"{sample.Hz:0} Hz";
             TestRateText.Text = rate;
             MeasuredRateText.Text = rate;
+            // Intervalle moyen entre deux rapports (1000 / Hz), et non la latence totale jusqu'au jeu.
+            double latency = sample is { Hz: > 0 } ? 1000 / sample.Hz : 0;
+            TestLatencyText.Text = MeasuredLatencyText.Text = Tf("Latence : {0} ms", latency.ToString("0.000000"));
             RateDetailText.Text = sample is { Hz: > 0 }
                 ? Tf("Plus long intervalle sur la dernière seconde : {0} ms", sample.WorstGapMs.ToString("0.0"))
                 : "";
