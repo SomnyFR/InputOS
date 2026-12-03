@@ -8,7 +8,8 @@ namespace InputOS.Services;
 // ============================================================================
 
 // DualShock 4 et DualSense Edge reprennent l'ordre HID Sony du profil DualSense (même descripteur :
-// boutons 0-13, axes X/Y/Z/Rx/Ry/Rz). La Xbox Elite Series 2 reprend l'ordre du profil Xbox Series.
+// boutons 0-13, axes X/Y/Z/Rx/Ry/Rz). La Xbox Elite Series 2 reprend l’ordre du profil Xbox Series
+// (confirmé en USB par les noms de boutons que Windows annonce ; les axes restent à vérifier).
 // Les boutons supplémentaires (palettes, Fn) sont nommés par Windows (GetButtonLabel) quand il le peut.
 // shortcut: ordres déduits des profils validés et de la documentation, pas encore relevés sur ces modèles ;
 // à confirmer par un diagnostic réel de chaque manette avant de les déclarer validés.
@@ -25,7 +26,7 @@ public static class CompatibleProfileService
                 controller.ButtonCount >= 14 => FromSony(controller, "DualShock 4", "Share"),
             (0x054C, 0x0DF2) when controller.AxisCount == 6 && controller.SwitchCount == 1 &&
                 controller.ButtonCount >= 14 => FromSony(controller, "DualSense Edge", "Create"),
-            (0x045E, 0x0B22) when controller.AxisCount == 6 && controller.ButtonCount >= 14 =>
+            (0x045E, 0x0B22 or 0x0B00) when controller.AxisCount == 6 && controller.ButtonCount >= 14 =>
                 XboxSeriesProfileService.CreateProfile() with { Model = "Xbox Elite Series 2", ProductId = product },
             _ => null
         };

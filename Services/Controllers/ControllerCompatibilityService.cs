@@ -31,7 +31,9 @@ public static class ControllerCompatibilityService
             [(SonyVendorId, 0x09CC)] = "DualShock 4",
             [(SonyVendorId, 0x0CE6)] = "DualSense",
             [(SonyVendorId, 0x0DF2)] = "DualSense Edge",
+            // Même manette, deux identifiants : 0B22 en Bluetooth, 0B00 avec le câble USB.
             [(MicrosoftVendorId, 0x0B22)] = "Xbox Elite Series 2",
+            [(MicrosoftVendorId, 0x0B00)] = "Xbox Elite Series 2",
             [(MicrosoftVendorId, 0x0B12)] = "Xbox Series S/X"
         };
 

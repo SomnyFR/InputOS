@@ -626,8 +626,7 @@ public partial class TesterWindow : Window
                 inputProfile.Buttons.Mappings.FirstOrDefault(m => m.Id == "RightTrigger" && m.InputType == "Axis")?.InputIndex ?? -1);
         if (controller.HardwareVendorId ==
                 MicrosoftVendorId &&
-            controller.HardwareProductId ==
-                XboxEliteSeries2ProductId)
+            controller.HardwareProductId is XboxEliteSeries2ProductId or 0x0B00) // Bluetooth ou câble
         {
             return new ControllerAxisMapping(
                 LeftX: 1,

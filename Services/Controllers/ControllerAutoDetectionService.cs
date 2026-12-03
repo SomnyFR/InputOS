@@ -29,7 +29,7 @@ public static class ControllerAutoDetectionService
         }
 
 
-        if (vendorId == 0x045E && productId == 0x0B22)
+        if (vendorId == 0x045E && productId is 0x0B22 or 0x0B00) // Elite 2 : Bluetooth ou câble
         {
             return axisIndex is 0 or 1 or 2 or 3;
         }
