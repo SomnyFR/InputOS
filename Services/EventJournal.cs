@@ -87,7 +87,7 @@ public static class EventJournal
         ["InvertLeftY"] = "axe Y gauche inversé", ["InvertRightY"] = "axe Y droit inversé", ["TouchMouse"] = "pavé en souris",
         ["TouchSpeed"] = "vitesse du pointeur", ["Tap"] = "toucher bref", ["Scroll"] = "défilement", ["GyroMode"] = "gyroscope",
         ["GyroSpeed"] = "sensibilité du gyroscope", ["GyroInvertY"] = "visée verticale inversée", ["LeftMotor"] = "moteur gauche",
-        ["RightMotor"] = "moteur droit", ["Left"] = "gâchette L2", ["Right"] = "gâchette R2", ["CloseToTray"] = "fermer vers la zone de notification",
+        ["RightMotor"] = "moteur droit", ["LeftTriggerMotor"] = "moteur de la gâchette gauche", ["RightTriggerMotor"] = "moteur de la gâchette droite", ["Left"] = "gâchette L2", ["Right"] = "gâchette R2", ["CloseToTray"] = "fermer vers la zone de notification",
         ["Language"] = "langue", ["Effect"] = "effet", ["Start"] = "début", ["Force"] = "force", ["Speed"] = "vitesse"
     };
 
@@ -106,7 +106,7 @@ public static class EventJournal
     // Page du menu où se trouve chaque réglage, quand un même fichier en couvre plusieurs.
     private static readonly Dictionary<string, string> Pages = new()
     {
-        ["LeftMotor"] = "Vibrations", ["RightMotor"] = "Vibrations", ["Left"] = "Gâchettes", ["Right"] = "Gâchettes",
+        ["LeftMotor"] = "Vibrations", ["RightMotor"] = "Vibrations", ["LeftTriggerMotor"] = "Vibrations", ["RightTriggerMotor"] = "Vibrations", ["Left"] = "Gâchettes", ["Right"] = "Gâchettes",
         ["TouchMouse"] = "Pavé tactile", ["TouchSpeed"] = "Pavé tactile", ["Tap"] = "Pavé tactile", ["Scroll"] = "Pavé tactile",
         ["GyroMode"] = "Gyroscope", ["GyroSpeed"] = "Gyroscope", ["GyroInvertY"] = "Gyroscope"
     };

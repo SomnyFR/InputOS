@@ -191,7 +191,8 @@ public sealed class MotionDevice : IDisposable
     public static MotionDevice? Update(RawGameController controller, MotionSettings wanted, bool preview)
     {
         ushort vendor = controller.HardwareVendorId, product = controller.HardwareProductId;
-        if (!PersonalizationSupport.IsAvailable(vendor, product, controller.IsWireless)) return null;
+        bool xbox = PersonalizationSupport.IsXbox(vendor);
+        if (!xbox && !PersonalizationSupport.IsAvailable(vendor, product, controller.IsWireless)) return null;
         string identity = controller.NonRoamableId;
         running.TryGetValue(identity, out MotionDevice? device);
         if (device is { stopped: true }) { running.Remove(identity); device = null; }
@@ -213,7 +214,8 @@ public sealed class MotionDevice : IDisposable
         {
             device = running[identity] = new MotionDevice();
             MotionDevice created = device;
-            _ = Task.Factory.StartNew(() => created.Read(vendor, product, identity, wireless), TaskCreationOptions.LongRunning);
+            _ = Task.Factory.StartNew(() => { if (xbox) created.ReadXbox(); else created.Read(vendor, product, identity, wireless); },
+                TaskCreationOptions.LongRunning);
         }
         device.settings = wanted;
         device.actions = mapped;
@@ -234,6 +236,45 @@ public sealed class MotionDevice : IDisposable
     {
         foreach (MotionDevice device in running.Values) device.Dispose();
         running.Clear();
+    }
+
+    // Manette Xbox : boutons seulement, lus par XInput toutes les 4 ms.
+    private void ReadXbox()
+    {
+        ButtonMapper mapper = new();
+        try
+        {
+            if (XInputReader.SingleConnected() is not uint index)
+            {
+                EventJournal.Add("Boutons Xbox impossibles : il faut une seule manette Xbox connectée.");
+                return;
+            }
+            EventJournal.Add("Lecture souris et boutons démarrée.");
+            while (!cancellation.IsCancellationRequested && XInputReader.Read(index) is uint buttons)
+            {
+                Volatile.Write(ref latest, new MotionSample(default, default, false, 0, 0, 0, 0, buttons));
+                foreach (MapEvent e in mapper.Process(buttons, actions)) Execute(e);
+                Thread.Sleep(4);
+            }
+        }
+        catch (Exception)
+        {
+            // XInput indisponible : la lecture s'arrête, elle reprendra à la prochaine détection.
+        }
+        finally
+        {
+            foreach (MapEvent e in mapper.ReleaseAll()) InputSender.Execute(e);
+            Volatile.Write(ref latest, null);
+            stopped = true;
+        }
+    }
+
+    private static void Execute(MapEvent e)
+    {
+        // Jamais les touches envoyées : seulement les macros et les programmes lancés.
+        if (e.Kind == MapKind.Macro) EventJournal.Add("Macro jouée.");
+        if (e.Kind == MapKind.Launch) EventJournal.Add("Programme lancé : {0}", Path.GetFileName(e.Value));
+        InputSender.Execute(e);
     }
 
     private void Read(ushort vendor, ushort product, string identity, bool wireless)
@@ -281,13 +322,7 @@ public sealed class MotionDevice : IDisposable
                     if (output.Left is bool down) InputSender.Left(down);
                     if (output.LeftClick) { InputSender.Left(true); InputSender.Left(false); }
                     if (output.RightClick) InputSender.RightClick();
-                    foreach (MapEvent e in mapper.Process(sample.Buttons, actions))
-                    {
-                        // Jamais les touches envoyées : seulement les macros et les programmes lancés.
-                        if (e.Kind == MapKind.Macro) EventJournal.Add("Macro jouée.");
-                        if (e.Kind == MapKind.Launch) EventJournal.Add("Programme lancé : {0}", Path.GetFileName(e.Value));
-                        InputSender.Execute(e);
-                    }
+                    foreach (MapEvent e in mapper.Process(sample.Buttons, actions)) Execute(e);
                     // Jusqu'à 8000 rapports par seconde : la souris est mise à jour toutes les 4 ms.
                     if ((dx | dy | wheel) != 0 && Stopwatch.GetElapsedTime(sent, now).TotalMilliseconds >= 4)
                     {

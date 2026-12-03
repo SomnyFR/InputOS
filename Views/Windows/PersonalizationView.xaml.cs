@@ -35,12 +35,13 @@ public partial class PersonalizationView : UserControl
 
         // Pages de réglage : masquées pour les manettes et connexions non essayées.
         foreach (NavEntry entry in NavEntries)
-            if (Customizable || entry.Page is "TestPage" or "RatePage" or "JournalPage")
+            if (Customizable || entry.Page is "TestPage" or "RatePage" or "JournalPage" || Xbox && entry.Page is "MappingPage" or "RumblePage")
                 NavPanel.Children.Add(CreateNavButton(entry));
         if (!Customizable)
             NavPanel.Children.Add(new TextBlock
             {
-                Text = Tr("Les réglages de personnalisation ne sont proposés que pour la DualSense en USB."),
+                Text = Tr(Xbox ? "Manette Xbox : boutons, vibrations et nom. La lumière, le pavé et le gyroscope n’existent pas sur ce modèle."
+                    : "Les réglages de personnalisation ne sont proposés que pour la DualSense en USB."),
                 TextWrapping = TextWrapping.Wrap,
                 FontSize = 12,
                 Margin = new Thickness(12, 10, 12, 4),
@@ -200,6 +201,8 @@ public partial class PersonalizationView : UserControl
         controller.HardwareVendorId, controller.HardwareProductId, controller.IsWireless);
 
     private bool LedSupported => Customizable;
+
+    private bool Xbox => PersonalizationSupport.IsXbox(controller.HardwareVendorId);
 
     private void SetUpLedPage()
     {
@@ -512,7 +515,7 @@ public partial class PersonalizationView : UserControl
     {
         ushort vendor = controller.HardwareVendorId, product = controller.HardwareProductId;
         bool wireless = controller.IsWireless;
-        if (!Customizable)
+        if (!Customizable && !Xbox)
         {
             MappingStatusText.Text = Tr("Disponible uniquement sur DualShock 4 et DualSense.");
             return;
@@ -552,9 +555,9 @@ public partial class PersonalizationView : UserControl
 
         foreach (string button in ButtonMappingService.Buttons)
         {
-            if (button == "Mic" && !dualSense) continue;
-            string id = CatalogId(button), label = ButtonLabel(button, dualSense);
-            FrameworkElement icon = ControllerButtonIconService.Create(id, dualSense ? "DualSense" : "DualShock 4", label);
+            if (button == "Mic" && !dualSense || Xbox && button is "PS" or "Touchpad" or "Mic") continue;
+            string id = CatalogId(button), label = Xbox ? XboxLabel(button) : ButtonLabel(button, dualSense);
+            FrameworkElement icon = ControllerButtonIconService.Create(id, Xbox ? "Xbox Series S/X" : dualSense ? "DualSense" : "DualShock 4", label);
             icon.HorizontalAlignment = HorizontalAlignment.Center;
             icon.LayoutTransform = new System.Windows.Media.ScaleTransform(1.7, 1.7);
             Border tile = new()
@@ -568,7 +571,8 @@ public partial class PersonalizationView : UserControl
                 Child = new Viewbox { Child = icon, StretchDirection = StretchDirection.DownOnly, MaxWidth = 48, MaxHeight = 48 }
             };
             System.Windows.Documents.TextElement.SetForeground(tile, (Brush)FindResource("AppForegroundBrush"));
-            (int line, int column) = TesterWindow.ButtonSlots[id];
+            (int line, int column) = Xbox && TesterWindow.NoTouchpadSlots.TryGetValue(id, out var xboxSlot)
+                ? xboxSlot : TesterWindow.ButtonSlots[id];
             Grid.SetRow(tile, line);
             Grid.SetColumn(tile, column);
             pad.Children.Add(tile);
@@ -613,6 +617,15 @@ public partial class PersonalizationView : UserControl
         "L1" => "LeftShoulder", "R1" => "RightShoulder", "L2" => "LeftTrigger", "R2" => "RightTrigger",
         "L3" => "LeftStick", "R3" => "RightStick", "Create" => "MenuLeft", "Options" => "MenuRight",
         "PS" => "Home", "Mic" => "Microphone",
+        _ => button
+    };
+
+    private static string XboxLabel(string button) => button switch
+    {
+        "Cross" => "A", "Circle" => "B", "Square" => "X", "Triangle" => "Y",
+        "Up" => "↑", "Down" => "↓", "Left" => "←", "Right" => "→",
+        "L1" => "LB", "R1" => "RB", "L2" => "LT", "R2" => "RT", "L3" => "LS", "R3" => "RS",
+        "Create" => "View", "Options" => "Menu",
         _ => button
     };
 
@@ -866,6 +879,11 @@ public partial class PersonalizationView : UserControl
 
     private void SetUpVibrationPage()
     {
+        if (Xbox)
+        {
+            SetUpXboxVibration();
+            return;
+        }
         if (!LedSupported)
         {
             VibrationControls.IsEnabled = TriggerControls.IsEnabled = false;
@@ -906,6 +924,55 @@ public partial class PersonalizationView : UserControl
         };
     }
 
+    // Manette Xbox : les deux moteurs et les deux moteurs de gâchettes, par l'API Windows.
+    private Slider? leftTriggerMotor, rightTriggerMotor;
+
+    private void SetUpXboxVibration()
+    {
+        Slider AddMotor(string label)
+        {
+            int at = VibrationControls.Children.IndexOf(RumbleButton);
+            VibrationControls.Children.Insert(at, new TextBlock { Text = Tr(label), Margin = new Thickness(0, 8, 0, 4) });
+            Slider slider = new() { Minimum = 0, Maximum = 100, Value = 50 };
+            VibrationControls.Children.Insert(at + 1, slider);
+            return slider;
+        }
+        leftTriggerMotor = AddMotor("Moteur de la gâchette gauche");
+        rightTriggerMotor = AddMotor("Moteur de la gâchette droite");
+        RestoreAndSaveVibration();
+
+        Windows.Gaming.Input.Gamepad? gamepad = null;
+        void Rest()
+        {
+            if (gamepad != null) gamepad.Vibration = default;
+        }
+
+        RumbleButton.Click += async (_, _) =>
+        {
+            gamepad = Windows.Gaming.Input.Gamepad.FromGameController(controller);
+            if (gamepad == null)
+            {
+                ShowVibrationStatus(Tr("Windows ne permet pas de faire vibrer cette manette."));
+                return;
+            }
+            RumbleButton.IsEnabled = false;
+            gamepad.Vibration = new Windows.Gaming.Input.GamepadVibration
+            {
+                LeftMotor = LeftMotorSlider.Value / 100, RightMotor = RightMotorSlider.Value / 100,
+                LeftTrigger = leftTriggerMotor.Value / 100, RightTrigger = rightTriggerMotor.Value / 100
+            };
+            // Essai court : 1,5 s puis arrêt systématique.
+            await Task.Delay(1500);
+            Rest();
+            RumbleButton.IsEnabled = true;
+        };
+
+        IsVisibleChanged += (_, _) => { if (!IsVisible) Rest(); };
+        System.Windows.ExitEventHandler onExit = (_, _) => Rest();
+        System.Windows.Application.Current.Exit += onExit;
+        Unloaded += (_, _) => { System.Windows.Application.Current.Exit -= onExit; Rest(); };
+    }
+
     // Moteurs et gâchettes : valeurs rechargées à l'ouverture, enregistrées à chaque changement.
     private void RestoreAndSaveVibration()
     {
@@ -923,6 +990,8 @@ public partial class PersonalizationView : UserControl
         }
 
         LeftMotorSlider.Value = Math.Clamp(saved.LeftMotor, 0, 100);
+        if (leftTriggerMotor != null) leftTriggerMotor.Value = Math.Clamp(saved.LeftTriggerMotor, 0, 100);
+        if (rightTriggerMotor != null) rightTriggerMotor.Value = Math.Clamp(saved.RightTriggerMotor, 0, 100);
         RightMotorSlider.Value = Math.Clamp(saved.RightMotor, 0, 100);
         Restore(leftCard, saved.Left);
         Restore(rightCard, saved.Right);
@@ -938,12 +1007,16 @@ public partial class PersonalizationView : UserControl
             dirty = false;
             VibrationSettingsService.Save(vendor, product, wireless, new VibrationSettings(
                 LeftMotor: LeftMotorSlider.Value, RightMotor: RightMotorSlider.Value,
-                Left: Read(leftCard) ?? saved.Left, Right: Read(rightCard) ?? saved.Right));
+                Left: Read(leftCard) ?? saved.Left, Right: Read(rightCard) ?? saved.Right,
+                LeftTriggerMotor: leftTriggerMotor?.Value ?? saved.LeftTriggerMotor,
+                RightTriggerMotor: rightTriggerMotor?.Value ?? saved.RightTriggerMotor));
         }
         void Changed() { dirty = true; delay.Stop(); delay.Start(); }
 
         delay.Tick += (_, _) => Write();
         LeftMotorSlider.ValueChanged += (_, _) => Changed();
+        if (leftTriggerMotor != null) leftTriggerMotor.ValueChanged += (_, _) => Changed();
+        if (rightTriggerMotor != null) rightTriggerMotor.ValueChanged += (_, _) => Changed();
         RightMotorSlider.ValueChanged += (_, _) => Changed();
         foreach (TriggerCard? card in new[] { leftCard, rightCard })
         {
@@ -1127,7 +1200,7 @@ public partial class PersonalizationView : UserControl
         foreach (string page in new[] { "PlannedPage", "TestPage", "LightPage", "TriggerPage", "RumblePage", "SticksPage", "RatePage", "TouchPage", "GyroPage", "MappingPage", "JournalPage" })
             ((FrameworkElement)FindName(page)).Visibility = page == selected.Page ? Visibility.Visible : Visibility.Collapsed;
 
-        PreviewBanner.Visibility = selected.Page is "RatePage" or "SticksPage" or "TouchPage" or "GyroPage" or "MappingPage" or "JournalPage" || selected.Page is "LightPage" or "TriggerPage" or "RumblePage" && LedSupported
+        PreviewBanner.Visibility = selected.Page is "RatePage" or "SticksPage" or "TouchPage" or "GyroPage" or "MappingPage" or "JournalPage" || Xbox && selected.Page == "RumblePage" || selected.Page is "LightPage" or "TriggerPage" or "RumblePage" && LedSupported
             ? Visibility.Collapsed : Visibility.Visible;
         PageScroller.Visibility = selected.Page == "TestPage" ? Visibility.Collapsed : Visibility.Visible;
         if (selected.Page == "TestPage")

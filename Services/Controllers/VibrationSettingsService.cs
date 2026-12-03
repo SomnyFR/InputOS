@@ -12,7 +12,8 @@ public sealed record TriggerChoice(int Effect = 0, double Start = 30, double For
 
 // Les effets de gâchettes sont réappliqués à la détection de la manette ; aucune vibration n'est relancée toute seule.
 public sealed record VibrationSettings(
-    int Version = 1, double LeftMotor = 50, double RightMotor = 50, TriggerChoice? Left = null, TriggerChoice? Right = null);
+    int Version = 1, double LeftMotor = 50, double RightMotor = 50, TriggerChoice? Left = null, TriggerChoice? Right = null,
+    double LeftTriggerMotor = 50, double RightTriggerMotor = 50); // moteurs de gâchettes Xbox
 
 public static class VibrationSettingsService
 {

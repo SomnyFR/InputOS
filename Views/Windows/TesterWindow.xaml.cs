@@ -222,7 +222,7 @@ public partial class TesterWindow : Window
 
     // Place une case : à son emplacement de manette, sinon à la suite sous la manette.
     // Manettes sans pavé tactile (Xbox) : View/Menu descendent au centre, à hauteur de LB/RB.
-    private static readonly Dictionary<string, (int Row, int Column)> NoTouchpadSlots = new()
+    internal static readonly Dictionary<string, (int Row, int Column)> NoTouchpadSlots = new()
     {
         ["MenuLeft"] = (1, 3), ["MenuRight"] = (1, 5),
     };
