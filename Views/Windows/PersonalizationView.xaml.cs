@@ -442,7 +442,7 @@ public partial class PersonalizationView : UserControl
     private static readonly NavEntry[] NavEntries =
     [
         new("", "Lectures de la manette", "Entrées en direct et calibration", "TestPage"),
-        new("", "Association des boutons", "Boutons, sticks, gestes tactiles et raccourcis", "MappingPage"),
+        new("", "Boutons", "Touches, clics, macros et programmes", "MappingPage"),
         new("", "Axes", "Sticks, gâchettes, zones mortes et courbes", "SticksPage"),
         new("", "Barre lumineuse", "Couleur, batterie, clignotement et charge", "LightPage"),
         new("", "Pavé tactile", "Souris, gestes, transmission et position", "TouchPage"),
