@@ -272,6 +272,51 @@
                 </StackPanel>
             </Border>
 
+            <!-- Pavé tactile vers la souris -->
+            <Border x:Name="TouchPage" Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TitleStyle}" Text="Pavé tactile"/>
+                    <TextBlock Style="{StaticResource HintStyle}" Text="Pilote la souris de Windows tant qu’InputOS tourne, même réduit. Les jeux continuent de recevoir le pavé."/>
+                    <TextBlock x:Name="TouchStatusText" TextWrapping="Wrap" Foreground="{DynamicResource AppAccentBrush}" Margin="0,0,0,6"/>
+                    <Border HorizontalAlignment="Center" CornerRadius="10" Background="{DynamicResource AppBackgroundBrush}" BorderThickness="1" BorderBrush="{DynamicResource AppBorderBrush}">
+                        <Canvas x:Name="TouchCanvas" Width="320" Height="180">
+                            <Ellipse x:Name="FingerOne" Width="16" Height="16" Fill="{DynamicResource AppAccentBrush}" Visibility="Collapsed"/>
+                            <Ellipse x:Name="FingerTwo" Width="16" Height="16" Fill="White" Visibility="Collapsed"/>
+                        </Canvas>
+                    </Border>
+                    <StackPanel x:Name="TouchControls">
+                        <CheckBox x:Name="TouchMouseBox" Margin="0,12,0,0" Content="Utiliser le pavé tactile comme souris (appui sur le pavé : clic gauche)"/>
+                        <TextBlock Style="{StaticResource LabelStyle}" Text="Vitesse du pointeur"/>
+                        <Slider x:Name="TouchSpeedSlider" Minimum="10" Maximum="150" Value="50"/>
+                        <CheckBox x:Name="TapBox" Margin="0,8,0,0" Content="Toucher bref : un doigt clic gauche, deux doigts clic droit"/>
+                        <CheckBox x:Name="ScrollBox" Margin="0,6,0,0" Content="Glisser à deux doigts : défilement"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Gyroscope vers la souris -->
+            <Border x:Name="GyroPage" Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TitleStyle}" Text="Gyroscope"/>
+                    <TextBlock Style="{StaticResource HintStyle}" Text="Viser en bougeant la manette : déplace la souris de Windows tant qu’InputOS tourne, même réduit."/>
+                    <TextBlock x:Name="GyroStatusText" TextWrapping="Wrap" Foreground="{DynamicResource AppAccentBrush}" Margin="0,0,0,6"/>
+                    <TextBlock x:Name="GyroValuesText" FontSize="16" FontWeight="SemiBold" Text="—"/>
+                    <StackPanel x:Name="GyroControls">
+                        <TextBlock Style="{StaticResource LabelStyle}" Text="Activation"/>
+                        <ComboBox x:Name="GyroModeBox">
+                            <ComboBoxItem Content="Désactivé"/>
+                            <ComboBoxItem Content="Toujours actif"/>
+                            <ComboBoxItem Content="En maintenant L2"/>
+                            <ComboBoxItem Content="En maintenant R2"/>
+                            <ComboBoxItem Content="En touchant le pavé tactile"/>
+                        </ComboBox>
+                        <TextBlock Style="{StaticResource LabelStyle}" Text="Sensibilité"/>
+                        <Slider x:Name="GyroSpeedSlider" Minimum="10" Maximum="150" Value="50"/>
+                        <CheckBox x:Name="GyroInvertBox" Margin="0,8,0,0" Content="Inverser la visée verticale"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <!-- Fréquence -->
             <Border x:Name="RatePage" Style="{StaticResource CardStyle}">
                 <StackPanel>

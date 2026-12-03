@@ -429,6 +429,8 @@ public partial class MainWindow : Window
                 controllerItem);
 
             LightSettingsService.ApplySaved(controller);
+            MotionDevice.Update(controller, MotionSettingsService.Load(controller.HardwareVendorId,
+                controller.HardwareProductId, controller.IsWireless), preview: false);
 
 
             detectedControllerCount++;

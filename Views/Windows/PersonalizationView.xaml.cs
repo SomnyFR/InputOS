@@ -66,6 +66,7 @@ public partial class PersonalizationView : UserControl
         SetUpVibrationPage();
         SetUpRatePage();
         SetUpAxisPage();
+        SetUpMotionPages();
     }
 
     // ---- Barre lumineuse et LED : envoyées à la manette au moment où l'utilisateur les change. ----
@@ -444,8 +445,8 @@ public partial class PersonalizationView : UserControl
         new("", "Actions spéciales", "Macros, lancements, modes et actions multiples", "PlannedPage", NoDriverNote),
         new("", "Axes", "Sticks, gâchettes, zones mortes et courbes", "SticksPage"),
         new("", "Barre lumineuse", "Couleur, batterie, clignotement et charge", "LightPage"),
-        new("", "Pavé tactile", "Souris, gestes, transmission et position", "PlannedPage", NoDriverNote),
-        new("", "Gyroscope", "Visée par mouvement, direction et balayages", "PlannedPage", DriverNote),
+        new("", "Pavé tactile", "Souris, gestes, transmission et position", "TouchPage"),
+        new("", "Gyroscope", "Visée par mouvement, direction et balayages", "GyroPage"),
         new("", "Haptique audio", "Transformer le son du système ou d’une application en vibrations", "PlannedPage",
             "DualSense en USB uniquement : les vibrations haptiques passent par la sortie audio de la manette. À étudier."),
         new("", "Labo des gâchettes", "Effets de gâchettes adaptatives persistants", "VibrationPage"),
@@ -609,6 +610,87 @@ public partial class PersonalizationView : UserControl
             Place(dot, corrected.X, corrected.Y * sign);
             values.Text = $"X {x:0.000} → {corrected.X:0.000}\nY {y:0.000} → {corrected.Y:0.000}";
         };
+    }
+
+    // ---- Pavé tactile et gyroscope : vers la souris de Windows. ----
+
+    private void SetUpMotionPages()
+    {
+        ushort vendor = controller.HardwareVendorId, product = controller.HardwareProductId;
+        bool wireless = controller.IsWireless;
+        if (!MotionDevice.IsSupported(vendor, product))
+        {
+            TouchControls.IsEnabled = GyroControls.IsEnabled = false;
+            TouchStatusText.Text = GyroStatusText.Text = Tr("Disponible uniquement sur DualShock 4 et DualSense.");
+            return;
+        }
+
+        MotionSettings motion = MotionSettingsService.Load(vendor, product, wireless);
+        TouchMouseBox.IsChecked = motion.TouchMouse;
+        TouchSpeedSlider.Value = Math.Clamp(motion.TouchSpeed, 10, 150);
+        TapBox.IsChecked = motion.Tap;
+        ScrollBox.IsChecked = motion.Scroll;
+        GyroModeBox.SelectedIndex = Math.Clamp(motion.GyroMode, 0, 4);
+        GyroSpeedSlider.Value = Math.Clamp(motion.GyroSpeed, 10, 150);
+        GyroInvertBox.IsChecked = motion.GyroInvertY;
+
+        MotionDevice? device = MotionDevice.Update(controller, motion, preview: true);
+        System.Windows.Threading.DispatcherTimer save = new() { Interval = TimeSpan.FromMilliseconds(400) };
+        bool dirty = false;
+        void Write() { save.Stop(); dirty = false; MotionSettingsService.Save(vendor, product, wireless, motion); }
+        save.Tick += (_, _) => Write();
+        void Changed()
+        {
+            motion = new MotionSettings(
+                TouchMouse: TouchMouseBox.IsChecked == true, TouchSpeed: TouchSpeedSlider.Value,
+                Tap: TapBox.IsChecked == true, Scroll: ScrollBox.IsChecked == true,
+                GyroMode: GyroModeBox.SelectedIndex, GyroSpeed: GyroSpeedSlider.Value,
+                GyroInvertY: GyroInvertBox.IsChecked == true);
+            device = MotionDevice.Update(controller, motion, preview: true);
+            dirty = true;
+            save.Stop();
+            save.Start();
+        }
+
+        foreach (System.Windows.Controls.CheckBox box in new[] { TouchMouseBox, TapBox, ScrollBox, GyroInvertBox })
+        {
+            box.Checked += (_, _) => Changed();
+            box.Unchecked += (_, _) => Changed();
+        }
+        TouchSpeedSlider.ValueChanged += (_, _) => Changed();
+        GyroSpeedSlider.ValueChanged += (_, _) => Changed();
+        GyroModeBox.SelectionChanged += (_, _) => Changed();
+
+        System.Windows.Threading.DispatcherTimer show = new() { Interval = TimeSpan.FromMilliseconds(33) };
+        show.Tick += (_, _) =>
+        {
+            if (!TouchPage.IsVisible && !GyroPage.IsVisible) return;
+            MotionSample? sample = device?.Latest;
+            string waiting = sample == null ? Tr("Aucune donnée reçue de la manette.") : "";
+            TouchStatusText.Text = GyroStatusText.Text = waiting;
+            ShowFinger(FingerOne, sample?.First);
+            ShowFinger(FingerTwo, sample?.Second);
+            GyroValuesText.Text = sample is { } s
+                ? Tf("Rotation : horizontale {0}°/s, verticale {1}°/s", s.Yaw.ToString("0"), s.Pitch.ToString("0")) : "—";
+        };
+        show.Start();
+        Unloaded += (_, _) =>
+        {
+            show.Stop();
+            if (dirty) Write();
+            // La page fermée, la lecture ne continue que si une fonction souris est activée.
+            MotionDevice.Update(controller, motion, preview: false);
+        };
+    }
+
+    private void ShowFinger(System.Windows.Shapes.Ellipse dot, Finger? finger)
+    {
+        dot.Visibility = finger is { Down: true } ? Visibility.Visible : Visibility.Collapsed;
+        if (finger is not { Down: true } f) return;
+        // Pavé : 1920 × 1080 (DualSense), 1920 × 943 (DualShock 4).
+        double height = ControllerLedService.IsDualSense(controller.HardwareVendorId, controller.HardwareProductId) ? 1080 : 943;
+        Canvas.SetLeft(dot, Math.Clamp(f.X / 1920.0, 0, 1) * TouchCanvas.Width - dot.Width / 2);
+        Canvas.SetTop(dot, Math.Clamp(f.Y / height, 0, 1) * TouchCanvas.Height - dot.Height / 2);
     }
 
     // ---- Fréquence : uniquement avec HIDUSBF déjà installé par l'utilisateur, en USB. ----
@@ -908,10 +990,10 @@ public partial class PersonalizationView : UserControl
 
     private void ShowPage(NavEntry selected)
     {
-        foreach (string page in new[] { "PlannedPage", "TestPage", "LightPage", "VibrationPage", "SticksPage", "RatePage" })
+        foreach (string page in new[] { "PlannedPage", "TestPage", "LightPage", "VibrationPage", "SticksPage", "RatePage", "TouchPage", "GyroPage" })
             ((FrameworkElement)FindName(page)).Visibility = page == selected.Page ? Visibility.Visible : Visibility.Collapsed;
 
-        PreviewBanner.Visibility = selected.Page is "RatePage" or "SticksPage" || selected.Page is "LightPage" or "VibrationPage" && LedSupported
+        PreviewBanner.Visibility = selected.Page is "RatePage" or "SticksPage" or "TouchPage" or "GyroPage" || selected.Page is "LightPage" or "VibrationPage" && LedSupported
             ? Visibility.Collapsed : Visibility.Visible;
         PageScroller.Visibility = selected.Page == "TestPage" ? Visibility.Collapsed : Visibility.Visible;
         if (selected.Page == "TestPage")

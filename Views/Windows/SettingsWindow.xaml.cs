@@ -191,7 +191,7 @@ public partial class SettingsWindow : Window
         if (!Confirm(settings.SkipDeleteCustomWarning, Tr("les personnalisations des manettes"), v => settings.SkipDeleteCustomWarning = v))
             return;
 
-        try { LightSettingsService.Delete(); }
+        try { LightSettingsService.Delete(); MotionDevice.StopAll(); }
         catch (Exception ex) { MessageBox.Show(this, ex.Message, "InputOS", MessageBoxButton.OK, MessageBoxImage.Warning); }
 
         RefreshCacheSizes();
