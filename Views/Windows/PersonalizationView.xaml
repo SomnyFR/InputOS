@@ -227,10 +227,24 @@
             </Border>
 
             <!-- Vibrations et gâchettes adaptatives (envoyé à la manette) -->
-            <Border x:Name="VibrationPage" Style="{StaticResource CardStyle}">
+            <Border x:Name="TriggerPage" Style="{StaticResource CardStyle}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource TitleStyle}" Text="Labo des gâchettes"/>
-                    <TextBlock Style="{StaticResource HintStyle}" Text="Envoyé à la manette. Vibrations et gâchettes sont remises au repos quand vous quittez la personnalisation ou masquez la fenêtre."/>
+                    <TextBlock Style="{StaticResource TitleStyle}" Text="Gâchettes"/>
+                    <TextBlock Style="{StaticResource HintStyle}" Text="Envoyé à la manette. Les gâchettes sont remises au repos quand vous quittez la personnalisation ou masquez la fenêtre."/>
+                    <TextBlock x:Name="TriggerStatusText" TextWrapping="Wrap" Foreground="{DynamicResource AppAccentBrush}" Visibility="Collapsed" Margin="0,0,0,6"/>
+                    <StackPanel x:Name="TriggerControls">
+                        <TextBlock Style="{StaticResource LabelStyle}" Margin="0,0,0,8" Text="Gâchettes adaptatives (DualSense)"/>
+                        <!-- Une case par gâchette, construite en C# (BuildTriggerCard). -->
+                        <UniformGrid x:Name="TriggerCards" Columns="2"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Vibrations (envoyé à la manette) -->
+            <Border x:Name="RumblePage" Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TitleStyle}" Text="Vibrations"/>
+                    <TextBlock Style="{StaticResource HintStyle}" Text="Envoyé à la manette. L’essai dure une seconde et demie, puis les moteurs s’arrêtent."/>
                     <TextBlock x:Name="VibrationStatusText" TextWrapping="Wrap" Foreground="{DynamicResource AppAccentBrush}" Visibility="Collapsed" Margin="0,0,0,6"/>
                     <StackPanel x:Name="VibrationControls">
                         <TextBlock Style="{StaticResource LabelStyle}" Text="Moteur gauche"/>
@@ -238,12 +252,6 @@
                         <TextBlock Style="{StaticResource LabelStyle}" Text="Moteur droit"/>
                         <Slider x:Name="RightMotorSlider" Minimum="0" Maximum="100" Value="50"/>
                         <Button x:Name="RumbleButton" Margin="0,10,0,0" HorizontalAlignment="Left" Padding="14,6" Content="Tester la vibration"/>
-
-                        <StackPanel x:Name="TriggerControls">
-                            <TextBlock Style="{StaticResource LabelStyle}" Margin="0,16,0,8" Text="Gâchettes adaptatives (DualSense)"/>
-                            <!-- Une case par gâchette, construite en C# (BuildTriggerCard). -->
-                            <UniformGrid x:Name="TriggerCards" Columns="2"/>
-                        </StackPanel>
                     </StackPanel>
                 </StackPanel>
             </Border>

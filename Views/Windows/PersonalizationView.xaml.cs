@@ -449,8 +449,9 @@ public partial class PersonalizationView : UserControl
         new("", "Gyroscope", "Visée par mouvement, direction et balayages", "GyroPage"),
         new("", "Haptique audio", "Transformer le son du système ou d’une application en vibrations", "PlannedPage",
             "DualSense en USB uniquement : les vibrations haptiques passent par la sortie audio de la manette. À étudier."),
-        new("", "Labo des gâchettes", "Effets de gâchettes adaptatives persistants", "VibrationPage"),
-        new("", "Avancé", "Fréquence, vibrations, latence et compatibilité", "RatePage"),
+        new("", "Gâchettes", "Effets de gâchettes adaptatives persistants", "TriggerPage"),
+        new("\uE877", "Vibrations", "Moteurs de la manette et essai", "RumblePage"),
+        new("", "Avancé", "Fréquence, latence et compatibilité", "RatePage"),
         new("", "Journal", "Événements du service sans quitter l’éditeur", "PlannedPage", NoDriverNote),
     ];
 
@@ -959,14 +960,18 @@ public partial class PersonalizationView : UserControl
     {
         if (!LedSupported)
         {
-            VibrationControls.IsEnabled = false;
+            VibrationControls.IsEnabled = TriggerControls.IsEnabled = false;
             ShowVibrationStatus(Tr("Les vibrations de cette manette ne peuvent pas être réglées (DualShock 4 et DualSense uniquement)."));
             return;
         }
         if (ControllerLedService.IsDualSense(controller.HardwareVendorId, controller.HardwareProductId))
             SetUpTriggerCards();
         else
+        {
             TriggerControls.Visibility = Visibility.Collapsed;
+            TriggerStatusText.Text = Tr("Les gâchettes adaptatives n’existent que sur la DualSense.");
+            TriggerStatusText.Visibility = Visibility.Visible;
+        }
 
         RumbleButton.Click += async (_, _) =>
         {
@@ -1016,7 +1021,7 @@ public partial class PersonalizationView : UserControl
         System.Windows.Threading.DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(33) };
         timer.Tick += (_, _) =>
         {
-            if (!VibrationPage.IsVisible || axes.Length < 5) return;
+            if (!TriggerPage.IsVisible || axes.Length < 5) return;
             controller.GetCurrentReading(buttons, switches, axes);
             ShowTrigger(leftCard, axes[3]);
             ShowTrigger(rightCard, axes[4]);
@@ -1161,15 +1166,15 @@ public partial class PersonalizationView : UserControl
         string identity = controller.NonRoamableId;
         bool wireless = controller.IsWireless;
         bool sent = await Task.Run(() => ControllerLedService.TrySend(vendor, product, identity, wireless, command));
-        if (sent) VibrationStatusText.Visibility = Visibility.Collapsed;
+        if (sent) VibrationStatusText.Visibility = TriggerStatusText.Visibility = Visibility.Collapsed;
         else ShowVibrationStatus(Tr("Envoi impossible : vérifiez que la manette est connectée, ou fermez le logiciel qui la contrôle."));
         return sent;
     }
 
     private void ShowVibrationStatus(string text)
     {
-        VibrationStatusText.Text = text;
-        VibrationStatusText.Visibility = Visibility.Visible;
+        VibrationStatusText.Text = TriggerStatusText.Text = text;
+        VibrationStatusText.Visibility = TriggerStatusText.Visibility = Visibility.Visible;
     }
 
     private async void FillControllerCard(string name)
@@ -1191,10 +1196,10 @@ public partial class PersonalizationView : UserControl
 
     private void ShowPage(NavEntry selected)
     {
-        foreach (string page in new[] { "PlannedPage", "TestPage", "LightPage", "VibrationPage", "SticksPage", "RatePage", "TouchPage", "GyroPage", "MappingPage" })
+        foreach (string page in new[] { "PlannedPage", "TestPage", "LightPage", "TriggerPage", "RumblePage", "SticksPage", "RatePage", "TouchPage", "GyroPage", "MappingPage" })
             ((FrameworkElement)FindName(page)).Visibility = page == selected.Page ? Visibility.Visible : Visibility.Collapsed;
 
-        PreviewBanner.Visibility = selected.Page is "RatePage" or "SticksPage" or "TouchPage" or "GyroPage" or "MappingPage" || selected.Page is "LightPage" or "VibrationPage" && LedSupported
+        PreviewBanner.Visibility = selected.Page is "RatePage" or "SticksPage" or "TouchPage" or "GyroPage" or "MappingPage" || selected.Page is "LightPage" or "TriggerPage" or "RumblePage" && LedSupported
             ? Visibility.Collapsed : Visibility.Visible;
         PageScroller.Visibility = selected.Page == "TestPage" ? Visibility.Collapsed : Visibility.Visible;
         if (selected.Page == "TestPage")
