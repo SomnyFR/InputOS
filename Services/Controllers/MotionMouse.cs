@@ -229,6 +229,8 @@ public sealed class MotionDevice : IDisposable
             device.actions = ButtonMappingService.Load(controller.HardwareVendorId, controller.HardwareProductId, controller.IsWireless);
     }
 
+    public static MotionDevice? Current(RawGameController controller) => running.GetValueOrDefault(controller.NonRoamableId);
+
     public static void StopAll()
     {
         foreach (MotionDevice device in running.Values) device.Dispose();

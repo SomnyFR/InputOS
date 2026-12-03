@@ -203,7 +203,7 @@ public partial class TesterWindow : Window
     //  L1  ↑   .   .      PS   .       .   △   R1
     //  ←   .   →   Fn     Share Fn     □   .   ○
     //  Pal ↓   .   L3     Mic  R3      .   ✕   Pal
-    private static readonly Dictionary<string, (int Row, int Column)> ButtonSlots = new()
+    internal static readonly Dictionary<string, (int Row, int Column)> ButtonSlots = new()
     {
         ["LeftTrigger"] = (0, 0), ["MenuLeft"] = (0, 3), ["Touchpad"] = (0, 4), ["MenuRight"] = (0, 5),
         ["RightTrigger"] = (0, 8),

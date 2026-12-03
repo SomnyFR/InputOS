@@ -626,18 +626,101 @@ public partial class PersonalizationView : UserControl
         bool dualSense = ControllerLedService.IsDualSense(vendor, product);
         Dictionary<string, ButtonAction> actions = ButtonMappingService.Load(vendor, product, wireless);
 
+        // Même disposition que dans « Lectures de la manette » : un clic sur un bouton ouvre ses réglages.
+        Grid pad = new() { HorizontalAlignment = HorizontalAlignment.Center };
+        for (int column = 0; column < 9; column++) pad.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(66) });
+        for (int line = 0; line < 4; line++) pad.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        TextBlock hint = new() { Text = Tr("Cliquez sur un bouton pour choisir son action."), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 12, 0, 4) };
+        StackPanel editor = new();
+        var tiles = new Dictionary<string, (Border Tile, FrameworkElement Row)>();
+        string? selected = null;
+
+        void Paint(uint pressed)
+        {
+            foreach ((string button, (Border tile, _)) in tiles)
+            {
+                bool down = (pressed & (1u << Array.IndexOf(ButtonMappingService.Buttons, button))) != 0;
+                tile.Background = down ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x0E, 0x4A, 0x5C))
+                    : (Brush)FindResource(button == selected ? "AppBackgroundBrush" : "AppCardHoverBrush");
+                // Contour d'accent : bouton sélectionné ; contour plus fin : bouton déjà associé.
+                bool mapped = actions.ContainsKey(button);
+                tile.BorderBrush = (Brush)FindResource(button == selected || mapped ? "AppAccentBrush" : "AppBorderBrush");
+                tile.BorderThickness = new Thickness(button == selected ? 3 : 1);
+            }
+        }
+
         void Apply()
         {
             ButtonMappingService.Save(vendor, product, wireless, actions);
             MotionDevice.ReloadMappings(controller);
+            Paint(0);
         }
 
         foreach (string button in ButtonMappingService.Buttons)
         {
             if (button == "Mic" && !dualSense) continue;
-            MappingList.Children.Add(BuildMappingRow(button, ButtonLabel(button, dualSense), actions, Apply));
+            string id = CatalogId(button), label = ButtonLabel(button, dualSense);
+            FrameworkElement icon = ControllerButtonIconService.Create(id, dualSense ? "DualSense" : "DualShock 4", label);
+            icon.HorizontalAlignment = HorizontalAlignment.Center;
+            icon.LayoutTransform = new System.Windows.Media.ScaleTransform(1.7, 1.7);
+            Border tile = new()
+            {
+                Width = 58,
+                Height = 58,
+                Margin = new Thickness(4),
+                CornerRadius = new CornerRadius(10),
+                Cursor = System.Windows.Input.Cursors.Hand,
+                ToolTip = label,
+                Child = new Viewbox { Child = icon, StretchDirection = StretchDirection.DownOnly, MaxWidth = 48, MaxHeight = 48 }
+            };
+            System.Windows.Documents.TextElement.SetForeground(tile, (Brush)FindResource("AppForegroundBrush"));
+            (int line, int column) = TesterWindow.ButtonSlots[id];
+            Grid.SetRow(tile, line);
+            Grid.SetColumn(tile, column);
+            pad.Children.Add(tile);
+
+            FrameworkElement row = BuildMappingRow(button, label, actions, Apply);
+            row.Visibility = Visibility.Collapsed;
+            editor.Children.Add(row);
+            tiles[button] = (tile, row);
+
+            tile.MouseLeftButtonUp += (_, _) =>
+            {
+                selected = button;
+                hint.Visibility = Visibility.Collapsed;
+                foreach ((string other, (_, FrameworkElement otherRow)) in tiles)
+                    otherRow.Visibility = other == button ? Visibility.Visible : Visibility.Collapsed;
+                Paint(0);
+            };
         }
+
+        MappingList.Children.Add(new Viewbox { Child = pad, StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(0, 10, 0, 0) });
+        MappingList.Children.Add(hint);
+        MappingList.Children.Add(editor);
+        Paint(0);
+
+        // Les boutons enfoncés sur la manette s'allument, comme dans le testeur.
+        uint shown = 0;
+        System.Windows.Threading.DispatcherTimer live = new() { Interval = TimeSpan.FromMilliseconds(33) };
+        live.Tick += (_, _) =>
+        {
+            if (!MappingPage.IsVisible) return;
+            uint now = MotionDevice.Current(controller)?.Latest?.Buttons ?? 0;
+            if (now != shown) Paint(shown = now);
+        };
+        live.Start();
+        Unloaded += (_, _) => live.Stop();
     }
+
+    private static string CatalogId(string button) => button switch
+    {
+        "Cross" => "FaceBottom", "Circle" => "FaceRight", "Square" => "FaceLeft", "Triangle" => "FaceTop",
+        "Up" => "DpadUp", "Down" => "DpadDown", "Left" => "DpadLeft", "Right" => "DpadRight",
+        "L1" => "LeftShoulder", "R1" => "RightShoulder", "L2" => "LeftTrigger", "R2" => "RightTrigger",
+        "L3" => "LeftStick", "R3" => "RightStick", "Create" => "MenuLeft", "Options" => "MenuRight",
+        "PS" => "Home", "Mic" => "Microphone",
+        _ => button
+    };
 
     private static string ButtonLabel(string button, bool dualSense) => button switch
     {
