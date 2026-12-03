@@ -230,21 +230,39 @@
             <Border x:Name="VibrationPage" Style="{StaticResource CardStyle}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource TitleStyle}" Text="Labo des gâchettes"/>
-                    <TextBlock Style="{StaticResource HintStyle}" Text="Envoyé à la manette. Les tests sont courts et s’arrêtent à la fermeture de la fenêtre."/>
-                    <TextBlock Style="{StaticResource LabelStyle}" Text="Moteur gauche"/>
-                    <Slider Minimum="0" Maximum="100" Value="50"/>
-                    <TextBlock Style="{StaticResource LabelStyle}" Text="Moteur droit"/>
-                    <Slider Minimum="0" Maximum="100" Value="50"/>
-                    <Button Margin="0,10,0,0" HorizontalAlignment="Left" Padding="14,6" Content="Tester la vibration" Click="NotAvailable_Click"/>
-                    <TextBlock Style="{StaticResource LabelStyle}" Text="Gâchettes adaptatives (DualSense)"/>
-                    <ComboBox SelectedIndex="0">
-                        <ComboBoxItem Content="Désactivées"/>
-                        <ComboBoxItem Content="Résistance"/>
-                        <ComboBoxItem Content="Cran (arme)"/>
-                        <ComboBoxItem Content="Vibration"/>
-                    </ComboBox>
-                    <TextBlock Style="{StaticResource LabelStyle}" Text="Force"/>
-                    <Slider Minimum="0" Maximum="100" Value="50"/>
+                    <TextBlock Style="{StaticResource HintStyle}" Text="Envoyé à la manette. Vibrations et gâchettes sont remises au repos quand vous quittez la personnalisation ou masquez la fenêtre."/>
+                    <TextBlock x:Name="VibrationStatusText" TextWrapping="Wrap" Foreground="{DynamicResource AppAccentBrush}" Visibility="Collapsed" Margin="0,0,0,6"/>
+                    <StackPanel x:Name="VibrationControls">
+                        <TextBlock Style="{StaticResource LabelStyle}" Text="Moteur gauche"/>
+                        <Slider x:Name="LeftMotorSlider" Minimum="0" Maximum="100" Value="50"/>
+                        <TextBlock Style="{StaticResource LabelStyle}" Text="Moteur droit"/>
+                        <Slider x:Name="RightMotorSlider" Minimum="0" Maximum="100" Value="50"/>
+                        <Button x:Name="RumbleButton" Margin="0,10,0,0" HorizontalAlignment="Left" Padding="14,6" Content="Tester la vibration"/>
+
+                        <StackPanel x:Name="TriggerControls">
+                            <TextBlock Style="{StaticResource LabelStyle}" Margin="0,16,0,4" Text="Gâchettes adaptatives (DualSense)"/>
+                            <ComboBox x:Name="TriggerEffectBox" SelectedIndex="0">
+                                <ComboBoxItem Content="Désactivées"/>
+                                <ComboBoxItem Content="Résistance"/>
+                                <ComboBoxItem Content="Cran (arme)"/>
+                                <ComboBoxItem Content="Vibration"/>
+                            </ComboBox>
+                            <TextBlock Style="{StaticResource LabelStyle}" Text="Gâchettes concernées"/>
+                            <ComboBox x:Name="TriggerTargetBox" SelectedIndex="0">
+                                <ComboBoxItem Content="L2 et R2"/>
+                                <ComboBoxItem Content="L2"/>
+                                <ComboBoxItem Content="R2"/>
+                            </ComboBox>
+                            <TextBlock Style="{StaticResource LabelStyle}" Text="Début de l’effet"/>
+                            <Slider x:Name="TriggerStartSlider" Minimum="0" Maximum="100" Value="30"/>
+                            <TextBlock Style="{StaticResource LabelStyle}" Text="Force"/>
+                            <Slider x:Name="TriggerForceSlider" Minimum="0" Maximum="100" Value="50"/>
+                            <StackPanel x:Name="TriggerFrequencyPanel">
+                                <TextBlock Style="{StaticResource LabelStyle}" Text="Vitesse de la vibration"/>
+                                <Slider x:Name="TriggerFrequencySlider" Minimum="5" Maximum="100" Value="30"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
                 </StackPanel>
             </Border>
 

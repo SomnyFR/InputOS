@@ -61,6 +61,7 @@ public partial class PersonalizationView : UserControl
         AddResetColorsButton();
 
         SetUpLedPage();
+        SetUpVibrationPage();
     }
 
     // ---- Barre lumineuse et LED : envoyées à la manette au moment où l'utilisateur les change. ----
@@ -485,6 +486,129 @@ public partial class PersonalizationView : UserControl
         return button;
     }
 
+    // ---- Labo des gâchettes : vibrations et gâchettes adaptatives, toujours remises au repos en partant. ----
+
+    private bool rumbling, triggersActive, triggerSending, triggerPending;
+
+    private void SetUpVibrationPage()
+    {
+        if (!LedSupported)
+        {
+            VibrationControls.IsEnabled = false;
+            ShowVibrationStatus(Tr("Les vibrations de cette manette ne peuvent pas être réglées (DualShock 4 et DualSense uniquement)."));
+            return;
+        }
+        bool dualSense = ControllerLedService.IsDualSense(controller.HardwareVendorId, controller.HardwareProductId);
+        if (!dualSense) TriggerControls.Visibility = Visibility.Collapsed;
+        TriggerFrequencyPanel.Visibility = Visibility.Collapsed;
+
+        RumbleButton.Click += async (_, _) =>
+        {
+            RumbleButton.IsEnabled = false;
+            rumbling = true;
+            // Essai court : 1,5 s puis arrêt systématique.
+            if (await SendVibration(new LedCommand(Motors: (Percent(LeftMotorSlider), Percent(RightMotorSlider)))))
+                await Task.Delay(1500);
+            await SendVibration(new LedCommand(Motors: (0, 0)));
+            rumbling = false;
+            RumbleButton.IsEnabled = true;
+        };
+
+        TriggerEffectBox.SelectionChanged += (_, _) =>
+        {
+            TriggerFrequencyPanel.Visibility = TriggerEffectBox.SelectedIndex == 3 ? Visibility.Visible : Visibility.Collapsed;
+            PushTriggers();
+        };
+        TriggerTargetBox.SelectionChanged += (_, _) => PushTriggers();
+        TriggerStartSlider.ValueChanged += (_, _) => PushTriggers();
+        TriggerForceSlider.ValueChanged += (_, _) => PushTriggers();
+        TriggerFrequencySlider.ValueChanged += (_, _) => PushTriggers();
+
+        // Fenêtre masquée (zone de notification) : repos ; réaffichée : les gâchettes reprennent leur effet.
+        IsVisibleChanged += (_, _) =>
+        {
+            if (!IsVisible) ReleaseVibration();
+            else if (TriggerEffectBox.SelectedIndex > 0) PushTriggers();
+        };
+        System.Windows.ExitEventHandler onExit = (_, _) => ReleaseVibration(wait: true);
+        System.Windows.Application.Current.Exit += onExit;
+        Unloaded += (_, _) =>
+        {
+            System.Windows.Application.Current.Exit -= onExit;
+            ReleaseVibration();
+        };
+    }
+
+    private static byte Percent(Slider slider) => (byte)Math.Round(slider.Value / 100 * 255);
+
+    private LedCommand TriggerCommand()
+    {
+        int position = (int)Math.Round(TriggerStartSlider.Value / 100 * 9);
+        int force = (int)Math.Ceiling(TriggerForceSlider.Value / 100 * 8);
+        byte[] effect = force == 0 ? TriggerEffects.Off() : TriggerEffectBox.SelectedIndex switch
+        {
+            1 => TriggerEffects.Feedback(position, force),
+            2 => TriggerEffects.Weapon(position, force),
+            3 => TriggerEffects.Vibration(position, force, (int)TriggerFrequencySlider.Value),
+            _ => TriggerEffects.Off()
+        };
+        int target = TriggerTargetBox.SelectedIndex; // 0 les deux, 1 L2, 2 R2
+        return new LedCommand(
+            LeftTrigger: target == 2 ? TriggerEffects.Off() : effect,
+            RightTrigger: target == 1 ? TriggerEffects.Off() : effect);
+    }
+
+    // Réglage en direct : un envoi à la fois, toujours avec la dernière valeur.
+    private async void PushTriggers()
+    {
+        triggerPending = true;
+        if (triggerSending) return;
+        triggerSending = true;
+        while (triggerPending && IsVisible)
+        {
+            triggerPending = false;
+            triggersActive = TriggerEffectBox.SelectedIndex > 0;
+            if (!await SendVibration(TriggerCommand())) break;
+            await Task.Delay(40);
+        }
+        triggerPending = false;
+        triggerSending = false;
+    }
+
+    // Arrête les moteurs et relâche les gâchettes si InputOS les avait activés.
+    private void ReleaseVibration(bool wait = false)
+    {
+        if (!rumbling && !triggersActive) return;
+        LedCommand rest = new(
+            Motors: rumbling ? ((byte)0, (byte)0) : null,
+            LeftTrigger: triggersActive ? TriggerEffects.Off() : null,
+            RightTrigger: triggersActive ? TriggerEffects.Off() : null);
+        triggersActive = false;
+        triggerPending = false;
+        if (wait)
+            ControllerLedService.TrySend(controller.HardwareVendorId, controller.HardwareProductId,
+                controller.NonRoamableId, controller.IsWireless, rest);
+        else
+            _ = SendVibration(rest);
+    }
+
+    private async Task<bool> SendVibration(LedCommand command)
+    {
+        ushort vendor = controller.HardwareVendorId, product = controller.HardwareProductId;
+        string identity = controller.NonRoamableId;
+        bool wireless = controller.IsWireless;
+        bool sent = await Task.Run(() => ControllerLedService.TrySend(vendor, product, identity, wireless, command));
+        if (sent) VibrationStatusText.Visibility = Visibility.Collapsed;
+        else ShowVibrationStatus(Tr("Envoi impossible : vérifiez que la manette est connectée, ou fermez le logiciel qui la contrôle."));
+        return sent;
+    }
+
+    private void ShowVibrationStatus(string text)
+    {
+        VibrationStatusText.Text = text;
+        VibrationStatusText.Visibility = Visibility.Visible;
+    }
+
     private async void FillControllerCard(string name)
     {
         CardNameText.Text = name;
@@ -507,7 +631,8 @@ public partial class PersonalizationView : UserControl
         foreach (string page in new[] { "PlannedPage", "TestPage", "LightPage", "VibrationPage", "SticksPage", "RatePage" })
             ((FrameworkElement)FindName(page)).Visibility = page == selected.Page ? Visibility.Visible : Visibility.Collapsed;
 
-        PreviewBanner.Visibility = selected.Page == "LightPage" && LedSupported ? Visibility.Collapsed : Visibility.Visible;
+        PreviewBanner.Visibility = selected.Page is "LightPage" or "VibrationPage" && LedSupported
+            ? Visibility.Collapsed : Visibility.Visible;
         PageScroller.Visibility = selected.Page == "TestPage" ? Visibility.Collapsed : Visibility.Visible;
         if (selected.Page == "TestPage")
             ShowTester();

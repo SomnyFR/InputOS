@@ -7,9 +7,11 @@ namespace InputOS.Services;
 // FONCTIONNALITÉ : BARRE LUMINEUSE ET LED (ENVOYÉ À LA MANETTE)
 // ============================================================================
 
-// Seuls les champs renseignés sont modifiés ; moteurs et gâchettes ne sont jamais touchés.
+// Seuls les champs renseignés sont modifiés : sans Motors ni gâchettes, ni moteurs ni gâchettes ne sont touchés.
 public sealed record LedCommand(
-    (byte R, byte G, byte B)? Color = null, byte? PlayerLeds = null, byte? MicLed = null); // MicLed : 0 éteinte, 1 allumée, 2 pulsation
+    (byte R, byte G, byte B)? Color = null, byte? PlayerLeds = null, byte? MicLed = null, // MicLed : 0 éteinte, 1 allumée, 2 pulsation
+    (byte Left, byte Right)? Motors = null,
+    byte[]? LeftTrigger = null, byte[]? RightTrigger = null); // blocs TriggerEffects (DualSense)
 
 // Formats de rapports de sortie documentés dans le pilote Sony hid-playstation du noyau Linux :
 // https://github.com/torvalds/linux/blob/master/drivers/hid/hid-playstation.c
@@ -63,6 +65,14 @@ public static class ControllerLedService
         if (wireless) report[2] = 0x10;
         Span<byte> common = report.AsSpan(wireless ? 3 : 1, 47);
 
+        if (command.Motors is var (left, right))
+        {
+            // Vibration « compatible » : ancien et nouveau drapeau, selon le micrologiciel.
+            common[0] |= 0x03; common[38] |= 0x04; common[2] = right; common[3] = left;
+        }
+        // Positions et drapeaux des gâchettes : ceux du pilote PS5 de SDL (SDL_hidapi_ps5.c).
+        if (command.RightTrigger is { Length: 11 } r2) { common[0] |= 0x04; r2.CopyTo(common[10..]); }
+        if (command.LeftTrigger is { Length: 11 } l2) { common[0] |= 0x08; l2.CopyTo(common[21..]); }
         if (command.MicLed is byte mic) { common[1] |= 0x01; common[8] = mic; }
         if (command.Color is var (r, g, b)) { common[1] |= 0x04; common[44] = r; common[45] = g; common[46] = b; }
         if (command.PlayerLeds is byte player) { common[1] |= 0x10; common[43] = player; }
@@ -80,6 +90,7 @@ public static class ControllerLedService
         if (wireless) report[1] = 0xC4;
         Span<byte> common = report.AsSpan(wireless ? 3 : 1, 10);
 
+        if (command.Motors is var (left, right)) { common[0] |= 0x01; common[3] = right; common[4] = left; }
         if (command.Color is var (r, g, b)) { common[0] |= 0x02; common[5] = r; common[6] = g; common[7] = b; }
 
         if (wireless) WriteChecksum(report);
