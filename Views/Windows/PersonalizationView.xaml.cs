@@ -67,6 +67,7 @@ public partial class PersonalizationView : UserControl
         SetUpAxisPage();
         SetUpMotionPages();
         SetUpMappingPage();
+        SetUpJournalPage();
     }
 
     // ---- Barre lumineuse et LED : envoyées à la manette au moment où l'utilisateur les change. ----
@@ -279,7 +280,7 @@ public partial class PersonalizationView : UserControl
         new("", "Gâchettes", "Effets de gâchettes adaptatives persistants", "TriggerPage"),
         new("\uE877", "Vibrations", "Moteurs de la manette et essai", "RumblePage"),
         new("", "Avancé", "Fréquence, latence et compatibilité", "RatePage"),
-        new("", "Journal", "Événements du service sans quitter l’éditeur", "PlannedPage", NoDriverNote),
+        new("", "Journal", "Événements du service sans quitter l’éditeur", "JournalPage"),
     ];
 
     private readonly List<(NavEntry Entry, Button Button)> navButtons = [];
@@ -436,6 +437,28 @@ public partial class PersonalizationView : UserControl
             Place(dot, corrected.X, corrected.Y * sign);
             values.Text = $"X {x:0.000} → {corrected.X:0.000}\nY {y:0.000} → {corrected.Y:0.000}";
         };
+    }
+
+    // ---- Journal : événements des services, en mémoire. ----
+
+    private void SetUpJournalPage()
+    {
+        void Show()
+        {
+            string text = EventJournal.Text();
+            JournalText.Text = text.Length > 0 ? text : Tr("Aucun événement pour l’instant.");
+        }
+        Action changed = () => Dispatcher.BeginInvoke(Show);
+        EventJournal.Changed += changed;
+        Unloaded += (_, _) => EventJournal.Changed -= changed;
+        CopyJournalButton.Click += (_, _) =>
+        {
+            // Le presse-papiers peut être verrouillé un instant par un autre programme.
+            try { System.Windows.Clipboard.SetText(JournalText.Text); }
+            catch (System.Runtime.InteropServices.ExternalException) { }
+        };
+        ClearJournalButton.Click += (_, _) => EventJournal.Clear();
+        Show();
     }
 
     // ---- Association des boutons : clavier, souris, macros et lancements. ----
@@ -769,6 +792,12 @@ public partial class PersonalizationView : UserControl
         RatePage.IsEnabled = false;
         DriverStatusText.Text = Tr("Application en cours, la manette redémarre…");
         int result = await Task.Run(() => PollingRateService.RunElevated(arguments));
+        EventJournal.Add(result switch
+        {
+            0 => "Fréquence : changement ou réinitialisation effectué.",
+            2 => "Fréquence : réglage d’origine remis automatiquement.",
+            _ => "Fréquence : aucune modification (refus ou échec)."
+        });
         MessageBox.Show(owner, Tr(result switch
         {
             0 => "Terminé. La manette a redémarré ; vérifiez la fréquence mesurée.",
@@ -1043,10 +1072,10 @@ public partial class PersonalizationView : UserControl
 
     private void ShowPage(NavEntry selected)
     {
-        foreach (string page in new[] { "PlannedPage", "TestPage", "LightPage", "TriggerPage", "RumblePage", "SticksPage", "RatePage", "TouchPage", "GyroPage", "MappingPage" })
+        foreach (string page in new[] { "PlannedPage", "TestPage", "LightPage", "TriggerPage", "RumblePage", "SticksPage", "RatePage", "TouchPage", "GyroPage", "MappingPage", "JournalPage" })
             ((FrameworkElement)FindName(page)).Visibility = page == selected.Page ? Visibility.Visible : Visibility.Collapsed;
 
-        PreviewBanner.Visibility = selected.Page is "RatePage" or "SticksPage" or "TouchPage" or "GyroPage" or "MappingPage" || selected.Page is "LightPage" or "TriggerPage" or "RumblePage" && LedSupported
+        PreviewBanner.Visibility = selected.Page is "RatePage" or "SticksPage" or "TouchPage" or "GyroPage" or "MappingPage" or "JournalPage" || selected.Page is "LightPage" or "TriggerPage" or "RumblePage" && LedSupported
             ? Visibility.Collapsed : Visibility.Visible;
         PageScroller.Visibility = selected.Page == "TestPage" ? Visibility.Collapsed : Visibility.Visible;
         if (selected.Page == "TestPage")

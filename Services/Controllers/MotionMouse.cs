@@ -249,7 +249,12 @@ public sealed class MotionDevice : IDisposable
             var matched = devices.Where(d => d.DevicePath.Equals(identity, StringComparison.OrdinalIgnoreCase)).ToArray();
             // Ne jamais lire une autre manette du même modèle à la place.
             var hid = matched.Length == 1 ? matched[0] : devices.Length == 1 ? devices[0] : null;
-            if (hid == null || !hid.TryOpen(out HidStream stream)) return;
+            if (hid == null || !hid.TryOpen(out HidStream stream))
+            {
+                EventJournal.Add("Lecture souris et boutons impossible : manette introuvable ou occupée.");
+                return;
+            }
+            EventJournal.Add("Lecture souris et boutons démarrée.");
             using (stream)
             {
                 stream.ReadTimeout = 100;
@@ -277,7 +282,13 @@ public sealed class MotionDevice : IDisposable
                     if (output.Left is bool down) InputSender.Left(down);
                     if (output.LeftClick) { InputSender.Left(true); InputSender.Left(false); }
                     if (output.RightClick) InputSender.RightClick();
-                    foreach (MapEvent e in mapper.Process(sample.Buttons, actions)) InputSender.Execute(e);
+                    foreach (MapEvent e in mapper.Process(sample.Buttons, actions))
+                    {
+                        // Jamais les touches envoyées : seulement les macros et les programmes lancés.
+                        if (e.Kind == MapKind.Macro) EventJournal.Add("Macro jouée.");
+                        if (e.Kind == MapKind.Launch) EventJournal.Add("Programme lancé : {0}", Path.GetFileName(e.Value));
+                        InputSender.Execute(e);
+                    }
                     // Jusqu'à 8000 rapports par seconde : la souris est mise à jour toutes les 4 ms.
                     if ((dx | dy | wheel) != 0 && Stopwatch.GetElapsedTime(sent, now).TotalMilliseconds >= 4)
                     {
@@ -298,6 +309,7 @@ public sealed class MotionDevice : IDisposable
             foreach (MapEvent e in mapper.ReleaseAll()) InputSender.Execute(e);
             Volatile.Write(ref latest, null);
             stopped = true;
+            EventJournal.Add("Lecture souris et boutons arrêtée.");
         }
     }
 

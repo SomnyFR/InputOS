@@ -496,7 +496,11 @@ public partial class MainWindow : Window
         RawGameController controller)
     {
         Dispatcher.Invoke(
-            RefreshControllerList);
+            () =>
+            {
+                EventJournal.Add("Manette branchée : {0}", ControllerCompatibilityService.GetControllerDisplayName(controller));
+                RefreshControllerList();
+            });
     }
 
 
@@ -507,6 +511,7 @@ public partial class MainWindow : Window
         Dispatcher.Invoke(
             () =>
             {
+                EventJournal.Add("Manette débranchée : {0}", ControllerCompatibilityService.GetControllerDisplayName(controller));
                 ClearControllerInformation();
 
                 selectedControllerName =

@@ -65,11 +65,17 @@ public sealed class ControllerEffects
         if (Get(controller) is not { } effects) return;
         effects.timer.Stop();
         if (LightSettingsService.Load(effects.vendor, effects.product, effects.wireless) is { } saved)
+        {
+            EventJournal.Add("Réglages de lumière renvoyés à la manette.");
             effects.ApplyLight(saved);
+        }
         if (!ControllerLedService.IsDualSense(effects.vendor, effects.product)) return;
         VibrationSettings vibration = VibrationSettingsService.Load(effects.vendor, effects.product, effects.wireless);
         if (vibration.Left is { Effect: > 0 } || vibration.Right is { Effect: > 0 })
+        {
+            EventJournal.Add("Effets de gâchettes réappliqués.");
             effects.ApplyTriggers(VibrationSettingsService.Effect(vibration.Left), VibrationSettingsService.Effect(vibration.Right));
+        }
     }
 
     // Fermeture réelle d'InputOS (ou effacement des personnalisations) : remettre au repos ce qu'il animait.
@@ -208,6 +214,7 @@ public sealed class ControllerEffects
     private void Stop(string reason)
     {
         timer.Stop();
+        EventJournal.Add(reason);
         Failed?.Invoke(reason);
     }
 
@@ -221,7 +228,9 @@ public sealed class ControllerEffects
             RightTrigger: triggersActive ? TriggerEffects.Off() : null);
         triggersActive = false;
         pending = new LedCommand();
-        if (rest != new LedCommand()) ControllerLedService.TrySend(vendor, product, identity, wireless, rest);
+        if (rest == new LedCommand()) return;
+        bool sent = ControllerLedService.TrySend(vendor, product, identity, wireless, rest);
+        EventJournal.Add(sent ? "Effets remis au repos." : "Les effets n’ont pas pu être remis au repos.");
     }
 }
 
