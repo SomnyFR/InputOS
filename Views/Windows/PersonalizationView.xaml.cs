@@ -27,6 +27,7 @@ public partial class PersonalizationView : UserControl
         InitializeComponent();
         this.controller = controller;
         Unloaded += (_, _) => StopTester();
+        StartRateMeter();
 
         foreach (NavEntry entry in NavEntries)
             NavPanel.Children.Add(CreateNavButton(entry));
@@ -165,6 +166,27 @@ public partial class PersonalizationView : UserControl
         TesterHost.Content = null;
         tester?.StopEmbedded();
         tester = null;
+    }
+
+    // Fréquence réelle (lecture seule), affichée sur les pages « Lectures de la manette » et « Avancé ».
+    private void StartRateMeter()
+    {
+        HidPollingRateMeter meter = new(controller.HardwareVendorId, controller.HardwareProductId, controller.NonRoamableId);
+        System.Windows.Threading.DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+        timer.Tick += (_, _) =>
+        {
+            HidPollingRateMeter.Sample? sample = meter.Latest;
+            string rate = sample == null
+                ? meter.Unavailable ? Tr("Non disponible") : "— Hz"
+                : $"{sample.Hz:0} Hz";
+            TestRateText.Text = rate;
+            MeasuredRateText.Text = rate;
+            RateDetailText.Text = sample is { Hz: > 0 }
+                ? Tf("Plus long intervalle sur la dernière seconde : {0} ms", sample.WorstGapMs.ToString("0.0"))
+                : "";
+        };
+        timer.Start();
+        Unloaded += (_, _) => { timer.Stop(); meter.Dispose(); };
     }
 
     private void NotAvailable_Click(object sender, RoutedEventArgs e) =>

@@ -1,0 +1,88 @@
+using System.Diagnostics;
+using HidSharp;
+
+namespace InputOS.Services;
+
+// ============================================================================
+// FONCTIONNALITÉ : MESURE DE LA FRÉQUENCE DES RAPPORTS HID (LECTURE SEULE)
+// ============================================================================
+
+// Compte les rapports d'entrée reçus chaque seconde. Rien n'est envoyé à la manette.
+public sealed class HidPollingRateMeter : IDisposable
+{
+    // Hz = rapports par seconde sur la dernière fenêtre ; WorstGapMs = plus long silence entre deux rapports.
+    public sealed record Sample(double Hz, double WorstGapMs);
+
+    private readonly CancellationTokenSource cancellation = new();
+    private volatile Sample? latest;
+    private volatile bool unavailable;
+
+    // null : première mesure en cours (ou mesure impossible, voir Unavailable).
+    public Sample? Latest => latest;
+    public bool Unavailable => unavailable;
+
+    public HidPollingRateMeter(ushort vendor, ushort product, string identity)
+    {
+        _ = Task.Run(() => Measure(vendor, product, identity));
+    }
+
+    private void Measure(ushort vendor, ushort product, string identity)
+    {
+        try
+        {
+            var devices = DeviceList.Local.GetHidDevices(vendor, product)
+                .Where(device => device.GetMaxInputReportLength() > 0).ToArray();
+            var matched = devices.Where(device =>
+                device.DevicePath.Equals(identity, StringComparison.OrdinalIgnoreCase)).ToArray();
+            // Ne jamais mesurer arbitrairement une autre manette du même modèle.
+            var device = matched.Length == 1 ? matched[0] : devices.Length == 1 ? devices[0] : null;
+            if (device == null || !device.TryOpen(out HidStream stream)) return;
+            using (stream)
+            {
+                stream.ReadTimeout = 100;
+                var report = new byte[device.GetMaxInputReportLength()];
+                var window = Stopwatch.StartNew();
+                long previous = 0;
+                int count = 0;
+                double worst = 0;
+                while (!cancellation.IsCancellationRequested)
+                {
+                    try
+                    {
+                        if (stream.Read(report, 0, report.Length) > 0)
+                        {
+                            long now = Stopwatch.GetTimestamp();
+                            if (previous != 0)
+                                worst = Math.Max(worst, Stopwatch.GetElapsedTime(previous, now).TotalMilliseconds);
+                            previous = now;
+                            count++;
+                        }
+                    }
+                    catch (TimeoutException) { }
+
+                    double seconds = window.Elapsed.TotalSeconds;
+                    if (seconds < 1) continue;
+                    latest = new Sample(count / seconds, worst);
+                    window.Restart();
+                    count = 0;
+                    worst = 0;
+                }
+            }
+        }
+        catch (Exception)
+        {
+            // Manette débranchée ou accès HID refusé : la mesure s'arrête, le reste continue.
+        }
+        finally
+        {
+            latest = null;
+            unavailable = true;
+        }
+    }
+
+    public void Dispose() => cancellation.Cancel();
+}
+
+// ============================================================================
+// FIN FONCTIONNALITÉ : MESURE DE LA FRÉQUENCE DES RAPPORTS HID
+// ============================================================================

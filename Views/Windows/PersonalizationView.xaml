@@ -221,7 +221,8 @@
                     <TextBlock Style="{StaticResource HintStyle}" Text="USB uniquement. La modification utilise le pilote HIDUSBF et demande les droits administrateur."/>
                     <TextBlock Style="{StaticResource LabelStyle}" Text="Fréquence mesurée"/>
                     <TextBlock x:Name="MeasuredRateText" FontSize="20" FontWeight="SemiBold" Text="— Hz"/>
-                    <Button Margin="0,8,0,0" HorizontalAlignment="Left" Padding="14,6" Content="Mesurer" Click="NotAvailable_Click"/>
+                    <TextBlock x:Name="RateDetailText" Style="{StaticResource HintStyle}" Margin="0,2,0,0"/>
+                    <TextBlock Style="{StaticResource HintStyle}" Text="Mesure en continu, sans rien envoyer à la manette. Certaines manettes n’envoient des rapports que lorsqu’on les utilise : bougez un stick."/>
                     <TextBlock Style="{StaticResource LabelStyle}" Text="Fréquence souhaitée"/>
                     <ComboBox SelectedIndex="0">
                         <ComboBoxItem Content="Par défaut"/>
