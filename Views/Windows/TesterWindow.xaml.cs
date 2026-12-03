@@ -710,8 +710,8 @@ public partial class TesterWindow : Window
         RawSample = (leftX, leftY, rightX, rightY, leftTrigger, rightTrigger);
 
         AxisSettings s = AxisSettings;
-        var left = AxisSettingsService.Stick(leftX, leftY, s.LeftDeadzone, s.Curve);
-        var right = AxisSettingsService.Stick(rightX, rightY, s.RightDeadzone, s.Curve);
+        var left = AxisSettingsService.Stick(leftX, leftY, s.LeftDeadzone, s.LeftCurve, s.LeftPoints);
+        var right = AxisSettingsService.Stick(rightX, rightY, s.RightDeadzone, s.RightCurve, s.RightPoints);
         double l2 = AxisSettingsService.Trigger(leftTrigger, s.TriggerStart);
         double r2 = AxisSettingsService.Trigger(rightTrigger, s.TriggerStart);
 
@@ -839,8 +839,8 @@ public partial class TesterWindow : Window
                 mapping.RightY);
 
 
-        (leftX, leftY) = AxisSettingsService.Stick(leftX, leftY, AxisSettings.LeftDeadzone, AxisSettings.Curve);
-        (rightX, rightY) = AxisSettingsService.Stick(rightX, rightY, AxisSettings.RightDeadzone, AxisSettings.Curve);
+        (leftX, leftY) = AxisSettingsService.Stick(leftX, leftY, AxisSettings.LeftDeadzone, AxisSettings.LeftCurve, AxisSettings.LeftPoints);
+        (rightX, rightY) = AxisSettingsService.Stick(rightX, rightY, AxisSettings.RightDeadzone, AxisSettings.RightCurve, AxisSettings.RightPoints);
 
 
         if (invertLeftYAxisVisual)

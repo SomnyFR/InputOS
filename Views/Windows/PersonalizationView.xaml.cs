@@ -499,7 +499,10 @@ public partial class PersonalizationView : UserControl
         AxisSettings saved = axisSettings;
         LeftDeadzoneSlider.Value = Math.Clamp(saved.LeftDeadzone, 0, 30);
         RightDeadzoneSlider.Value = Math.Clamp(saved.RightDeadzone, 0, 30);
-        CurveBox.SelectedIndex = Math.Clamp(saved.Curve, 0, 2);
+        CurveEditor leftCurve = new("Stick gauche", saved.LeftCurve, saved.LeftPoints);
+        CurveEditor rightCurve = new("Stick droit", saved.RightCurve, saved.RightPoints);
+        CurveColumns.Children.Add(leftCurve);
+        CurveColumns.Children.Add(rightCurve);
         TriggerDeadSlider.Value = Math.Clamp(saved.TriggerStart, 0, 50);
         InvertLeftBox.IsChecked = saved.InvertLeftY;
         InvertRightBox.IsChecked = saved.InvertRightY;
@@ -518,8 +521,9 @@ public partial class PersonalizationView : UserControl
             axisSettings = new AxisSettings(
                 Name: typed.Length == 0 || typed == usual ? null : typed,
                 LeftDeadzone: LeftDeadzoneSlider.Value, RightDeadzone: RightDeadzoneSlider.Value,
-                Curve: CurveBox.SelectedIndex, TriggerStart: TriggerDeadSlider.Value,
-                InvertLeftY: InvertLeftBox.IsChecked == true, InvertRightY: InvertRightBox.IsChecked == true);
+                LeftCurve: leftCurve.Curve, RightCurve: rightCurve.Curve, TriggerStart: TriggerDeadSlider.Value,
+                InvertLeftY: InvertLeftBox.IsChecked == true, InvertRightY: InvertRightBox.IsChecked == true,
+                LeftPoints: leftCurve.Points, RightPoints: rightCurve.Points);
             CardNameText.Text = ControllerNameText.Text = axisSettings.Name ?? usual;
             if (tester != null)
             {
@@ -535,7 +539,8 @@ public partial class PersonalizationView : UserControl
         CustomNameBox.TextChanged += (_, _) => Changed();
         LeftDeadzoneSlider.ValueChanged += (_, _) => Changed();
         RightDeadzoneSlider.ValueChanged += (_, _) => Changed();
-        CurveBox.SelectionChanged += (_, _) => Changed();
+        leftCurve.Changed += Changed;
+        rightCurve.Changed += Changed;
         TriggerDeadSlider.ValueChanged += (_, _) => Changed();
         InvertLeftBox.Checked += (_, _) => Changed();
         InvertLeftBox.Unchecked += (_, _) => Changed();
@@ -549,8 +554,8 @@ public partial class PersonalizationView : UserControl
         {
             if (!SticksPage.IsVisible || tester == null) return;
             var raw = tester.RawSample;
-            leftPreview(raw.LeftX, raw.LeftY, axisSettings.LeftDeadzone, axisSettings.InvertLeftY);
-            rightPreview(raw.RightX, raw.RightY, axisSettings.RightDeadzone, axisSettings.InvertRightY);
+            leftPreview(raw.LeftX, raw.LeftY, axisSettings.LeftDeadzone, axisSettings.InvertLeftY, leftCurve);
+            rightPreview(raw.RightX, raw.RightY, axisSettings.RightDeadzone, axisSettings.InvertRightY, rightCurve);
             TriggerPreviewText.Text = string.Format("L2 : {0:0.000} → {1:0.000}     R2 : {2:0.000} → {3:0.000}",
                 raw.LeftTrigger, AxisSettingsService.Trigger(raw.LeftTrigger, axisSettings.TriggerStart),
                 raw.RightTrigger, AxisSettingsService.Trigger(raw.RightTrigger, axisSettings.TriggerStart));
@@ -560,7 +565,7 @@ public partial class PersonalizationView : UserControl
     }
 
     // Cercle avec la zone morte ; renvoie la fonction qui replace les deux points.
-    private Action<double, double, double, bool> BuildStickPreview(string title)
+    private Action<double, double, double, bool, CurveEditor> BuildStickPreview(string title)
     {
         const double size = 130, radius = size / 2;
         System.Windows.Shapes.Ellipse Circle(double diameter, Brush stroke, Brush? fill = null)
@@ -591,9 +596,11 @@ public partial class PersonalizationView : UserControl
             Canvas.SetLeft(point, radius + Math.Clamp(x, -1, 1) * (radius - 5) - 5);
             Canvas.SetTop(point, radius + Math.Clamp(y, -1, 1) * (radius - 5) - 5);
         }
-        return (x, y, deadzone, invert) =>
+        return (x, y, deadzone, invert, curve) =>
         {
-            var corrected = AxisSettingsService.Stick(x, y, deadzone, axisSettings.Curve);
+            var corrected = AxisSettingsService.Stick(x, y, deadzone, curve.Curve, curve.Points);
+            double travel = (Math.Min(Math.Sqrt(x * x + y * y), 1) - deadzone / 100) / (1 - deadzone / 100);
+            curve.ShowTravel(travel);
             double sign = invert ? -1 : 1;
             zone.Width = zone.Height = size * deadzone / 100;
             Canvas.SetLeft(zone, radius - zone.Width / 2);

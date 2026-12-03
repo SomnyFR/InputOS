@@ -262,12 +262,9 @@
                     <Slider x:Name="LeftDeadzoneSlider" Minimum="0" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True"/>
                     <TextBlock Style="{StaticResource LabelStyle}" Text="Zone morte du stick droit (%)"/>
                     <Slider x:Name="RightDeadzoneSlider" Minimum="0" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True"/>
-                    <TextBlock Style="{StaticResource LabelStyle}" Text="Courbe de réponse"/>
-                    <ComboBox x:Name="CurveBox" SelectedIndex="0">
-                        <ComboBoxItem Content="Linéaire"/>
-                        <ComboBoxItem Content="Douce"/>
-                        <ComboBoxItem Content="Agressive"/>
-                    </ComboBox>
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="Courbe de réponse (faites glisser les points pour la personnaliser)"/>
+                    <!-- Un éditeur par stick (CurveEditor). -->
+                    <UniformGrid x:Name="CurveColumns" Columns="2"/>
                     <TextBlock Style="{StaticResource LabelStyle}" Text="Début de course des gâchettes (%)"/>
                     <Slider x:Name="TriggerDeadSlider" Minimum="0" Maximum="50" TickFrequency="1" IsSnapToTickEnabled="True"/>
                     <CheckBox x:Name="InvertLeftBox" Margin="0,10,0,0" Content="Inverser l’axe Y du stick gauche"/>

@@ -17,6 +17,8 @@ internal static class EnglishPhrases
         ["Lectures de la manette"] = "Controller readings",
         ["Bluetooth / sans fil"] = "Bluetooth / wireless",
         ["Revenir en arrière"] = "Go back",
+        ["Courbe de réponse (faites glisser les points pour la personnaliser)"] = "Response curve (drag the points to customize it)",
+        ["Personnalisée"] = "Custom",
         ["Tout réinitialiser la fréquence des manettes"] = "Reset all controller polling rates",
         ["Page officielle de HIDUSBF"] = "HIDUSBF official page",
         ["Secours : lancez « InputOS.exe --reset-frequence », ou décochez la manette dans SETUP.EXE de HIDUSBF puis rebranchez-la."] = "Fallback: run \"InputOS.exe --reset-frequence\", or untick the controller in HIDUSBF's SETUP.EXE and plug it in again.",

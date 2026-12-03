@@ -9,26 +9,42 @@ namespace InputOS.Services;
 // ============================================================================
 
 // Aucun envoi à la manette : les jeux reçoivent toujours les valeurs d'origine.
-// Zones mortes et début de course en %, Curve : 0 linéaire, 1 douce, 2 agressive.
+// Zones mortes et début de course en %. Courbes : 0 linéaire, 1 douce, 2 agressive, 3 personnalisée
+// (Points : sorties à 25, 50 et 75 % de la course, entre 0 et 1).
 public sealed record AxisSettings(
     int Version = 1, string? Name = null, double LeftDeadzone = 0, double RightDeadzone = 0,
-    int Curve = 0, double TriggerStart = 0, bool InvertLeftY = false, bool InvertRightY = false)
+    int LeftCurve = 0, int RightCurve = 0, double TriggerStart = 0, bool InvertLeftY = false, bool InvertRightY = false,
+    double[]? LeftPoints = null, double[]? RightPoints = null)
 {
     // true : au moins un réglage modifie les valeurs (l'inversion ne change que le dessin).
-    public bool Corrects => LeftDeadzone > 0 || RightDeadzone > 0 || Curve != 0 || TriggerStart > 0;
+    public bool Corrects => LeftDeadzone > 0 || RightDeadzone > 0 || LeftCurve != 0 || RightCurve != 0 || TriggerStart > 0;
 }
 
 public static class AxisSettingsService
 {
     // Zone morte circulaire puis courbe ; x et y entre -1 et 1.
-    public static (double X, double Y) Stick(double x, double y, double deadzonePercent, int curve)
+    public const int CustomCurve = 3;
+
+    // Forme de la courbe : course 0..1 -> sortie 0..1.
+    public static double Shape(double travel, int curve, double[]? points = null)
+    {
+        travel = Math.Clamp(travel, 0, 1);
+        if (curve != CustomCurve) return Math.Pow(travel, curve switch { 1 => 1.6, 2 => 0.6, _ => 1 });
+        if (points is not { Length: 3 }) return travel;
+        double[] outputs = [0, points[0], points[1], points[2], 1];
+        int segment = Math.Min((int)(travel * 4), 3);
+        double part = travel * 4 - segment;
+        return Math.Clamp(outputs[segment] + (outputs[segment + 1] - outputs[segment]) * part, 0, 1);
+    }
+
+    public static (double X, double Y) Stick(double x, double y, double deadzonePercent, int curve, double[]? points = null)
     {
         if (deadzonePercent <= 0 && curve == 0) return (x, y);
         double length = Math.Sqrt(x * x + y * y);
         double deadzone = Math.Clamp(deadzonePercent, 0, 90) / 100;
         if (length <= deadzone || length == 0) return (0, 0);
         double travel = Math.Clamp((Math.Min(length, 1) - deadzone) / (1 - deadzone), 0, 1);
-        double shaped = Math.Pow(travel, curve switch { 1 => 1.6, 2 => 0.6, _ => 1 });
+        double shaped = Shape(travel, curve, points);
         return (x / length * shaped, y / length * shaped);
     }
 
