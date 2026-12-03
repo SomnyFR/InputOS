@@ -33,6 +33,15 @@ public partial class DeleteWarningWindow : Window
         return window;
     }
 
+    // Réinitialisation : « Cette action est définitive » reste affiché, affiché à chaque fois.
+    public static DeleteWarningWindow ForReset(string message)
+    {
+        DeleteWarningWindow window = new("");
+        window.MessageText.Text = message;
+        window.DoNotShowCheckBox.Visibility = Visibility.Collapsed;
+        return window;
+    }
+
     private void ContinueButton_Click(object sender, RoutedEventArgs e) => DialogResult = true;
 
     // ============================================================================

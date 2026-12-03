@@ -893,6 +893,19 @@ public partial class MainWindow : Window
             }, System.Windows.Threading.DispatcherPriority.ContextIdle);
         };
 
+        view.ResetRequested += () =>
+        {
+            PersonalizationHost.Content = null;
+            PersonalizationHost.Visibility = Visibility.Collapsed;
+            HomeContent.Visibility = Visibility.Visible;
+            // Après la fermeture de la page, pour qu'elle ne réécrive rien.
+            Dispatcher.BeginInvoke(() =>
+            {
+                PersonalizationReset.Apply(controller);
+                RefreshControllerList();
+            }, System.Windows.Threading.DispatcherPriority.ContextIdle);
+        };
+
         PersonalizationHost.Content = view;
         HomeContent.Visibility = Visibility.Collapsed;
         PersonalizationHost.Visibility = Visibility.Visible;

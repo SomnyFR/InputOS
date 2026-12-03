@@ -85,6 +85,12 @@ public sealed class ControllerEffects
         running.Clear();
     }
 
+    // Arrêter le moteur de cette manette (ses animations et ses effets).
+    public static void Forget(RawGameController controller)
+    {
+        if (running.Remove(controller.NonRoamableId, out ControllerEffects? effects)) effects.Release();
+    }
+
     public void ApplyLight(LightSettings settings)
     {
         LightSettings previous = light;

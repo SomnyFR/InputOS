@@ -1168,5 +1168,16 @@ public partial class PersonalizationView : UserControl
         MessageBox.Show(Window.GetWindow(this)!, Tr("Cette fonction n’est pas encore disponible."), "InputOS",
             MessageBoxButton.OK, MessageBoxImage.Information);
 
+    // Réinitialisation confirmée : MainWindow ferme la page puis efface les réglages.
+    public event Action? ResetRequested;
+
+    private void ResetButton_Click(object sender, RoutedEventArgs e)
+    {
+        DeleteWarningWindow warning = DeleteWarningWindow.ForReset(Tr(
+            "Tous les réglages de personnalisation de cette manette (sur cette connexion) vont être effacés : nom, boutons, axes, lumière, pavé tactile, gyroscope, gâchettes et vibrations. La fréquence n’est pas modifiée."));
+        warning.Owner = Window.GetWindow(this);
+        if (warning.ShowDialog() == true) ResetRequested?.Invoke();
+    }
+
     private void CloseButton_Click(object sender, RoutedEventArgs e) => BackRequested?.Invoke();
 }
