@@ -127,6 +127,7 @@ public partial class PersonalizationView : UserControl
             DualSenseLedControls.Visibility = Visibility.Collapsed;
 
         BrightnessSlider.ValueChanged += (_, _) => SendColor();
+        SetUpBarModes();
 
         PlayerLedBox.SelectionChanged += (_, _) =>
         {
@@ -192,30 +193,110 @@ public partial class PersonalizationView : UserControl
         };
     }
 
-    private bool colorSending;
-    private bool colorPending;
+    // Modes de la barre lumineuse : index de BarModeBox. Tout sauf « fixe » est animé par InputOS.
+    private const int BarFixed = 0, BarPulse = 1, BarSlowBlink = 2, BarFastBlink = 3, BarRainbow = 4,
+        BarFollowSound = 5, BarFollowMute = 6;
 
-    // Envoi en direct : un seul à la fois, environ 30 par seconde au plus, toujours avec la dernière valeur.
-    private async void SendColor()
+    private static readonly System.Windows.Media.Color DefaultBarColor = System.Windows.Media.Color.FromRgb(0, 0xC2, 0xFF);
+
+    private bool colorSending;
+    private (byte, byte, byte)? colorPending;
+    private (byte, byte, byte)? colorRequested;
+    private float barLoudest; // maximum sonore récent
+    private double barSoundLevel;
+
+    private void SetUpBarModes()
+    {
+        System.Windows.Threading.DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(40) };
+        timer.Tick += (_, _) =>
+        {
+            if (colorSending) return;
+            if (BarColor() is not { } color)
+            {
+                timer.Stop();
+                ShowLedStatus(Tr("Aucun périphérique audio disponible pour ce mode."));
+                return;
+            }
+            if (color != colorRequested) PushColor(color); // n'écrire que les changements
+        };
+
+        BarModeBox.SelectionChanged += (_, _) =>
+        {
+            timer.Stop();
+            colorRequested = null;
+            if (BarModeBox.SelectedIndex != BarFixed) timer.Start();
+            else PushColor(Dimmed(selectedColor ?? DefaultBarColor, 1));
+        };
+
+        // En quittant la personnalisation, revenir à la couleur fixe.
+        Unloaded += (_, _) =>
+        {
+            timer.Stop();
+            if (BarModeBox.SelectedIndex != BarFixed) PushColor(Dimmed(selectedColor ?? DefaultBarColor, 1));
+        };
+    }
+
+    // Couleur choisie, atténuée par le curseur de luminosité et le facteur du mode.
+    private (byte, byte, byte) Dimmed(System.Windows.Media.Color color, double factor)
+    {
+        double level = BrightnessSlider.Value / 100 * factor;
+        return ((byte)(color.R * level), (byte)(color.G * level), (byte)(color.B * level));
+    }
+
+    // Couleur à afficher maintenant selon le mode ; null : périphérique audio indisponible.
+    private (byte, byte, byte)? BarColor()
+    {
+        System.Windows.Media.Color color = selectedColor ?? DefaultBarColor;
+        long now = Environment.TickCount64;
+        switch (BarModeBox.SelectedIndex)
+        {
+            case BarPulse:
+                return Dimmed(color, 0.1 + 0.9 * (0.5 - 0.5 * Math.Cos(2 * Math.PI * (now % 3000) / 3000)));
+            case BarSlowBlink:
+                return Dimmed(color, now / 700 % 2 == 0 ? 1 : 0);
+            case BarFastBlink:
+                return Dimmed(color, now / 200 % 2 == 0 ? 1 : 0);
+            case BarRainbow:
+                return Dimmed(PaletteColor(now % 6000 / 6000.0, 1), 1);
+            case BarFollowSound:
+                if (SystemAudioService.OutputPeak() is not float peak) return null;
+                barLoudest = Math.Max(peak, barLoudest * 0.99f);
+                double target = peak > 0.01f ? Math.Pow(peak / barLoudest, 2) : 0;
+                barSoundLevel = Math.Max(target, barSoundLevel * 0.75); // montée immédiate, descente douce
+                return Dimmed(color, 0.05 + 0.95 * barSoundLevel);
+            case BarFollowMute:
+                if (SystemAudioService.MicrophoneMuted() is not bool muted) return null;
+                return Dimmed(muted ? System.Windows.Media.Color.FromRgb(255, 0, 0) : color, 1);
+            default:
+                return Dimmed(color, 1);
+        }
+    }
+
+    // Appelé quand l'utilisateur change la couleur ou la luminosité.
+    private void SendColor()
     {
         if (!LedSupported) return;
-        if (selectedColor == null)
+        if (selectedColor == null && BarModeBox.SelectedIndex == BarFixed)
         {
             ShowLedStatus(Tr("Choisissez d’abord une couleur."));
             return;
         }
-        colorPending = true;
+        if (BarColor() is { } color) PushColor(color);
+    }
+
+    // Envoi en direct : un seul à la fois, environ 30 par seconde au plus, toujours avec la dernière valeur.
+    private async void PushColor((byte, byte, byte) color)
+    {
+        colorPending = colorRequested = color;
         if (colorSending) return;
         colorSending = true;
-        while (colorPending)
+        while (colorPending is { } next)
         {
-            colorPending = false;
-            System.Windows.Media.Color color = selectedColor.Value;
-            double level = BrightnessSlider.Value / 100;
-            // Échec : ne pas insister, l'utilisateur relancera en bougeant à nouveau.
-            if (!await SendLed(new LedCommand(Color: ((byte)(color.R * level), (byte)(color.G * level), (byte)(color.B * level)))))
+            colorPending = null;
+            // Échec : ne pas insister, l'utilisateur relancera en changeant un réglage.
+            if (!await SendLed(new LedCommand(Color: next)))
             {
-                colorPending = false;
+                colorPending = null;
                 break;
             }
             await Task.Delay(30);

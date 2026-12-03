@@ -155,6 +155,17 @@
                     <TextBlock Style="{StaticResource HintStyle}" Text="Envoyé à la manette. Steam ou un jeu peut remplacer ces réglages."/>
                     <TextBlock x:Name="LedStatusText" TextWrapping="Wrap" Foreground="{DynamicResource AppAccentBrush}" Visibility="Collapsed" Margin="0,0,0,6"/>
                     <StackPanel x:Name="LedControls">
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="Mode de la barre lumineuse"/>
+                    <ComboBox x:Name="BarModeBox" SelectedIndex="0">
+                        <ComboBoxItem Content="Couleur fixe"/>
+                        <ComboBoxItem Content="Pulsation"/>
+                        <ComboBoxItem Content="Clignotement lent"/>
+                        <ComboBoxItem Content="Clignotement rapide"/>
+                        <ComboBoxItem Content="Arc-en-ciel"/>
+                        <ComboBoxItem Content="Suivi du son du PC"/>
+                        <ComboBoxItem Content="Rouge quand le micro de Windows est coupé"/>
+                    </ComboBox>
+                    <TextBlock Style="{StaticResource HintStyle}" Margin="0,6,0,0" Text="Les modes autres que la couleur fixe fonctionnent tant que la personnalisation est ouverte."/>
                     <TextBlock Style="{StaticResource LabelStyle}" Text="Couleur de la barre lumineuse"/>
                     <WrapPanel x:Name="ColorPresetsPanel"/>
                     <!-- Palette personnalisée (case crayon) : teinte en largeur, saturation en hauteur. -->
