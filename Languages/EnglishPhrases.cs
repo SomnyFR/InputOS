@@ -17,6 +17,8 @@ internal static class EnglishPhrases
         ["Lectures de la manette"] = "Controller readings",
         ["Bluetooth / sans fil"] = "Bluetooth / wireless",
         ["Revenir en arrière"] = "Go back",
+        ["Mesure Xbox : bougez un stick sans arrêt. Le changement de fréquence n’est pas encore disponible sur cette manette."] = "Xbox measurement: keep moving a stick. Changing the polling rate is not available on this controller yet.",
+        ["Le changement de fréquence n’est proposé que pour la DualSense en USB."] = "Changing the polling rate is only offered for the DualSense over USB.",
         ["Manette Xbox : boutons, vibrations et nom. La lumière, le pavé et le gyroscope n’existent pas sur ce modèle."] = "Xbox controller: buttons, vibration and name. Light, touchpad and gyro do not exist on this model.",
         ["Moteur de la gâchette gauche"] = "Left trigger motor",
         ["Moteur de la gâchette droite"] = "Right trigger motor",

@@ -26,6 +26,61 @@ public sealed class HidPollingRateMeter : IDisposable
         _ = Task.Run(() => Measure(vendor, product, identity));
     }
 
+    private HidPollingRateMeter() => _ = Task.Factory.StartNew(MeasureXInput, TaskCreationOptions.LongRunning);
+
+    // Manette Xbox : pas de rapports HID lisibles, on compte les changements d'état XInput.
+    // Ils n'arrivent que lorsque la manette change : mesure valable en bougeant un stick sans arrêt.
+    // shortcut: vérification toutes les 1 ms, donc 1000 Hz au maximum.
+    public static HidPollingRateMeter ForXbox() => new();
+
+    private void MeasureXInput()
+    {
+        bool fine = TimeBeginPeriod(1) == 0; // sans cela, Sleep(1) durerait environ 15 ms
+        try
+        {
+            if (XInputReader.SingleConnected() is not uint index) return;
+            var window = Stopwatch.StartNew();
+            uint? previous = XInputReader.PacketNumber(index);
+            long last = 0;
+            int count = 0;
+            double worst = 0;
+            while (!cancellation.IsCancellationRequested && XInputReader.PacketNumber(index) is uint packet)
+            {
+                if (packet != previous)
+                {
+                    long now = Stopwatch.GetTimestamp();
+                    if (last != 0) worst = Math.Max(worst, Stopwatch.GetElapsedTime(last, now).TotalMilliseconds);
+                    last = now;
+                    previous = packet;
+                    count++;
+                }
+                Thread.Sleep(1);
+                double seconds = window.Elapsed.TotalSeconds;
+                if (seconds < 0.25) continue;
+                latest = new Sample(count / seconds, worst);
+                window.Restart();
+                count = 0;
+                worst = 0;
+            }
+        }
+        catch (Exception)
+        {
+            // XInput indisponible : la mesure s'arrête.
+        }
+        finally
+        {
+            if (fine) TimeEndPeriod(1);
+            latest = null;
+            unavailable = true;
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("winmm.dll", EntryPoint = "timeBeginPeriod")]
+    private static extern uint TimeBeginPeriod(uint milliseconds);
+
+    [System.Runtime.InteropServices.DllImport("winmm.dll", EntryPoint = "timeEndPeriod")]
+    private static extern uint TimeEndPeriod(uint milliseconds);
+
     private void Measure(ushort vendor, ushort product, string identity)
     {
         try

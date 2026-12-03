@@ -24,6 +24,9 @@ public static class XInputReader
         return found;
     }
 
+    // Numéro qui change à chaque nouvel état reçu de la manette ; null si déconnectée.
+    public static uint? PacketNumber(uint index) => XInputGetState(index, out State state) == 0 ? state.Packet : null;
+
     public static uint? Read(uint index) => XInputGetState(index, out State state) == 0
         ? Translate(state.Gamepad.Buttons, state.Gamepad.LeftTrigger, state.Gamepad.RightTrigger) : null;
 

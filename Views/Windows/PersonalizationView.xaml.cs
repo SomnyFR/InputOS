@@ -834,6 +834,10 @@ public partial class PersonalizationView : UserControl
             DriverStatusText.Visibility = DriverPageButton.Visibility = RateControls.Visibility =
                 ApplyRateButton.Visibility = ResetRateButton.Visibility = Visibility.Collapsed;
             if (!PollingRateService.HasBackups()) ResetAllRateButton.Visibility = Visibility.Collapsed;
+            DriverStatusText.Visibility = Visibility.Visible;
+            DriverStatusText.Text = Xbox
+                ? Tr("Mesure Xbox : bougez un stick sans arrêt. Le changement de fréquence n’est pas encore disponible sur cette manette.")
+                : Tr("Le changement de fréquence n’est proposé que pour la DualSense en USB.");
         }
         DriverPageButton.Click += (_, _) => System.Diagnostics.Process.Start(
             new System.Diagnostics.ProcessStartInfo(PollingRateService.DriverPage) { UseShellExecute = true });
@@ -1245,7 +1249,8 @@ public partial class PersonalizationView : UserControl
     // Fréquence réelle (lecture seule), affichée sur les pages « Lectures de la manette » et « Avancé ».
     private void StartRateMeter()
     {
-        HidPollingRateMeter meter = new(controller.HardwareVendorId, controller.HardwareProductId, controller.NonRoamableId);
+        HidPollingRateMeter meter = Xbox ? HidPollingRateMeter.ForXbox()
+            : new(controller.HardwareVendorId, controller.HardwareProductId, controller.NonRoamableId);
         System.Windows.Threading.DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(100) };
         timer.Tick += (_, _) =>
         {
