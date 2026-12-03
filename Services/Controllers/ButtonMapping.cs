@@ -70,7 +70,14 @@ public static class ButtonMappingService
             if (old == now) continue;
             string action = LocalizationService.Tr(names[(int)now.Type]);
             if (now is { Type: ButtonActionType.Launch, Value.Length: > 0 }) action += " (" + Path.GetFileName(now.Value) + ")";
-            EventJournal.Add("Bouton {0} : {1}", button, action);
+            string shown = button switch
+            {
+                "Cross" => "✕", "Circle" => "○", "Square" => "□", "Triangle" => "△",
+                "Up" => "↑", "Down" => "↓", "Left" => "←", "Right" => "→",
+                "Touchpad" => LocalizationService.Tr("Appui sur le pavé"), "Mic" => LocalizationService.Tr("Micro"),
+                _ => button
+            };
+            EventJournal.Add("Boutons — {0} : {1}", shown, action);
         }
     }
 

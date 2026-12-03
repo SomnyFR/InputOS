@@ -103,11 +103,20 @@ public static class EventJournal
         ["Effect"] = ["Désactivées", "Résistance", "Cran (arme)", "Vibration"]
     };
 
+    // Page du menu où se trouve chaque réglage, quand un même fichier en couvre plusieurs.
+    private static readonly Dictionary<string, string> Pages = new()
+    {
+        ["LeftMotor"] = "Vibrations", ["RightMotor"] = "Vibrations", ["Left"] = "Gâchettes", ["Right"] = "Gâchettes",
+        ["TouchMouse"] = "Pavé tactile", ["TouchSpeed"] = "Pavé tactile", ["Tap"] = "Pavé tactile", ["Scroll"] = "Pavé tactile",
+        ["GyroMode"] = "Gyroscope", ["GyroSpeed"] = "Gyroscope", ["GyroInvertY"] = "Gyroscope"
+    };
+
+    // category : page par défaut des réglages comparés.
     public static void Changes(string category, object before, object after)
     {
         try
         {
-            Compare(LocalizationService.Tr(category), "", JsonSerializer.SerializeToNode(before, before.GetType()) as JsonObject,
+            Compare(category, "", JsonSerializer.SerializeToNode(before, before.GetType()) as JsonObject,
                 JsonSerializer.SerializeToNode(after, after.GetType()) as JsonObject);
         }
         catch (Exception e) when (e is JsonException or NotSupportedException) { }
@@ -123,8 +132,9 @@ public static class EventJournal
             JsonNode? old = before?[key];
             if (JsonNode.DeepEquals(old, value)) continue;
             string name = prefix + LocalizationService.Tr(label);
-            if (value is JsonObject child) Compare(category, name + ", ", old as JsonObject, child);
-            else Write($"{category} — {name} : {Show(key, old)} → {Show(key, value)}");
+            string page = Pages.GetValueOrDefault(key, category);
+            if (value is JsonObject child) Compare(page, name + ", ", old as JsonObject, child);
+            else Write($"{LocalizationService.Tr(page)} — {name} : {Show(key, old)} → {Show(key, value)}");
         }
     }
 

@@ -160,7 +160,7 @@ public static class MotionSettingsService
 
     public static void Save(ushort vendor, ushort product, bool wireless, MotionSettings settings)
     {
-        EventJournal.Changes("Pavé et gyroscope", Load(vendor, product, wireless), settings);
+        EventJournal.Changes("Pavé tactile", Load(vendor, product, wireless), settings);
         try
         {
             Directory.CreateDirectory(LightSettingsService.Directory);

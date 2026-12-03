@@ -48,7 +48,9 @@ public static class VibrationSettingsService
 
     public static void Save(ushort vendor, ushort product, bool wireless, VibrationSettings settings)
     {
-        EventJournal.Changes("Gâchettes et vibrations", Load(vendor, product, wireless), settings);
+        // Une gâchette jamais enregistrée a les valeurs de départ : ne noter que ce qui change vraiment.
+        VibrationSettings before = Load(vendor, product, wireless);
+        EventJournal.Changes("Vibrations", before with { Left = before.Left ?? new(), Right = before.Right ?? new() }, settings);
         try
         {
             Directory.CreateDirectory(LightSettingsService.Directory);

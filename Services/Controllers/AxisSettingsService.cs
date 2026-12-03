@@ -76,7 +76,11 @@ public static class AxisSettingsService
 
     public static void Save(ushort vendor, ushort product, bool wireless, AxisSettings settings)
     {
-        EventJournal.Changes("Axes", Load(vendor, product, wireless), settings);
+        AxisSettings before = Load(vendor, product, wireless);
+        EventJournal.Changes("Axes", before with
+        {
+            LeftPoints = before.LeftPoints ?? [0.25, 0.5, 0.75], RightPoints = before.RightPoints ?? [0.25, 0.5, 0.75]
+        }, settings);
         try
         {
             Directory.CreateDirectory(LightSettingsService.Directory);
