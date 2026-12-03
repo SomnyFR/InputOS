@@ -63,7 +63,7 @@
             </Grid.RowDefinitions>
 
             <!-- Seul bouton de retour vers l'accueil -->
-            <Button Margin="0,0,12,12" Padding="0,10" Foreground="White" FontWeight="SemiBold"
+            <Button Margin="0,0,20,12" Padding="0,10" Foreground="White" FontWeight="SemiBold"
                     Background="{DynamicResource AppAccentBrush}" Cursor="Hand" Click="CloseButton_Click">
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
@@ -81,7 +81,7 @@
             </Button>
 
             <!-- Carte de la manette : image à gauche sur toute la hauteur, nom puis infos -->
-            <Border Grid.Row="1" Background="{DynamicResource AppBackgroundBrush}" CornerRadius="10" Padding="10" Margin="0,0,12,14">
+            <Border Grid.Row="1" Background="{DynamicResource AppBackgroundBrush}" CornerRadius="10" Padding="10" Margin="0,0,20,14">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="72"/>
@@ -106,9 +106,11 @@
                     <StackPanel.Style>
                         <!-- Sans barre, garder le même retrait que les cadres au-dessus. -->
                         <Style TargetType="StackPanel">
+                            <!-- Écart entre les cases et la barre de défilement. -->
+                            <Setter Property="Margin" Value="0,0,8,0"/>
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding ComputedVerticalScrollBarVisibility, ElementName=NavScroll}" Value="Collapsed">
-                                    <Setter Property="Margin" Value="0,0,12,0"/>
+                                    <Setter Property="Margin" Value="0,0,20,0"/>
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
