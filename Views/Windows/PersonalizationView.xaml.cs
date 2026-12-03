@@ -6,6 +6,7 @@ using InputOS.Services;
 using InputOS.Models;
 using static InputOS.Services.LocalizationService;
 using Button = System.Windows.Controls.Button;
+using ComboBox = System.Windows.Controls.ComboBox;
 using UserControl = System.Windows.Controls.UserControl;
 using Brush = System.Windows.Media.Brush;
 using FontFamily = System.Windows.Media.FontFamily;
@@ -498,9 +499,10 @@ public partial class PersonalizationView : UserControl
             ShowVibrationStatus(Tr("Les vibrations de cette manette ne peuvent pas être réglées (DualShock 4 et DualSense uniquement)."));
             return;
         }
-        bool dualSense = ControllerLedService.IsDualSense(controller.HardwareVendorId, controller.HardwareProductId);
-        if (!dualSense) TriggerControls.Visibility = Visibility.Collapsed;
-        TriggerFrequencyPanel.Visibility = Visibility.Collapsed;
+        if (ControllerLedService.IsDualSense(controller.HardwareVendorId, controller.HardwareProductId))
+            SetUpTriggerCards();
+        else
+            TriggerControls.Visibility = Visibility.Collapsed;
 
         RumbleButton.Click += async (_, _) =>
         {
@@ -514,21 +516,11 @@ public partial class PersonalizationView : UserControl
             RumbleButton.IsEnabled = true;
         };
 
-        TriggerEffectBox.SelectionChanged += (_, _) =>
-        {
-            TriggerFrequencyPanel.Visibility = TriggerEffectBox.SelectedIndex == 3 ? Visibility.Visible : Visibility.Collapsed;
-            PushTriggers();
-        };
-        TriggerTargetBox.SelectionChanged += (_, _) => PushTriggers();
-        TriggerStartSlider.ValueChanged += (_, _) => PushTriggers();
-        TriggerForceSlider.ValueChanged += (_, _) => PushTriggers();
-        TriggerFrequencySlider.ValueChanged += (_, _) => PushTriggers();
-
         // Fenêtre masquée (zone de notification) : repos ; réaffichée : les gâchettes reprennent leur effet.
         IsVisibleChanged += (_, _) =>
         {
             if (!IsVisible) ReleaseVibration();
-            else if (TriggerEffectBox.SelectedIndex > 0) PushTriggers();
+            else if (AnyTriggerEffect) PushTriggers();
         };
         System.Windows.ExitEventHandler onExit = (_, _) => ReleaseVibration(wait: true);
         System.Windows.Application.Current.Exit += onExit;
@@ -541,22 +533,129 @@ public partial class PersonalizationView : UserControl
 
     private static byte Percent(Slider slider) => (byte)Math.Round(slider.Value / 100 * 255);
 
-    private LedCommand TriggerCommand()
+    // Une case par gâchette : jauge analogique en direct et réglages indépendants.
+    private sealed record TriggerCard(ComboBox Effect, Slider Start, Slider Force, Slider Speed, Border Gauge, TextBlock Value);
+
+    private TriggerCard? leftCard, rightCard;
+
+    private bool AnyTriggerEffect => leftCard?.Effect.SelectedIndex > 0 || rightCard?.Effect.SelectedIndex > 0;
+
+    private void SetUpTriggerCards()
     {
-        int position = (int)Math.Round(TriggerStartSlider.Value / 100 * 9);
-        int force = (int)Math.Ceiling(TriggerForceSlider.Value / 100 * 8);
-        byte[] effect = force == 0 ? TriggerEffects.Off() : TriggerEffectBox.SelectedIndex switch
+        leftCard = BuildTriggerCard("LeftTrigger", "L2", new Thickness(0, 0, 5, 0));
+        rightCard = BuildTriggerCard("RightTrigger", "R2", new Thickness(5, 0, 0, 0));
+
+        // Axes des gâchettes Sony (voir DualSenseProfileService) : L2 = 3, R2 = 4.
+        double[] axes = new double[controller.AxisCount];
+        bool[] buttons = new bool[controller.ButtonCount];
+        var switches = new GameControllerSwitchPosition[controller.SwitchCount];
+        System.Windows.Threading.DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(33) };
+        timer.Tick += (_, _) =>
+        {
+            if (!VibrationPage.IsVisible || axes.Length < 5) return;
+            controller.GetCurrentReading(buttons, switches, axes);
+            ShowTrigger(leftCard, axes[3]);
+            ShowTrigger(rightCard, axes[4]);
+        };
+        timer.Start();
+        Unloaded += (_, _) => timer.Stop();
+    }
+
+    private static void ShowTrigger(TriggerCard card, double value)
+    {
+        value = Math.Clamp(value, 0, 1);
+        card.Gauge.Height = value * 56;
+        card.Value.Text = value.ToString("0.000");
+    }
+
+    private TriggerCard BuildTriggerCard(string id, string name, Thickness margin)
+    {
+        // Case comme dans « Lectures de la manette » : icône, jauge qui monte depuis le bas.
+        Border gauge = new()
+        {
+            Height = 0,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            CornerRadius = new CornerRadius(0, 0, 9, 9),
+            Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0x90, 0x00, 0xC2, 0xFF))
+        };
+        FrameworkElement icon = ControllerButtonIconService.Create(id, "DualSense", name);
+        icon.HorizontalAlignment = HorizontalAlignment.Center;
+        icon.VerticalAlignment = VerticalAlignment.Center;
+        icon.LayoutTransform = new System.Windows.Media.ScaleTransform(1.4, 1.4);
+        Grid layers = new();
+        layers.Children.Add(gauge);
+        layers.Children.Add(icon);
+        Border tile = new()
+        {
+            Width = 58,
+            Height = 58,
+            CornerRadius = new CornerRadius(10),
+            BorderThickness = new Thickness(1),
+            BorderBrush = (Brush)FindResource("AppBorderBrush"),
+            Background = (Brush)FindResource("AppCardBrush"),
+            Child = layers
+        };
+        System.Windows.Documents.TextElement.SetForeground(tile, (Brush)FindResource("AppForegroundBrush"));
+        TextBlock value = new() { Text = 0.0.ToString("0.000"), FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 8) };
+
+        ComboBox effect = new();
+        foreach (string label in new[] { "Désactivées", "Résistance", "Cran (arme)", "Vibration" })
+            effect.Items.Add(new ComboBoxItem { Content = Tr(label) });
+        effect.SelectedIndex = 0;
+
+        StackPanel content = new();
+        content.Children.Add(tile);
+        content.Children.Add(value);
+        content.Children.Add(effect);
+
+        Slider AddSlider(string label, double minimum, double initial, StackPanel into)
+        {
+            into.Children.Add(new TextBlock { Text = Tr(label), Margin = new Thickness(0, 8, 0, 2) });
+            Slider slider = new() { Minimum = minimum, Maximum = 100, Value = initial };
+            slider.ValueChanged += (_, _) => PushTriggers();
+            into.Children.Add(slider);
+            return slider;
+        }
+
+        Slider start = AddSlider("Début de l’effet", 0, 30, content);
+        Slider force = AddSlider("Force", 0, 50, content);
+        StackPanel speedPanel = new() { Visibility = Visibility.Collapsed };
+        Slider speed = AddSlider("Vitesse de la vibration", 5, 30, speedPanel);
+        content.Children.Add(speedPanel);
+
+        effect.SelectionChanged += (_, _) =>
+        {
+            speedPanel.Visibility = effect.SelectedIndex == 3 ? Visibility.Visible : Visibility.Collapsed;
+            PushTriggers();
+        };
+
+        TriggerCards.Children.Add(new Border
+        {
+            Margin = margin,
+            Padding = new Thickness(12),
+            CornerRadius = new CornerRadius(10),
+            Background = (Brush)FindResource("AppCardHoverBrush"),
+            VerticalAlignment = VerticalAlignment.Top,
+            Child = content
+        });
+        return new TriggerCard(effect, start, force, speed, gauge, value);
+    }
+
+    private static byte[] TriggerEffect(TriggerCard? card)
+    {
+        if (card == null) return TriggerEffects.Off();
+        int position = (int)Math.Round(card.Start.Value / 100 * 9);
+        int force = (int)Math.Ceiling(card.Force.Value / 100 * 8);
+        return force == 0 ? TriggerEffects.Off() : card.Effect.SelectedIndex switch
         {
             1 => TriggerEffects.Feedback(position, force),
             2 => TriggerEffects.Weapon(position, force),
-            3 => TriggerEffects.Vibration(position, force, (int)TriggerFrequencySlider.Value),
+            3 => TriggerEffects.Vibration(position, force, (int)card.Speed.Value),
             _ => TriggerEffects.Off()
         };
-        int target = TriggerTargetBox.SelectedIndex; // 0 les deux, 1 L2, 2 R2
-        return new LedCommand(
-            LeftTrigger: target == 2 ? TriggerEffects.Off() : effect,
-            RightTrigger: target == 1 ? TriggerEffects.Off() : effect);
     }
+
+    private LedCommand TriggerCommand() => new(LeftTrigger: TriggerEffect(leftCard), RightTrigger: TriggerEffect(rightCard));
 
     // Réglage en direct : un envoi à la fois, toujours avec la dernière valeur.
     private async void PushTriggers()
@@ -567,7 +666,7 @@ public partial class PersonalizationView : UserControl
         while (triggerPending && IsVisible)
         {
             triggerPending = false;
-            triggersActive = TriggerEffectBox.SelectedIndex > 0;
+            triggersActive = AnyTriggerEffect;
             if (!await SendVibration(TriggerCommand())) break;
             await Task.Delay(40);
         }

@@ -18,8 +18,6 @@ internal static class EnglishPhrases
         ["Bluetooth / sans fil"] = "Bluetooth / wireless",
         ["Revenir en arrière"] = "Go back",
         ["Envoyé à la manette. Vibrations et gâchettes sont remises au repos quand vous quittez la personnalisation ou masquez la fenêtre."] = "Sent to the controller. Vibration and triggers return to rest when you leave customization or hide the window.",
-        ["Gâchettes concernées"] = "Affected triggers",
-        ["L2 et R2"] = "L2 and R2",
         ["Début de l’effet"] = "Effect start",
         ["Vitesse de la vibration"] = "Vibration speed",
         ["Les vibrations de cette manette ne peuvent pas être réglées (DualShock 4 et DualSense uniquement)."] = "This controller's vibration cannot be set (DualShock 4 and DualSense only).",
