@@ -973,6 +973,8 @@ public partial class PersonalizationView : UserControl
             TriggerStatusText.Visibility = Visibility.Visible;
         }
 
+        RestoreAndSaveVibration();
+
         RumbleButton.Click += async (_, _) =>
         {
             RumbleButton.IsEnabled = false;
@@ -998,6 +1000,56 @@ public partial class PersonalizationView : UserControl
             System.Windows.Application.Current.Exit -= onExit;
             ReleaseVibration();
         };
+    }
+
+    // Moteurs et gâchettes : valeurs rechargées à l'ouverture, enregistrées à chaque changement.
+    private void RestoreAndSaveVibration()
+    {
+        ushort vendor = controller.HardwareVendorId, product = controller.HardwareProductId;
+        bool wireless = controller.IsWireless;
+        VibrationSettings saved = VibrationSettingsService.Load(vendor, product, wireless);
+
+        static void Restore(TriggerCard? card, TriggerChoice? choice)
+        {
+            if (card == null || choice == null) return;
+            card.Start.Value = Math.Clamp(choice.Start, 0, 100);
+            card.Force.Value = Math.Clamp(choice.Force, 0, 100);
+            card.Speed.Value = Math.Clamp(choice.Speed, 5, 100);
+            card.Effect.SelectedIndex = Math.Clamp(choice.Effect, 0, 3);
+        }
+
+        LeftMotorSlider.Value = Math.Clamp(saved.LeftMotor, 0, 100);
+        RightMotorSlider.Value = Math.Clamp(saved.RightMotor, 0, 100);
+        Restore(leftCard, saved.Left);
+        Restore(rightCard, saved.Right);
+
+        static TriggerChoice? Read(TriggerCard? card) => card == null
+            ? null : new TriggerChoice(card.Effect.SelectedIndex, card.Start.Value, card.Force.Value, card.Speed.Value);
+
+        System.Windows.Threading.DispatcherTimer delay = new() { Interval = TimeSpan.FromMilliseconds(400) };
+        bool dirty = false;
+        void Write()
+        {
+            delay.Stop();
+            dirty = false;
+            VibrationSettingsService.Save(vendor, product, wireless, new VibrationSettings(
+                LeftMotor: LeftMotorSlider.Value, RightMotor: RightMotorSlider.Value,
+                Left: Read(leftCard) ?? saved.Left, Right: Read(rightCard) ?? saved.Right));
+        }
+        void Changed() { dirty = true; delay.Stop(); delay.Start(); }
+
+        delay.Tick += (_, _) => Write();
+        LeftMotorSlider.ValueChanged += (_, _) => Changed();
+        RightMotorSlider.ValueChanged += (_, _) => Changed();
+        foreach (TriggerCard? card in new[] { leftCard, rightCard })
+        {
+            if (card == null) continue;
+            card.Effect.SelectionChanged += (_, _) => Changed();
+            card.Start.ValueChanged += (_, _) => Changed();
+            card.Force.ValueChanged += (_, _) => Changed();
+            card.Speed.ValueChanged += (_, _) => Changed();
+        }
+        Unloaded += (_, _) => { if (dirty) Write(); };
     }
 
     private static byte Percent(Slider slider) => (byte)Math.Round(slider.Value / 100 * 255);
