@@ -157,6 +157,35 @@
                     <StackPanel x:Name="LedControls">
                     <TextBlock Style="{StaticResource LabelStyle}" Text="Couleur de la barre lumineuse"/>
                     <WrapPanel x:Name="ColorPresetsPanel"/>
+                    <!-- Palette personnalisée (case crayon) : teinte en largeur, saturation en hauteur. -->
+                    <Border x:Name="CustomPalette" Visibility="Collapsed" Height="140" Margin="0,2,0,8" HorizontalAlignment="Stretch" Cursor="Cross">
+                        <Grid>
+                            <Border CornerRadius="8">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop Color="#FF0000" Offset="0"/>
+                                        <GradientStop Color="#FFFF00" Offset="0.1667"/>
+                                        <GradientStop Color="#00FF00" Offset="0.3333"/>
+                                        <GradientStop Color="#00FFFF" Offset="0.5"/>
+                                        <GradientStop Color="#0000FF" Offset="0.6667"/>
+                                        <GradientStop Color="#FF00FF" Offset="0.8333"/>
+                                        <GradientStop Color="#FF0000" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                            <Border CornerRadius="8">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="#00FFFFFF" Offset="0"/>
+                                        <GradientStop Color="#FFFFFFFF" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                            <Canvas x:Name="PaletteCanvas" Background="Transparent">
+                                <Ellipse x:Name="PaletteMarker" Width="14" Height="14" Stroke="Black" StrokeThickness="2" Visibility="Collapsed" IsHitTestVisible="False"/>
+                            </Canvas>
+                        </Grid>
+                    </Border>
                     <TextBlock Style="{StaticResource LabelStyle}" Text="Luminosité"/>
                     <Slider x:Name="BrightnessSlider" Minimum="0" Maximum="100" Value="100"/>
                     <StackPanel x:Name="DualSenseLedControls">

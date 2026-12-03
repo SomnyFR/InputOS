@@ -17,6 +17,7 @@ internal static class EnglishPhrases
         ["Lectures de la manette"] = "Controller readings",
         ["Bluetooth / sans fil"] = "Bluetooth / wireless",
         ["Revenir en arrière"] = "Go back",
+        ["Couleur personnalisée"] = "Custom color",
         ["Inchangées"] = "Unchanged",
         ["La lumière de cette manette ne peut pas être réglée (DualShock 4 et DualSense uniquement)."] = "This controller's lights cannot be set (DualShock 4 and DualSense only).",
         ["Choisissez d’abord une couleur."] = "Choose a color first.",

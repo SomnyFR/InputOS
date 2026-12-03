@@ -56,12 +56,65 @@ public partial class PersonalizationView : UserControl
             ColorPresetsPanel.Children.Add(swatch);
         }
 
+        AddCustomColorButton();
+
         SetUpLedPage();
     }
 
     // ---- Barre lumineuse et LED : envoyées à la manette au moment où l'utilisateur les change. ----
 
     private System.Windows.Media.Color? selectedColor;
+
+    // Case « crayon » : ouvre la palette ; la case prend ensuite la couleur choisie.
+    private void AddCustomColorButton()
+    {
+        TextBlock pencil = new() { Text = "\uE70F", FontFamily = new FontFamily("Segoe MDL2 Assets"), FontSize = 14 };
+        Button edit = new()
+        {
+            Width = 32,
+            Height = 32,
+            Padding = new Thickness(0),
+            Margin = new Thickness(0, 0, 8, 8),
+            Content = pencil,
+            ToolTip = Tr("Couleur personnalisée")
+        };
+        edit.Click += (_, _) => CustomPalette.Visibility =
+            CustomPalette.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+        ColorPresetsPanel.Children.Add(edit);
+
+        void Pick(System.Windows.Point point)
+        {
+            double width = PaletteCanvas.ActualWidth, height = PaletteCanvas.ActualHeight;
+            if (width <= 0 || height <= 0) return;
+            double x = Math.Clamp(point.X, 0, width), y = Math.Clamp(point.Y, 0, height);
+            System.Windows.Media.Color color = PaletteColor(x / width, 1 - y / height);
+            selectedColor = color;
+            edit.Background = new System.Windows.Media.SolidColorBrush(color);
+            pencil.Foreground = Brushes.Black;
+            Canvas.SetLeft(PaletteMarker, x - PaletteMarker.Width / 2);
+            Canvas.SetTop(PaletteMarker, y - PaletteMarker.Height / 2);
+            PaletteMarker.Visibility = Visibility.Visible;
+        }
+
+        // Aperçu pendant le glissement, envoi à la manette au relâchement.
+        PaletteCanvas.MouseLeftButtonDown += (_, e) => { PaletteCanvas.CaptureMouse(); Pick(e.GetPosition(PaletteCanvas)); };
+        PaletteCanvas.MouseMove += (_, e) => { if (PaletteCanvas.IsMouseCaptured) Pick(e.GetPosition(PaletteCanvas)); };
+        PaletteCanvas.MouseLeftButtonUp += (_, _) =>
+        {
+            if (!PaletteCanvas.IsMouseCaptured) return;
+            PaletteCanvas.ReleaseMouseCapture();
+            SendColor();
+        };
+    }
+
+    // Couleur sous le curseur : teinte 0..1 (rouge → rouge), saturation 0 (blanc) .. 1.
+    private static System.Windows.Media.Color PaletteColor(double hue, double saturation)
+    {
+        double h = hue * 6;
+        byte Channel(double pure) => (byte)Math.Round(255 * (1 - saturation * (1 - Math.Clamp(pure, 0, 1))));
+        return System.Windows.Media.Color.FromRgb(
+            Channel(Math.Abs(h - 3) - 1), Channel(2 - Math.Abs(h - 2)), Channel(2 - Math.Abs(h - 4)));
+    }
 
     private bool LedSupported =>
         ControllerLedService.IsSupported(controller.HardwareVendorId, controller.HardwareProductId);
