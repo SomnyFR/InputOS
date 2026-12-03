@@ -11,7 +11,7 @@ using FontFamily = System.Windows.Media.FontFamily;
 
 namespace InputOS;
 
-// Interface de personnalisation (1.2.2) : aucun réglage n'est encore appliqué ni enregistré.
+// Interface de personnalisation (1.2.2). Les LED sont envoyées à la manette ; rien n'est encore enregistré.
 public partial class PersonalizationView : UserControl
 {
     // Demande de retour à l'accueil (la vue est affichée dans MainWindow).
@@ -48,9 +48,76 @@ public partial class PersonalizationView : UserControl
                 Background = (Brush)new BrushConverter().ConvertFromString(hex)!,
                 ToolTip = hex
             };
-            swatch.Click += NotAvailable_Click;
+            swatch.Click += (_, _) =>
+            {
+                selectedColor = ((System.Windows.Media.SolidColorBrush)swatch.Background).Color;
+                SendColor();
+            };
             ColorPresetsPanel.Children.Add(swatch);
         }
+
+        SetUpLedPage();
+    }
+
+    // ---- Barre lumineuse et LED : envoyées à la manette au moment où l'utilisateur les change. ----
+
+    private System.Windows.Media.Color? selectedColor;
+
+    private bool LedSupported =>
+        ControllerLedService.IsSupported(controller.HardwareVendorId, controller.HardwareProductId);
+
+    private void SetUpLedPage()
+    {
+        if (!LedSupported)
+        {
+            LedControls.IsEnabled = false;
+            ShowLedStatus(Tr("La lumière de cette manette ne peut pas être réglée (DualShock 4 et DualSense uniquement)."));
+            return;
+        }
+        if (!ControllerLedService.IsDualSense(controller.HardwareVendorId, controller.HardwareProductId))
+            DualSenseLedControls.Visibility = Visibility.Collapsed;
+
+        // Un curseur émet des dizaines de valeurs : envoyer seulement quand il s'arrête.
+        System.Windows.Threading.DispatcherTimer delay = new() { Interval = TimeSpan.FromMilliseconds(150) };
+        delay.Tick += (_, _) => { delay.Stop(); SendColor(); };
+        BrightnessSlider.ValueChanged += (_, _) => { delay.Stop(); delay.Start(); };
+        Unloaded += (_, _) => delay.Stop();
+
+        PlayerLedBox.SelectionChanged += (_, _) =>
+        {
+            // Index 0 : inchangées ; 1 à 4 : joueurs ; 5 : éteintes.
+            byte?[] patterns = [null, 0x04, 0x0A, 0x15, 0x1B, 0x00];
+            if (patterns[Math.Max(0, PlayerLedBox.SelectedIndex)] is byte pattern)
+                SendLed(new LedCommand(PlayerLeds: pattern));
+        };
+        MicLedBox.Click += (_, _) => SendLed(new LedCommand(MicLed: MicLedBox.IsChecked == true));
+    }
+
+    private void SendColor()
+    {
+        if (selectedColor is not { } color)
+        {
+            ShowLedStatus(Tr("Choisissez d’abord une couleur."));
+            return;
+        }
+        double level = BrightnessSlider.Value / 100;
+        SendLed(new LedCommand(Color: ((byte)(color.R * level), (byte)(color.G * level), (byte)(color.B * level))));
+    }
+
+    private async void SendLed(LedCommand command)
+    {
+        ushort vendor = controller.HardwareVendorId, product = controller.HardwareProductId;
+        string identity = controller.NonRoamableId;
+        bool wireless = controller.IsWireless;
+        bool sent = await Task.Run(() => ControllerLedService.TrySend(vendor, product, identity, wireless, command));
+        if (sent) LedStatusText.Visibility = Visibility.Collapsed;
+        else ShowLedStatus(Tr("Envoi impossible : vérifiez que la manette est connectée, ou fermez le logiciel qui la contrôle."));
+    }
+
+    private void ShowLedStatus(string text)
+    {
+        LedStatusText.Text = text;
+        LedStatusText.Visibility = Visibility.Visible;
     }
 
     // Page = élément XAML existant, ou PlannedPage avec Note (fonction pas encore développée).
@@ -134,6 +201,7 @@ public partial class PersonalizationView : UserControl
         foreach (string page in new[] { "PlannedPage", "TestPage", "LightPage", "VibrationPage", "SticksPage", "RatePage" })
             ((FrameworkElement)FindName(page)).Visibility = page == selected.Page ? Visibility.Visible : Visibility.Collapsed;
 
+        PreviewBanner.Visibility = selected.Page == "LightPage" && LedSupported ? Visibility.Collapsed : Visibility.Visible;
         PageScroller.Visibility = selected.Page == "TestPage" ? Visibility.Collapsed : Visibility.Visible;
         if (selected.Page == "TestPage")
             ShowTester();

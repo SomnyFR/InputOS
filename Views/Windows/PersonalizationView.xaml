@@ -134,7 +134,7 @@
             <!-- Nom déjà affiché dans la carte de la manette. -->
             <TextBlock x:Name="ControllerNameText" Visibility="Collapsed"/>
 
-            <Border Style="{StaticResource CardStyle}" Padding="12,6" Margin="0,0,0,10" BorderBrush="{DynamicResource AppAccentBrush}" BorderThickness="1">
+            <Border x:Name="PreviewBanner" Style="{StaticResource CardStyle}" Padding="12,6" Margin="0,0,0,10" BorderBrush="{DynamicResource AppAccentBrush}" BorderThickness="1">
                 <TextBlock TextWrapping="Wrap"
                            Text="Aperçu de l’interface : les réglages ne sont pas encore appliqués à la manette."/>
             </Border>
@@ -153,21 +153,25 @@
                 <StackPanel>
                     <TextBlock Style="{StaticResource TitleStyle}" Text="Barre lumineuse"/>
                     <TextBlock Style="{StaticResource HintStyle}" Text="Envoyé à la manette. Steam ou un jeu peut remplacer ces réglages."/>
+                    <TextBlock x:Name="LedStatusText" TextWrapping="Wrap" Foreground="{DynamicResource AppAccentBrush}" Visibility="Collapsed" Margin="0,0,0,6"/>
+                    <StackPanel x:Name="LedControls">
                     <TextBlock Style="{StaticResource LabelStyle}" Text="Couleur de la barre lumineuse"/>
                     <WrapPanel x:Name="ColorPresetsPanel"/>
                     <TextBlock Style="{StaticResource LabelStyle}" Text="Luminosité"/>
-                    <Slider Minimum="0" Maximum="100" Value="100"/>
-                    <CheckBox Margin="0,10,0,0" Content="Couleur selon le niveau de batterie"/>
+                    <Slider x:Name="BrightnessSlider" Minimum="0" Maximum="100" Value="100"/>
+                    <StackPanel x:Name="DualSenseLedControls">
                     <TextBlock Style="{StaticResource LabelStyle}" Text="LED joueur (DualSense)"/>
-                    <ComboBox SelectedIndex="0">
-                        <ComboBoxItem Content="Automatique"/>
+                    <ComboBox x:Name="PlayerLedBox" SelectedIndex="0">
+                        <ComboBoxItem Content="Inchangées"/>
                         <ComboBoxItem Content="Joueur 1"/>
                         <ComboBoxItem Content="Joueur 2"/>
                         <ComboBoxItem Content="Joueur 3"/>
                         <ComboBoxItem Content="Joueur 4"/>
                         <ComboBoxItem Content="Éteintes"/>
                     </ComboBox>
-                    <CheckBox Margin="0,10,0,0" Content="LED du micro allumée (DualSense)"/>
+                    <CheckBox x:Name="MicLedBox" Margin="0,10,0,0" Content="LED du micro allumée (DualSense)"/>
+                    </StackPanel>
+                    </StackPanel>
                 </StackPanel>
             </Border>
 
