@@ -166,7 +166,7 @@
                         <ComboBoxItem Content="Rouge quand le micro de Windows est coupé"/>
                     </ComboBox>
                     <TextBlock Style="{StaticResource HintStyle}" Margin="0,6,0,0" Text="Les modes autres que la couleur fixe fonctionnent tant que la personnalisation est ouverte."/>
-                    <TextBlock Style="{StaticResource LabelStyle}" Text="Couleur de la barre lumineuse"/>
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="Couleur de la barre lumineuse (5 dernières, crayon pour en choisir une)"/>
                     <WrapPanel x:Name="ColorPresetsPanel"/>
                     <!-- Palette personnalisée (case crayon) : teinte en largeur, saturation en hauteur. -->
                     <Border x:Name="CustomPalette" Visibility="Collapsed" Height="140" Margin="0,2,0,8" HorizontalAlignment="Stretch" Cursor="Cross">

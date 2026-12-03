@@ -183,6 +183,7 @@ public partial class SettingsWindow : Window
 
         settings.CloseToTray = new AppSettings().CloseToTray;
         settings.Language = new AppSettings().Language;
+        settings.RecentLightColors = [];
         settings.SkipDeleteProfilesWarning = false;
         settings.SkipDeleteSettingsWarning = false;
         settings.SkipDeleteLogsWarning = false;

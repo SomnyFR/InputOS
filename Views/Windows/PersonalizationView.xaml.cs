@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using Windows.Gaming.Input;
 using InputOS.Services;
+using InputOS.Models;
 using static InputOS.Services.LocalizationService;
 using Button = System.Windows.Controls.Button;
 using UserControl = System.Windows.Controls.UserControl;
@@ -17,8 +18,7 @@ public partial class PersonalizationView : UserControl
     // Demande de retour à l'accueil (la vue est affichée dans MainWindow).
     public event Action? BackRequested;
 
-    private static readonly string[] PresetColors =
-        ["#2F6BFF", "#E5342F", "#2FBF5A", "#F2C230", "#B04DE0", "#FFFFFF"];
+    private const int RecentColorCount = 5;
 
     private readonly RawGameController controller;
 
@@ -38,23 +38,21 @@ public partial class PersonalizationView : UserControl
         CustomNameBox.Text = name;
         FillControllerCard(name);
 
-        foreach (string hex in PresetColors)
+        // 5 cases d'historique, puis la case « crayon ».
+        for (int i = 0; i < RecentColorCount; i++)
         {
-            Button swatch = new()
-            {
-                Width = 32,
-                Height = 32,
-                Margin = new Thickness(0, 0, 8, 8),
-                Background = (Brush)new BrushConverter().ConvertFromString(hex)!,
-                ToolTip = hex
-            };
+            Button swatch = new() { Width = 32, Height = 32, Margin = new Thickness(0, 0, 8, 8) };
             swatch.Click += (_, _) =>
             {
-                selectedColor = ((System.Windows.Media.SolidColorBrush)swatch.Background).Color;
+                if (swatch.Tag is not System.Windows.Media.Color color) return;
+                selectedColor = color;
                 SendColor();
+                RememberColor(color);
             };
+            recentSwatches.Add(swatch);
             ColorPresetsPanel.Children.Add(swatch);
         }
+        ShowRecentColors(SettingsService.Load().RecentLightColors);
 
         AddCustomColorButton();
 
@@ -64,6 +62,47 @@ public partial class PersonalizationView : UserControl
     // ---- Barre lumineuse et LED : envoyées à la manette au moment où l'utilisateur les change. ----
 
     private System.Windows.Media.Color? selectedColor;
+
+    private readonly List<Button> recentSwatches = [];
+
+    private void ShowRecentColors(List<string>? colors)
+    {
+        for (int i = 0; i < recentSwatches.Count; i++)
+        {
+            Button swatch = recentSwatches[i];
+            System.Windows.Media.Color? color = null;
+            if (colors != null && i < colors.Count)
+            {
+                try { color = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(colors[i]); }
+                catch (Exception e) when (e is FormatException or NullReferenceException) { }
+            }
+            swatch.Tag = color;
+            swatch.IsEnabled = color != null;
+            if (color is { } value)
+            {
+                swatch.Background = new System.Windows.Media.SolidColorBrush(value);
+                swatch.ToolTip = $"#{value.R:X2}{value.G:X2}{value.B:X2}";
+            }
+            else
+            {
+                swatch.ClearValue(BackgroundProperty);
+                swatch.ToolTip = null;
+            }
+        }
+    }
+
+    // La couleur passe en tête de l'historique, sans doublon.
+    private void RememberColor(System.Windows.Media.Color color)
+    {
+        string hex = $"#{color.R:X2}{color.G:X2}{color.B:X2}";
+        AppSettings settings = SettingsService.Load();
+        settings.RecentLightColors = (settings.RecentLightColors ?? [])
+            .Where(other => !string.Equals(other, hex, StringComparison.OrdinalIgnoreCase))
+            .Prepend(hex).Take(RecentColorCount).ToList();
+        try { SettingsService.Save(settings); }
+        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException) { }
+        ShowRecentColors(settings.RecentLightColors);
+    }
 
     // Case « crayon » : ouvre la palette ; la case prend ensuite la couleur choisie.
     private void AddCustomColorButton()
@@ -101,6 +140,8 @@ public partial class PersonalizationView : UserControl
         PaletteCanvas.MouseLeftButtonDown += (_, e) => { PaletteCanvas.CaptureMouse(); Pick(e.GetPosition(PaletteCanvas)); };
         PaletteCanvas.MouseMove += (_, e) => { if (PaletteCanvas.IsMouseCaptured) Pick(e.GetPosition(PaletteCanvas)); };
         PaletteCanvas.MouseLeftButtonUp += (_, _) => PaletteCanvas.ReleaseMouseCapture();
+        // Historique : seule la couleur sur laquelle on relâche est retenue.
+        PaletteCanvas.LostMouseCapture += (_, _) => { if (selectedColor is { } color) RememberColor(color); };
     }
 
     // Couleur sous le curseur : teinte 0..1 (rouge → rouge), saturation 0 (blanc) .. 1.
