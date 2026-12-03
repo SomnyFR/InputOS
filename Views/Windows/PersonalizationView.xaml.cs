@@ -450,8 +450,6 @@ public partial class PersonalizationView : UserControl
         new("", "Haptique audio", "Transformer le son du système ou d’une application en vibrations", "PlannedPage",
             "DualSense en USB uniquement : les vibrations haptiques passent par la sortie audio de la manette. À étudier."),
         new("", "Labo des gâchettes", "Effets de gâchettes adaptatives persistants", "VibrationPage"),
-        new("", "Options Nintendo", "Vibrations HD, mouvement, souris optique et calibration", "PlannedPage",
-            "La manette Nintendo Switch Pro n’est pas encore prise en charge par InputOS."),
         new("", "Avancé", "Fréquence, vibrations, latence et compatibilité", "RatePage"),
         new("", "Journal", "Événements du service sans quitter l’éditeur", "PlannedPage", NoDriverNote),
     ];
