@@ -1,6 +1,6 @@
 # InputOS
 
-Current version: **v1.2.1**.
+Current version: **v1.2.2**.
 
 ## Organisation du projet
 
@@ -25,7 +25,7 @@ The project aims to provide a simple interface for checking controller inputs an
 
 ---
 
-## 🆕 New in v1.2.2 (in preparation)
+## 🆕 New in v1.2.2
 
 ### Controller customization
 
@@ -270,32 +270,24 @@ The InputOS installer includes the components required to run the application.
 
 ## 📦 Installation
 
-Download the latest version from the:
-
-**Releases**
-
-section of this repository.
-
-Then run:
+Download the latest version from the **Releases** section of this repository and run:
 
 ```text
-InputOS-Setup-v1.2.1.exe
+InputOS-win-Setup.exe
 ```
+
+### Updating from v1.2.1, v1.2.0 or v1.1.1
+
+Installed copies download the update automatically once v1.2.2 is published as a stable release. You can also check for updates in Settings or run `InputOS-win-Setup.exe`.
+
+From v1.2.2, once an update is downloaded you can install it or decline it. While it is declined, only the controller tester stays available (plus Settings, to install the update, and the polling rate reset).
 
 ### Upgrading from v1.0.0
 
-Close InputOS using its system tray icon before running `InputOS-Setup-v1.2.1.exe`.
-
-The migration installer detects the previous installation and offers to remove it before installing v1.2.1 with automatic updates. Your settings and profiles in `Documents\InputOS\profils` are preserved.
-
-### Updating from v1.2.0 or v1.1.1
-
-Once v1.2.1 and its update packages are published in a stable GitHub release, installed copies of v1.2.0 and v1.1.1 can download the update automatically. The downloaded update is applied on the next launch. You can also check for updates in Settings or run the v1.2.1 installer manually.
-
-The portable version is available as `InputOS-win-Portable.zip` and must be updated manually.
+Run the migration installer `InputOS-Setup-v1.2.1.exe` from the v1.2.1 release (close InputOS with its system tray icon first), then let InputOS update itself. Your settings and profiles in `Documents\InputOS\profils` are preserved.
 
 ---
 
 ## Planned
 
-**Manual Detection** is planned for a later version and is not included in v1.2.1.
+**Manual Detection** is planned for a later version and is not included in v1.2.2.
