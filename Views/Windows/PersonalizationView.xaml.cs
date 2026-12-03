@@ -67,6 +67,7 @@ public partial class PersonalizationView : UserControl
         SetUpRatePage();
         SetUpAxisPage();
         SetUpMotionPages();
+        SetUpMappingPage();
     }
 
     // ---- Barre lumineuse et LED : envoyées à la manette au moment où l'utilisateur les change. ----
@@ -441,8 +442,8 @@ public partial class PersonalizationView : UserControl
     private static readonly NavEntry[] NavEntries =
     [
         new("", "Lectures de la manette", "Entrées en direct et calibration", "TestPage"),
-        new("", "Association des boutons", "Boutons, sticks, gestes tactiles et raccourcis", "PlannedPage", DriverNote),
-        new("", "Actions spéciales", "Macros, lancements, modes et actions multiples", "PlannedPage", NoDriverNote),
+        new("", "Association des boutons", "Boutons, sticks, gestes tactiles et raccourcis", "MappingPage"),
+        new("", "Actions spéciales", "Macros, lancements, modes et actions multiples", "MappingPage"),
         new("", "Axes", "Sticks, gâchettes, zones mortes et courbes", "SticksPage"),
         new("", "Barre lumineuse", "Couleur, batterie, clignotement et charge", "LightPage"),
         new("", "Pavé tactile", "Souris, gestes, transmission et position", "TouchPage"),
@@ -611,6 +612,126 @@ public partial class PersonalizationView : UserControl
             values.Text = $"X {x:0.000} → {corrected.X:0.000}\nY {y:0.000} → {corrected.Y:0.000}";
         };
     }
+
+    // ---- Association des boutons : clavier, souris, macros et lancements. ----
+
+    private void SetUpMappingPage()
+    {
+        ushort vendor = controller.HardwareVendorId, product = controller.HardwareProductId;
+        bool wireless = controller.IsWireless;
+        if (!MotionDevice.IsSupported(vendor, product))
+        {
+            MappingStatusText.Text = Tr("Disponible uniquement sur DualShock 4 et DualSense.");
+            return;
+        }
+        bool dualSense = ControllerLedService.IsDualSense(vendor, product);
+        Dictionary<string, ButtonAction> actions = ButtonMappingService.Load(vendor, product, wireless);
+
+        void Apply()
+        {
+            ButtonMappingService.Save(vendor, product, wireless, actions);
+            MotionDevice.ReloadMappings(controller);
+        }
+
+        foreach (string button in ButtonMappingService.Buttons)
+        {
+            if (button == "Mic" && !dualSense) continue;
+            MappingList.Children.Add(BuildMappingRow(button, ButtonLabel(button, dualSense), actions, Apply));
+        }
+    }
+
+    private static string ButtonLabel(string button, bool dualSense) => button switch
+    {
+        "Cross" => "✕", "Circle" => "○", "Square" => "□", "Triangle" => "△",
+        "Up" => "↑", "Down" => "↓", "Left" => "←", "Right" => "→",
+        "Create" => dualSense ? "Create" : "Share",
+        "Touchpad" => Tr("Appui sur le pavé"),
+        "Mic" => Tr("Micro"),
+        _ => button
+    };
+
+    private FrameworkElement BuildMappingRow(string button, string label, Dictionary<string, ButtonAction> actions, Action apply)
+    {
+        ButtonAction current = actions.GetValueOrDefault(button) ?? new ButtonAction(ButtonActionType.None);
+
+        ComboBox type = new() { Width = 170 };
+        foreach (string name in new[] { "Aucune", "Touche ou raccourci", "Clic gauche", "Clic droit", "Clic molette",
+                     "Molette vers le haut", "Molette vers le bas", "Macro (suite de touches)", "Lancer un programme" })
+            type.Items.Add(new ComboBoxItem { Content = Tr(name) });
+        type.SelectedIndex = (int)current.Type;
+
+        System.Windows.Controls.TextBox value = new() { IsReadOnly = true, Margin = new Thickness(8, 0, 0, 0) };
+        Button clear = new() { Content = "✕", Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(8, 0, 0, 0), ToolTip = Tr("Effacer") };
+        Button browse = new() { Content = "…", Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(8, 0, 0, 0), ToolTip = Tr("Choisir un programme") };
+
+        string stored = current.Value;
+        ButtonActionType Selected() => (ButtonActionType)Math.Max(0, type.SelectedIndex);
+
+        void Show()
+        {
+            ButtonActionType kind = Selected();
+            bool keys = kind is ButtonActionType.Keys or ButtonActionType.Macro;
+            bool launch = kind == ButtonActionType.Launch;
+            value.Visibility = clear.Visibility = keys || launch ? Visibility.Visible : Visibility.Hidden;
+            browse.Visibility = launch ? Visibility.Visible : Visibility.Collapsed;
+            value.Text = launch ? System.IO.Path.GetFileName(stored) : string.Join("  puis  ", ButtonMappingService.Chords(stored).Select(ChordName));
+            value.ToolTip = launch ? stored : null;
+        }
+
+        void Store()
+        {
+            ButtonActionType kind = Selected();
+            if (kind == ButtonActionType.None) actions.Remove(button);
+            else actions[button] = new ButtonAction(kind, kind is ButtonActionType.Keys or ButtonActionType.Macro or ButtonActionType.Launch ? stored : "");
+            apply();
+        }
+
+        type.SelectionChanged += (_, _) => { stored = ""; Show(); Store(); };
+        clear.Click += (_, _) => { stored = ""; Show(); Store(); };
+        browse.Click += (_, _) =>
+        {
+            Microsoft.Win32.OpenFileDialog dialog = new() { Filter = "Programmes (*.exe;*.lnk)|*.exe;*.lnk" };
+            if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+            stored = dialog.FileName;
+            Show();
+            Store();
+        };
+        value.PreviewKeyDown += (_, e) =>
+        {
+            ButtonActionType kind = Selected();
+            if (kind is not (ButtonActionType.Keys or ButtonActionType.Macro)) return;
+            e.Handled = true;
+            System.Windows.Input.Key key = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key;
+            // Un modificateur seul attend la touche suivante.
+            if (key is System.Windows.Input.Key.LeftCtrl or System.Windows.Input.Key.RightCtrl or System.Windows.Input.Key.LeftShift
+                or System.Windows.Input.Key.RightShift or System.Windows.Input.Key.LeftAlt or System.Windows.Input.Key.RightAlt
+                or System.Windows.Input.Key.LWin or System.Windows.Input.Key.RWin) return;
+            List<int> chord = [];
+            System.Windows.Input.ModifierKeys modifiers = System.Windows.Input.Keyboard.Modifiers;
+            if (modifiers.HasFlag(System.Windows.Input.ModifierKeys.Control)) chord.Add(0x11);
+            if (modifiers.HasFlag(System.Windows.Input.ModifierKeys.Shift)) chord.Add(0x10);
+            if (modifiers.HasFlag(System.Windows.Input.ModifierKeys.Alt)) chord.Add(0x12);
+            chord.Add(System.Windows.Input.KeyInterop.VirtualKeyFromKey(key));
+            string typed = string.Join("+", chord);
+            stored = kind == ButtonActionType.Macro && stored.Length > 0 ? stored + "," + typed : typed;
+            Show();
+            Store();
+        };
+
+        Grid row = new() { Margin = new Thickness(0, 6, 0, 0) };
+        foreach (GridLength width in new[] { new GridLength(110), GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto })
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
+        UIElement[] cells = [new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.SemiBold }, type, value, browse, clear];
+        for (int i = 0; i < cells.Length; i++) { Grid.SetColumn(cells[i], i); row.Children.Add(cells[i]); }
+        Show();
+        return row;
+    }
+
+    private static string ChordName(ushort[] chord) => string.Join(" + ", chord.Select(code => code switch
+    {
+        0x11 => "Ctrl", 0x10 => "Maj", 0x12 => "Alt",
+        _ => System.Windows.Input.KeyInterop.KeyFromVirtualKey(code).ToString()
+    }));
 
     // ---- Pavé tactile et gyroscope : vers la souris de Windows. ----
 
@@ -990,10 +1111,10 @@ public partial class PersonalizationView : UserControl
 
     private void ShowPage(NavEntry selected)
     {
-        foreach (string page in new[] { "PlannedPage", "TestPage", "LightPage", "VibrationPage", "SticksPage", "RatePage", "TouchPage", "GyroPage" })
+        foreach (string page in new[] { "PlannedPage", "TestPage", "LightPage", "VibrationPage", "SticksPage", "RatePage", "TouchPage", "GyroPage", "MappingPage" })
             ((FrameworkElement)FindName(page)).Visibility = page == selected.Page ? Visibility.Visible : Visibility.Collapsed;
 
-        PreviewBanner.Visibility = selected.Page is "RatePage" or "SticksPage" or "TouchPage" or "GyroPage" || selected.Page is "LightPage" or "VibrationPage" && LedSupported
+        PreviewBanner.Visibility = selected.Page is "RatePage" or "SticksPage" or "TouchPage" or "GyroPage" or "MappingPage" || selected.Page is "LightPage" or "VibrationPage" && LedSupported
             ? Visibility.Collapsed : Visibility.Visible;
         PageScroller.Visibility = selected.Page == "TestPage" ? Visibility.Collapsed : Visibility.Visible;
         if (selected.Page == "TestPage")

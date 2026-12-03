@@ -272,6 +272,16 @@
                 </StackPanel>
             </Border>
 
+            <!-- Association des boutons et actions spéciales -->
+            <Border x:Name="MappingPage" Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TitleStyle}" Text="Association des boutons et actions"/>
+                    <TextBlock Style="{StaticResource HintStyle}" Text="Envoie au clavier et à la souris de Windows tant qu’InputOS tourne. Les jeux continuent de recevoir la manette. Pour les touches : cliquez dans le champ puis tapez."/>
+                    <TextBlock x:Name="MappingStatusText" TextWrapping="Wrap" Foreground="{DynamicResource AppAccentBrush}"/>
+                    <StackPanel x:Name="MappingList"/>
+                </StackPanel>
+            </Border>
+
             <!-- Pavé tactile vers la souris -->
             <Border x:Name="TouchPage" Style="{StaticResource CardStyle}">
                 <StackPanel>

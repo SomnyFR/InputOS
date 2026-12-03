@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Text.Json;
 using HidSharp;
 using Windows.Gaming.Input;
@@ -23,7 +22,7 @@ public readonly record struct Finger(bool Down, int Id, int X, int Y);
 
 // Vitesses de rotation en degrés par seconde (approximation sans calibrage d'usine).
 public readonly record struct MotionSample(
-    Finger First, Finger Second, bool PadClick, double Pitch, double Yaw, double L2, double R2);
+    Finger First, Finger Second, bool PadClick, double Pitch, double Yaw, double L2, double R2, uint Buttons = 0);
 
 public readonly record struct MouseOutput(int Dx, int Dy, int Wheel, bool? Left, bool LeftClick, bool RightClick);
 
@@ -53,7 +52,22 @@ public static class MotionReport
             ReadFinger(report, touch), ReadFinger(report, touch + 4),
             (report[start + (dualShock4 ? 6 : 9)] & 0x02) != 0,
             Rate(gyro), Rate(gyro + 2),
-            report[start + (dualShock4 ? 7 : 4)] / 255d, report[start + (dualShock4 ? 8 : 5)] / 255d);
+            report[start + (dualShock4 ? 7 : 4)] / 255d, report[start + (dualShock4 ? 8 : 5)] / 255d,
+            ReadButtons(report, start + (dualShock4 ? 4 : 7), dualShock4));
+    }
+
+    // Bits dans l'ordre de ButtonMappingService.Buttons.
+    private static uint ReadButtons(byte[] report, int offset, bool dualShock4)
+    {
+        byte face = report[offset], shoulder = report[offset + 1], other = report[offset + 2];
+        int hat = face & 15; // 0 haut, puis dans le sens des aiguilles ; 8 relâchée
+        uint bits = 0;
+        void Set(int index, bool on) { if (on) bits |= 1u << index; }
+        Set(0, (face & 0x20) != 0); Set(1, (face & 0x40) != 0); Set(2, (face & 0x10) != 0); Set(3, (face & 0x80) != 0);
+        Set(4, hat is 7 or 0 or 1); Set(5, hat is 3 or 4 or 5); Set(6, hat is 5 or 6 or 7); Set(7, hat is 1 or 2 or 3);
+        for (int i = 0; i < 8; i++) Set(8 + i, (shoulder & (1 << i)) != 0);
+        Set(16, (other & 0x01) != 0); Set(17, (other & 0x02) != 0); Set(18, !dualShock4 && (other & 0x04) != 0);
+        return bits;
     }
 
     private static Finger ReadFinger(byte[] report, int offset) => new(
@@ -166,6 +180,7 @@ public sealed class MotionDevice : IDisposable
     private volatile MotionSettings settings = new();
     private object? latest;
     private volatile bool stopped;
+    private volatile Dictionary<string, ButtonAction> actions = [];
     private bool preview;
 
     public MotionSample? Latest => (MotionSample?)Volatile.Read(ref latest);
@@ -181,7 +196,9 @@ public sealed class MotionDevice : IDisposable
         string identity = controller.NonRoamableId;
         running.TryGetValue(identity, out MotionDevice? device);
         if (device is { stopped: true }) { running.Remove(identity); device = null; }
-        if (!wanted.Active && !preview)
+        bool wireless = controller.IsWireless;
+        Dictionary<string, ButtonAction> mapped = ButtonMappingService.Load(vendor, product, wireless);
+        if (!wanted.Active && mapped.Count == 0 && !preview)
         {
             device?.Dispose();
             running.Remove(identity);
@@ -197,12 +214,19 @@ public sealed class MotionDevice : IDisposable
         {
             device = running[identity] = new MotionDevice();
             MotionDevice created = device;
-            bool wireless = controller.IsWireless;
             _ = Task.Factory.StartNew(() => created.Read(vendor, product, identity, wireless), TaskCreationOptions.LongRunning);
         }
         device.settings = wanted;
+        device.actions = mapped;
         device.preview = preview;
         return device;
+    }
+
+    // Les associations de boutons viennent d'être enregistrées : les reprendre sans relancer la lecture.
+    public static void ReloadMappings(RawGameController controller)
+    {
+        if (running.TryGetValue(controller.NonRoamableId, out MotionDevice? device))
+            device.actions = ButtonMappingService.Load(controller.HardwareVendorId, controller.HardwareProductId, controller.IsWireless);
     }
 
     public static void StopAll()
@@ -214,6 +238,7 @@ public sealed class MotionDevice : IDisposable
     private void Read(ushort vendor, ushort product, string identity, bool wireless)
     {
         MouseTranslator translator = new();
+        ButtonMapper mapper = new();
         try
         {
             bool dualShock4 = !ControllerLedService.IsDualSense(vendor, product);
@@ -247,13 +272,14 @@ public sealed class MotionDevice : IDisposable
                     last = now;
                     MouseOutput output = translator.Process(sample, settings, now * 1000.0 / Stopwatch.Frequency, seconds);
                     dx += output.Dx; dy += output.Dy; wheel += output.Wheel;
-                    if (output.Left is bool down) Mouse.Left(down);
-                    if (output.LeftClick) { Mouse.Left(true); Mouse.Left(false); }
-                    if (output.RightClick) Mouse.RightClick();
+                    if (output.Left is bool down) InputSender.Left(down);
+                    if (output.LeftClick) { InputSender.Left(true); InputSender.Left(false); }
+                    if (output.RightClick) InputSender.RightClick();
+                    foreach (MapEvent e in mapper.Process(sample.Buttons, actions)) InputSender.Execute(e);
                     // Jusqu'à 8000 rapports par seconde : la souris est mise à jour toutes les 4 ms.
                     if ((dx | dy | wheel) != 0 && Stopwatch.GetElapsedTime(sent, now).TotalMilliseconds >= 4)
                     {
-                        Mouse.Move(dx, dy, wheel);
+                        InputSender.Move(dx, dy, wheel);
                         dx = dy = wheel = 0;
                         sent = now;
                     }
@@ -266,52 +292,14 @@ public sealed class MotionDevice : IDisposable
         }
         finally
         {
-            if (translator.HoldingLeft) Mouse.Left(false);
+            if (translator.HoldingLeft) InputSender.Left(false);
+            foreach (MapEvent e in mapper.ReleaseAll()) InputSender.Execute(e);
             Volatile.Write(ref latest, null);
             stopped = true;
         }
     }
 
     public void Dispose() => cancellation.Cancel();
-
-    private static class Mouse
-    {
-        private const uint MoveFlag = 0x0001, LeftDown = 0x0002, LeftUp = 0x0004, RightDown = 0x0008, RightUp = 0x0010, WheelFlag = 0x0800;
-
-        public static void Move(int dx, int dy, int wheel)
-        {
-            if ((dx | dy) != 0) Send(MoveFlag, dx, dy, 0);
-            if (wheel != 0) Send(WheelFlag, 0, 0, wheel);
-        }
-
-        public static void Left(bool down) => Send(down ? LeftDown : LeftUp, 0, 0, 0);
-
-        public static void RightClick() { Send(RightDown, 0, 0, 0); Send(RightUp, 0, 0, 0); }
-
-        private static void Send(uint flags, int dx, int dy, int data)
-        {
-            var input = new Input { Type = 0, Mouse = new MouseInput { Dx = dx, Dy = dy, Data = data, Flags = flags } };
-            SendInput(1, [input], Marshal.SizeOf<Input>());
-        }
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct Input
-        {
-            public uint Type;
-            public MouseInput Mouse; // aligné comme la structure INPUT de Windows (40 octets en 64 bits)
-        }
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct MouseInput
-        {
-            public int Dx, Dy, Data;
-            public uint Flags, Time;
-            public IntPtr Extra;
-        }
-
-        [DllImport("user32.dll", SetLastError = true)]
-        private static extern uint SendInput(uint count, Input[] inputs, int size);
-    }
 }
 
 // ============================================================================
