@@ -21,7 +21,7 @@ internal static class EnglishPhrases
         ["Latence : 0,000000 ms"] = "Latency: 0.000000 ms",
         ["Intervalle moyen entre deux rapports de la manette ; ce n’est pas le délai total jusqu’au jeu."] = "Average interval between two controller reports; not the total delay up to the game.",
         ["Mesure en continu, sans rien envoyer à la manette. Certaines manettes n’envoient des rapports que lorsqu’on les utilise : bougez un stick."] = "Measured continuously, without sending anything to the controller. Some controllers only send reports while being used: move a stick.",
-        ["Plus long intervalle sur la dernière seconde : {0} ms"] = "Longest gap over the last second: {0} ms",
+        ["Plus long intervalle sur les 100 dernières ms : {0} ms"] = "Longest gap over the last 100 ms: {0} ms",
         ["Croix (D-Pad)"] = "D-Pad",
         ["Fréquence mesurée : "] = "Measured rate: ",
         ["Batterie : {0}"] = "Battery: {0}",

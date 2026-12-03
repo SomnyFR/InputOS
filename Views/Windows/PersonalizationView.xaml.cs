@@ -172,7 +172,7 @@ public partial class PersonalizationView : UserControl
     private void StartRateMeter()
     {
         HidPollingRateMeter meter = new(controller.HardwareVendorId, controller.HardwareProductId, controller.NonRoamableId);
-        System.Windows.Threading.DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+        System.Windows.Threading.DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(100) };
         timer.Tick += (_, _) =>
         {
             HidPollingRateMeter.Sample? sample = meter.Latest;
@@ -185,7 +185,7 @@ public partial class PersonalizationView : UserControl
             double latency = sample is { Hz: > 0 } ? 1000 / sample.Hz : 0;
             TestLatencyText.Text = MeasuredLatencyText.Text = Tf("Latence : {0} ms", latency.ToString("0.000000"));
             RateDetailText.Text = sample is { Hz: > 0 }
-                ? Tf("Plus long intervalle sur la dernière seconde : {0} ms", sample.WorstGapMs.ToString("0.0"))
+                ? Tf("Plus long intervalle sur les 100 dernières ms : {0} ms", sample.WorstGapMs.ToString("0.0"))
                 : "";
         };
         timer.Start();

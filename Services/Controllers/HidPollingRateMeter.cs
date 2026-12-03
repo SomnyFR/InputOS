@@ -7,10 +7,10 @@ namespace InputOS.Services;
 // FONCTIONNALITÉ : MESURE DE LA FRÉQUENCE DES RAPPORTS HID (LECTURE SEULE)
 // ============================================================================
 
-// Compte les rapports d'entrée reçus chaque seconde. Rien n'est envoyé à la manette.
+// Compte les rapports d’entrée reçus par fenêtres de 100 ms. Rien n'est envoyé à la manette.
 public sealed class HidPollingRateMeter : IDisposable
 {
-    // Hz = rapports par seconde sur la dernière fenêtre ; WorstGapMs = plus long silence entre deux rapports.
+    // Hz = rapports par seconde sur la dernière fenêtre ; WorstGapMs = plus long silence de la fenêtre.
     public sealed record Sample(double Hz, double WorstGapMs);
 
     private readonly CancellationTokenSource cancellation = new();
@@ -61,7 +61,7 @@ public sealed class HidPollingRateMeter : IDisposable
                     catch (TimeoutException) { }
 
                     double seconds = window.Elapsed.TotalSeconds;
-                    if (seconds < 1) continue;
+                    if (seconds < 0.1) continue; // 10 mesures par seconde
                     latest = new Sample(count / seconds, worst);
                     window.Restart();
                     count = 0;
