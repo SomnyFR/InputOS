@@ -17,7 +17,6 @@ internal static class EnglishPhrases
         ["Lectures de la manette"] = "Controller readings",
         ["Bluetooth / sans fil"] = "Bluetooth / wireless",
         ["Revenir en arrière"] = "Go back",
-        ["Boutons"] = "Buttons",
         ["Touches, clics, macros et programmes"] = "Keys, clicks, macros and programs",
         ["Envoie au clavier et à la souris de Windows tant qu’InputOS tourne. Les jeux continuent de recevoir la manette. Pour les touches : cliquez dans le champ puis tapez."] = "Sends to the Windows keyboard and mouse while InputOS is running. Games still receive the controller. For keys: click the field, then type.",
         ["Appui sur le pavé"] = "Pad press",
