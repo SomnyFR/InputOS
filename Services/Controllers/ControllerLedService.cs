@@ -9,7 +9,7 @@ namespace InputOS.Services;
 
 // Seuls les champs renseignés sont modifiés ; moteurs et gâchettes ne sont jamais touchés.
 public sealed record LedCommand(
-    (byte R, byte G, byte B)? Color = null, byte? PlayerLeds = null, bool? MicLed = null);
+    (byte R, byte G, byte B)? Color = null, byte? PlayerLeds = null, byte? MicLed = null); // MicLed : 0 éteinte, 1 allumée, 2 pulsation
 
 // Formats de rapports de sortie documentés dans le pilote Sony hid-playstation du noyau Linux :
 // https://github.com/torvalds/linux/blob/master/drivers/hid/hid-playstation.c
@@ -63,7 +63,7 @@ public static class ControllerLedService
         if (wireless) report[2] = 0x10;
         Span<byte> common = report.AsSpan(wireless ? 3 : 1, 47);
 
-        if (command.MicLed is bool mic) { common[1] |= 0x01; common[8] = (byte)(mic ? 1 : 0); }
+        if (command.MicLed is byte mic) { common[1] |= 0x01; common[8] = mic; }
         if (command.Color is var (r, g, b)) { common[1] |= 0x04; common[44] = r; common[45] = g; common[46] = b; }
         if (command.PlayerLeds is byte player) { common[1] |= 0x10; common[43] = player; }
         if (stopStartupAnimation) { common[38] |= 0x02; common[41] = 0x02; }

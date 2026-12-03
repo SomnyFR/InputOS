@@ -135,7 +135,61 @@ public partial class PersonalizationView : UserControl
             if (patterns[Math.Max(0, PlayerLedBox.SelectedIndex)] is byte pattern)
                 _ = SendLed(new LedCommand(PlayerLeds: pattern));
         };
-        MicLedBox.Click += (_, _) => _ = SendLed(new LedCommand(MicLed: MicLedBox.IsChecked == true));
+        SetUpMicModes();
+    }
+
+    // Modes de la LED du micro : index de MicModeBox. 1 à 3 sont gérés par la manette, 4 à 7 par InputOS.
+    private const int MicPulse = 3, MicSlowBlink = 4, MicFastBlink = 5, MicFollowSound = 6, MicFollowMute = 7;
+
+    private void SetUpMicModes()
+    {
+        System.Windows.Threading.DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(50) };
+        bool? lit = null;
+        bool sending = false;
+        float loudest = 0; // maximum récent, pour que le suivi du son marche à tout volume
+
+        timer.Tick += async (_, _) =>
+        {
+            if (sending) return;
+            long now = Environment.TickCount64;
+            bool? wanted = MicModeBox.SelectedIndex switch
+            {
+                MicSlowBlink => now / 700 % 2 == 0,
+                MicFastBlink => now / 200 % 2 == 0,
+                // La LED est tout ou rien : allumée sur les passages forts.
+                MicFollowSound => SystemAudioService.OutputPeak() is float peak
+                    ? peak > 0.01f && peak > 0.6f * (loudest = Math.Max(peak, loudest * 0.98f)) : null,
+                MicFollowMute => SystemAudioService.MicrophoneMuted(),
+                _ => null
+            };
+            if (wanted == null)
+            {
+                timer.Stop();
+                ShowLedStatus(Tr("Aucun périphérique audio disponible pour ce mode."));
+                return;
+            }
+            if (wanted == lit) return; // n'écrire que les changements
+            sending = true;
+            lit = wanted;
+            if (!await SendLed(new LedCommand(MicLed: (byte)(wanted.Value ? 1 : 0)))) timer.Stop();
+            sending = false;
+        };
+
+        MicModeBox.SelectionChanged += (_, _) =>
+        {
+            timer.Stop();
+            lit = null;
+            int mode = MicModeBox.SelectedIndex;
+            if (mode >= MicSlowBlink) timer.Start();
+            else if (mode > 0) _ = SendLed(new LedCommand(MicLed: (byte)(mode == MicPulse ? 2 : mode - 1)));
+        };
+
+        // En quittant la personnalisation, ne pas laisser la LED figée au milieu d'un mode animé.
+        Unloaded += (_, _) =>
+        {
+            timer.Stop();
+            if (MicModeBox.SelectedIndex >= MicSlowBlink) _ = SendLed(new LedCommand(MicLed: 0));
+        };
     }
 
     private bool colorSending;

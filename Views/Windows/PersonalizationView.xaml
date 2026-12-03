@@ -198,7 +198,18 @@
                         <ComboBoxItem Content="Joueur 4"/>
                         <ComboBoxItem Content="Éteintes"/>
                     </ComboBox>
-                    <CheckBox x:Name="MicLedBox" Margin="0,10,0,0" Content="LED du micro allumée (DualSense)"/>
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="LED du micro (DualSense)"/>
+                    <ComboBox x:Name="MicModeBox" SelectedIndex="0">
+                        <ComboBoxItem Content="Inchangée"/>
+                        <ComboBoxItem Content="Éteinte"/>
+                        <ComboBoxItem Content="Allumée"/>
+                        <ComboBoxItem Content="Pulsation"/>
+                        <ComboBoxItem Content="Clignotement lent"/>
+                        <ComboBoxItem Content="Clignotement rapide"/>
+                        <ComboBoxItem Content="Suivi du son du PC"/>
+                        <ComboBoxItem Content="Allumée quand le micro de Windows est coupé"/>
+                    </ComboBox>
+                    <TextBlock Style="{StaticResource HintStyle}" Margin="0,6,0,0" Text="Clignotements, suivi du son et micro coupé fonctionnent tant que la personnalisation est ouverte."/>
                     </StackPanel>
                     </StackPanel>
                 </StackPanel>
