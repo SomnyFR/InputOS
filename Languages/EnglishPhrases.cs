@@ -101,8 +101,6 @@ internal static class EnglishPhrases
         ["Entrées en direct et calibration"] = "Live inputs and calibration",
         ["Association des boutons"] = "Button mapping",
         ["Boutons, sticks, gestes tactiles et raccourcis"] = "Buttons, sticks, touch gestures and shortcuts",
-        ["Actions spéciales"] = "Special actions",
-        ["Macros, lancements, modes et actions multiples"] = "Macros, launches, shifts and multi-actions",
         ["Axes"] = "Axes",
         ["Sticks, gâchettes, zones mortes et courbes"] = "Sticks, triggers, dead zones and curves",
         ["Barre lumineuse"] = "Light bar",

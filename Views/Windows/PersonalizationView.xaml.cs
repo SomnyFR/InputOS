@@ -443,7 +443,6 @@ public partial class PersonalizationView : UserControl
     [
         new("", "Lectures de la manette", "Entrées en direct et calibration", "TestPage"),
         new("", "Association des boutons", "Boutons, sticks, gestes tactiles et raccourcis", "MappingPage"),
-        new("", "Actions spéciales", "Macros, lancements, modes et actions multiples", "MappingPage"),
         new("", "Axes", "Sticks, gâchettes, zones mortes et courbes", "SticksPage"),
         new("", "Barre lumineuse", "Couleur, batterie, clignotement et charge", "LightPage"),
         new("", "Pavé tactile", "Souris, gestes, transmission et position", "TouchPage"),
