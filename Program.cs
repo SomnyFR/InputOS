@@ -8,7 +8,22 @@ public static class Program
     [STAThread]
     public static void Main(string[] args)
     {
-        Velopack.VelopackApp.Build().Run();
+        Velopack.VelopackApp.Build()
+            // Désinstallation : remettre la fréquence d'origine si InputOS l'a changée (demande l'accord administrateur).
+            .OnBeforeUninstallFastCallback(_ =>
+            {
+                if (Services.PollingRateService.HasBackups())
+                    Services.PollingRateService.RunElevated(Services.PollingRateService.ResetArgument);
+            })
+            .Run();
+
+        // « InputOS.exe --reset-frequence » fonctionne même si l'interface ne s'ouvre plus.
+        if (Services.PollingRateService.IsCommand(args))
+        {
+            Environment.ExitCode = Services.PollingRateService.RunCommand(args);
+            return;
+        }
+
         var app = new App();
         app.InitializeComponent();
         app.Run();

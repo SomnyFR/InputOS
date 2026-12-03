@@ -6,7 +6,7 @@
         Icon="/InputOS;component/Assets/Icons/iOSBlack.ico"
 
         Width="460"
-        Height="760"
+        Height="800"
 
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
@@ -310,6 +310,11 @@
                             Padding="12,4"
                             Click="DeleteSettingsButton_Click"/>
                 </Grid>
+
+                <!-- Visible seulement si InputOS a changé la fréquence d'une manette. -->
+                <Button x:Name="ResetRatesButton" Content="Tout réinitialiser la fréquence des manettes"
+                        Visibility="Collapsed" Margin="0,12,0,0" Padding="12,4" HorizontalAlignment="Left"
+                        Click="ResetRatesButton_Click"/>
 
             </StackPanel>
 

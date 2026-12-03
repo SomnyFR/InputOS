@@ -21,7 +21,8 @@
                    FontWeight="SemiBold"
                    Margin="0,0,0,8"/>
 
-        <TextBlock Text="Cette action est définitive."
+        <TextBlock x:Name="DetailText"
+                   Text="Cette action est définitive."
                    Foreground="{DynamicResource AppSecondaryTextBrush}"
                    Margin="0,0,0,16"/>
 

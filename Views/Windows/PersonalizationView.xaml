@@ -284,23 +284,21 @@
                                ToolTip="Intervalle moyen entre deux rapports de la manette ; ce n’est pas le délai total jusqu’au jeu."/>
                     <TextBlock x:Name="RateDetailText" Style="{StaticResource HintStyle}" Margin="0,2,0,0"/>
                     <TextBlock Style="{StaticResource HintStyle}" Text="Mesure en continu, sans rien envoyer à la manette. Certaines manettes n’envoient des rapports que lorsqu’on les utilise : bougez un stick."/>
-                    <TextBlock Style="{StaticResource LabelStyle}" Text="Fréquence souhaitée"/>
-                    <ComboBox SelectedIndex="0">
-                        <ComboBoxItem Content="Par défaut"/>
-                        <ComboBoxItem Content="250 Hz"/>
-                        <ComboBoxItem Content="500 Hz"/>
-                        <ComboBoxItem Content="1000 Hz"/>
-                        <ComboBoxItem Content="2000 Hz" IsEnabled="False"/>
-                        <ComboBoxItem Content="4000 Hz" IsEnabled="False"/>
-                        <ComboBoxItem Content="8000 Hz" IsEnabled="False"/>
-                    </ComboBox>
-                    <TextBlock Style="{StaticResource HintStyle}" Margin="0,6,0,0"
-                               Text="Au-delà de 1000 Hz, la manette doit être un périphérique USB High-Speed."/>
+                    <TextBlock x:Name="DriverStatusText" Margin="0,8,0,4" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                    <Button x:Name="DriverPageButton" HorizontalAlignment="Left" Padding="14,6" Margin="0,0,0,4" Content="Page officielle de HIDUSBF"/>
+                    <StackPanel x:Name="RateControls">
+                        <TextBlock Style="{StaticResource LabelStyle}" Text="Fréquence souhaitée"/>
+                        <ComboBox x:Name="RateBox"/>
+                        <TextBlock Style="{StaticResource HintStyle}" Margin="0,6,0,0"
+                                   Text="Au-delà de 1000 Hz, la manette doit être un périphérique USB High-Speed."/>
+                    </StackPanel>
                     <WrapPanel>
-                        <Button Margin="0,0,8,0" Padding="14,6" Content="Appliquer" Click="NotAvailable_Click"/>
-                        <Button Margin="0,0,8,0" Padding="14,6" Content="Réinitialiser la fréquence" Click="NotAvailable_Click"/>
-                        <Button Padding="14,6" Content="Tout réinitialiser" Click="NotAvailable_Click"/>
+                        <Button x:Name="ApplyRateButton" Margin="0,0,8,8" Padding="14,6" Content="Appliquer"/>
+                        <Button x:Name="ResetRateButton" Margin="0,0,8,8" Padding="14,6" Content="Réinitialiser la fréquence"/>
+                        <Button x:Name="ResetAllRateButton" Margin="0,0,0,8" Padding="14,6" Content="Tout réinitialiser"/>
                     </WrapPanel>
+                    <TextBlock Style="{StaticResource HintStyle}" Margin="0,6,0,0"
+                               Text="Secours : lancez « InputOS.exe --reset-frequence », ou décochez la manette dans SETUP.EXE de HIDUSBF puis rebranchez-la."/>
                 </StackPanel>
             </Border>
 

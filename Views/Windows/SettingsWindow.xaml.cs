@@ -93,6 +93,7 @@ public partial class SettingsWindow : Window
         ProfilesSizeText.Text = FormatSize(profiles);
         LogsSizeText.Text = FormatSize(DiagnosticLogService.GetSize());
         SettingsSizeText.Text = FormatSize(SettingsService.GetSize());
+        ResetRatesButton.Visibility = PollingRateService.HasBackups() ? Visibility.Visible : Visibility.Collapsed;
         try { CustomSizeText.Text = FormatSize(LightSettingsService.GetSize()); }
         catch (Exception) { CustomSizeText.Text = FormatSize(0); }
     }
@@ -171,6 +172,17 @@ public partial class SettingsWindow : Window
         try { DiagnosticLogService.Delete(); }
         catch (Exception ex) { MessageBox.Show(this, ex.Message, "InputOS", MessageBoxButton.OK, MessageBoxImage.Warning); }
 
+        RefreshCacheSizes();
+    }
+
+    private async void ResetRatesButton_Click(object sender, RoutedEventArgs e)
+    {
+        ResetRatesButton.IsEnabled = false;
+        int result = await Task.Run(() => PollingRateService.RunElevated(PollingRateService.ResetArgument));
+        MessageBox.Show(this, Tr(result == 0 ? "Terminé. La manette a redémarré ; vérifiez la fréquence mesurée."
+            : "Rien n’a été fait : accord administrateur refusé ou opération impossible."), "InputOS",
+            MessageBoxButton.OK, MessageBoxImage.Information);
+        ResetRatesButton.IsEnabled = true;
         RefreshCacheSizes();
     }
 

@@ -63,6 +63,7 @@ public partial class PersonalizationView : UserControl
 
         SetUpLedPage();
         SetUpVibrationPage();
+        SetUpRatePage();
     }
 
     // ---- Barre lumineuse et LED : envoyées à la manette au moment où l'utilisateur les change. ----
@@ -487,6 +488,63 @@ public partial class PersonalizationView : UserControl
         return button;
     }
 
+    // ---- Fréquence : uniquement avec HIDUSBF déjà installé par l'utilisateur, en USB. ----
+
+    private void SetUpRatePage()
+    {
+        ushort vendor = controller.HardwareVendorId, product = controller.HardwareProductId;
+        bool? highSpeed = PollingRateService.IsHighSpeed(vendor, product);
+        string? instance = highSpeed == null || controller.IsWireless
+            ? null : PollingRateService.FindFilteredInstance(vendor, product);
+
+        foreach ((int hz, int interval) in PollingRateService.Choices(highSpeed ?? false))
+            RateBox.Items.Add(new ComboBoxItem { Content = $"{hz} Hz", Tag = interval });
+
+        int? current = instance == null ? null : PollingRateService.CurrentInterval(instance);
+        RateBox.SelectedItem = RateBox.Items.OfType<ComboBoxItem>().FirstOrDefault(item => Equals(item.Tag, current));
+
+        DriverStatusText.Text =
+            controller.IsWireless ? Tr("La fréquence ne se règle qu’en USB.")
+            : highSpeed == null ? Tr("La fréquence de cette manette ne peut pas être réglée (DualShock 4 et DualSense uniquement).")
+            : instance == null ? Tr("HIDUSBF n’est pas actif pour cette manette. Installez-le depuis sa page officielle, cochez la manette, puis revenez ici.")
+            : Tr("HIDUSBF est actif pour cette manette.");
+        RateControls.IsEnabled = ApplyRateButton.IsEnabled = instance != null;
+        ResetRateButton.IsEnabled = instance != null && PollingRateService.HasBackups();
+        ResetAllRateButton.IsEnabled = PollingRateService.HasBackups();
+
+        DriverPageButton.Visibility = instance == null ? Visibility.Visible : Visibility.Collapsed;
+        DriverPageButton.Click += (_, _) => System.Diagnostics.Process.Start(
+            new System.Diagnostics.ProcessStartInfo(PollingRateService.DriverPage) { UseShellExecute = true });
+
+        ApplyRateButton.Click += (_, _) =>
+        {
+            if (instance == null || RateBox.SelectedItem is not ComboBoxItem { Tag: int interval }) return;
+            DeleteWarningWindow warning = DeleteWarningWindow.ForDriver(Tr(
+                "InputOS va changer un réglage du pilote HIDUSBF (pilote noyau) avec les droits administrateur, puis redémarrer la manette. En cas de problème, elle peut rester inutilisable jusqu’à la réinitialisation. Conseil : créez d’abord un point de restauration Windows."));
+            warning.Owner = Window.GetWindow(this);
+            if (warning.ShowDialog() == true)
+                RunRateCommand(PollingRateService.SetArgument, instance, interval.ToString());
+        };
+        ResetRateButton.Click += (_, _) => { if (instance != null) RunRateCommand(PollingRateService.ResetArgument, instance); };
+        ResetAllRateButton.Click += (_, _) => RunRateCommand(PollingRateService.ResetArgument);
+    }
+
+    private async void RunRateCommand(params string[] arguments)
+    {
+        Window owner = Window.GetWindow(this)!;
+        RatePage.IsEnabled = false;
+        DriverStatusText.Text = Tr("Application en cours, la manette redémarre…");
+        int result = await Task.Run(() => PollingRateService.RunElevated(arguments));
+        MessageBox.Show(owner, Tr(result switch
+        {
+            0 => "Terminé. La manette a redémarré ; vérifiez la fréquence mesurée.",
+            2 => "La manette ne répondait plus : le réglage d’origine a été remis.",
+            _ => "Rien n’a été fait : accord administrateur refusé ou opération impossible."
+        }), "InputOS", MessageBoxButton.OK, result == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
+        // La manette a pu redémarrer : revenir à l'accueil pour la détecter à nouveau.
+        BackRequested?.Invoke();
+    }
+
     // ---- Labo des gâchettes : vibrations et gâchettes adaptatives, toujours remises au repos en partant. ----
 
     private bool rumbling, triggersActive, triggerSending, triggerPending;
@@ -730,7 +788,7 @@ public partial class PersonalizationView : UserControl
         foreach (string page in new[] { "PlannedPage", "TestPage", "LightPage", "VibrationPage", "SticksPage", "RatePage" })
             ((FrameworkElement)FindName(page)).Visibility = page == selected.Page ? Visibility.Visible : Visibility.Collapsed;
 
-        PreviewBanner.Visibility = selected.Page is "LightPage" or "VibrationPage" && LedSupported
+        PreviewBanner.Visibility = selected.Page == "RatePage" || selected.Page is "LightPage" or "VibrationPage" && LedSupported
             ? Visibility.Collapsed : Visibility.Visible;
         PageScroller.Visibility = selected.Page == "TestPage" ? Visibility.Collapsed : Visibility.Visible;
         if (selected.Page == "TestPage")
