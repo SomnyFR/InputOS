@@ -34,6 +34,7 @@ public partial class PersonalizationView : UserControl
         StartRateMeter();
 
         // Pages de réglage : masquées pour les manettes et connexions non essayées.
+        if (UpdateGate.Blocked) ResetNavButton.IsEnabled = false;
         foreach (NavEntry entry in NavEntries)
             if (Customizable || entry.Page is "TestPage" or "RatePage" or "JournalPage" || Xbox && entry.Page is "MappingPage" or "RumblePage")
                 NavPanel.Children.Add(CreateNavButton(entry));
@@ -299,6 +300,9 @@ public partial class PersonalizationView : UserControl
 
     private readonly List<(NavEntry Entry, Button Button)> navButtons = [];
 
+    // Mise à jour refusée : seul « Lectures de la manette » (le testeur) reste ouvert.
+    private static bool Locked(NavEntry entry) => UpdateGate.Blocked && entry.Page != "TestPage";
+
     private Button CreateNavButton(NavEntry entry)
     {
         Grid content = new();
@@ -317,7 +321,7 @@ public partial class PersonalizationView : UserControl
         texts.Children.Add(new TextBlock { Text = Tr(entry.Title), FontSize = 15, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
         texts.Children.Add(new TextBlock
         {
-            Text = Tr(entry.Available ? entry.Subtitle : "Pas encore disponible"),
+            Text = Tr(Locked(entry) ? "Mise à jour requise" : entry.Available ? entry.Subtitle : "Pas encore disponible"),
             FontSize = 12,
             TextWrapping = TextWrapping.Wrap,
             Foreground = (Brush)FindResource("AppSecondaryTextBrush")
@@ -329,7 +333,7 @@ public partial class PersonalizationView : UserControl
         Button button = new() { Content = content, Style = (Style)FindResource("NavItemStyle") };
         button.Click += (_, _) => ShowPage(entry);
         // Fonction gardée mais grisée : elle attend une manette virtuelle pour agir dans les jeux.
-        if (!entry.Available)
+        if (!entry.Available || Locked(entry))
         {
             button.IsEnabled = false;
             button.Opacity = 0.4;

@@ -1,21 +1,21 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Threading;
 using static InputOS.Services.LocalizationService;
 using Button = System.Windows.Controls.Button;
 using Brush = System.Windows.Media.Brush;
+using Orientation = System.Windows.Controls.Orientation;
 
 namespace InputOS;
 
-// Annonce de la mise à jour imposée : décompte puis installation, sans possibilité de la repousser.
+// Mise à jour disponible : l'installer, ou la refuser et ne garder que le testeur.
 public sealed class UpdateNoticeWindow : Window
 {
-    private bool done;
+    private bool chosen;
 
-    public UpdateNoticeWindow(string version, Action install, int seconds = 15)
+    public UpdateNoticeWindow(string version, Action install, Action refuse)
     {
         Title = "InputOS";
-        Width = 420;
+        Width = 460;
         SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -23,31 +23,29 @@ public sealed class UpdateNoticeWindow : Window
         Background = (Brush)System.Windows.Application.Current.FindResource("AppBackgroundBrush");
         Foreground = (Brush)System.Windows.Application.Current.FindResource("AppForegroundBrush");
 
-        TextBlock text = new() { TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) };
-        text.Text = Tf("La version {0} d’InputOS doit être installée.", version);
-        TextBlock countdown = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 16) };
-        Button now = new() { Content = Tr("Installer maintenant"), Padding = new Thickness(16, 6, 16, 6), HorizontalAlignment = System.Windows.HorizontalAlignment.Right };
         StackPanel panel = new() { Margin = new Thickness(24) };
-        panel.Children.Add(text);
-        panel.Children.Add(countdown);
-        panel.Children.Add(now);
+        panel.Children.Add(new TextBlock
+        {
+            Text = Tf("La version {0} d’InputOS est disponible.", version),
+            TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8)
+        });
+        panel.Children.Add(new TextBlock
+        {
+            Text = Tr("Sans cette mise à jour, seul le testeur reste disponible : la personnalisation et les autres fonctions sont désactivées."),
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 16)
+        });
+
+        Button later = new() { Content = Tr("Ne pas mettre à jour"), Padding = new Thickness(16, 6, 16, 6), Margin = new Thickness(0, 0, 10, 0) };
+        Button now = new() { Content = Tr("Mettre à jour"), Padding = new Thickness(16, 6, 16, 6) };
+        StackPanel buttons = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = System.Windows.HorizontalAlignment.Right };
+        buttons.Children.Add(later);
+        buttons.Children.Add(now);
+        panel.Children.Add(buttons);
         Content = panel;
 
-        DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
-        void Show() => countdown.Text = Tf("InputOS redémarre automatiquement dans {0} s.", seconds);
-        void Install()
-        {
-            if (done) return;
-            done = true;
-            timer.Stop();
-            install();
-            Close();
-        }
-        timer.Tick += (_, _) => { if (--seconds <= 0) Install(); else Show(); };
-        now.Click += (_, _) => Install();
-        // Fermer la fenêtre ne repousse pas la mise à jour.
-        Closing += (_, e) => { if (!done) e.Cancel = true; };
-        Show();
-        timer.Start();
+        now.Click += (_, _) => { chosen = true; Close(); install(); };
+        later.Click += (_, _) => Close();
+        // Fermer la fenêtre revient à ne pas mettre à jour.
+        Closed += (_, _) => { if (!chosen) refuse(); };
     }
 }

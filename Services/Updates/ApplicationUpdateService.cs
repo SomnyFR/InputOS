@@ -2,7 +2,6 @@ using static InputOS.Services.LocalizationService;
 using Velopack;
 using Velopack.Sources;
 using System.Windows.Threading;
-using InputOS.Models;
 
 namespace InputOS.Services;
 
@@ -56,7 +55,7 @@ public sealed class ApplicationUpdateService
             if (primary.UpdatePendingRestart != null || legacy.UpdatePendingRestart != null)
             {
                 manager = primary.UpdatePendingRestart != null ? primary : legacy;
-                ForceInstall();
+                Offer(alreadyDownloaded: true);
                 return;
             }
             // Chaque source est essayée au plus une fois, de la vérification au téléchargement.
@@ -74,7 +73,7 @@ public sealed class ApplicationUpdateService
                     await candidate.DownloadUpdatesAsync(update, progress =>
                         System.Windows.Application.Current.Dispatcher.BeginInvoke(() => SetStatus(Tf("Téléchargement de la mise à jour : {0} %", progress))), cancellation.Token);
                     manager = candidate;
-                    ForceInstall();
+                    Offer(alreadyDownloaded: false);
                     return;
                 }
                 catch (OperationCanceledException) { throw; }
@@ -102,44 +101,34 @@ public sealed class ApplicationUpdateService
         Apply(pending);
     }
 
-    // ---- Mise à jour imposée (à partir de la 1.2.2) : installée sans proposer de la repousser. ----
+    // ---- À partir de la 1.2.2 : sans la mise à jour, seul le testeur reste disponible. ----
 
-    // Après deux essais d'une même version, ne plus redémarrer tout seul : éviter une boucle si l'installation échoue.
-    private const int MaximumAttempts = 2;
     private bool announced;
 
-    public static bool MayForce(string version, string? lastVersion, int attempts) =>
-        !string.Equals(version, lastVersion, StringComparison.Ordinal) || attempts < MaximumAttempts;
-
-    private void ForceInstall()
+    // alreadyDownloaded : la mise à jour attendait déjà au lancement, donc a été refusée ou interrompue.
+    private void Offer(bool alreadyDownloaded)
     {
-        if (announced || manager.UpdatePendingRestart is not { } pending) return;
+        if (manager.UpdatePendingRestart is not { } pending) return;
         string version = pending.Version.ToString();
-        AppSettings settings = SettingsService.Load();
-        if (!MayForce(version, settings.ForcedUpdateVersion, settings.ForcedUpdateAttempts))
-        {
-            SetStatus(Tr("La mise à jour n’a pas pu s’installer automatiquement. Redémarrez InputOS depuis les paramètres ou réinstallez-le."));
-            EventJournal.Add("Mise à jour {0} : installation automatique abandonnée après deux essais.", version);
-            return;
-        }
+        if (alreadyDownloaded) UpdateGate.Block(version);
+        if (announced) return;
         announced = true;
-        SetStatus(Tr("Mise à jour prête : InputOS va redémarrer."));
-        new UpdateNoticeWindow(version, () =>
-        {
-            AppSettings current = SettingsService.Load();
-            current.ForcedUpdateAttempts = current.ForcedUpdateVersion == version ? current.ForcedUpdateAttempts + 1 : 1;
-            current.ForcedUpdateVersion = version;
-            try
+        SetStatus(Tr("Mise à jour prête. Sans elle, seul le testeur reste disponible."));
+        new UpdateNoticeWindow(version,
+            install: () =>
             {
-                SettingsService.Save(current);
-                EventJournal.Add("Mise à jour {0} : installation.", version);
-                Apply(pending);
-            }
-            catch (Exception)
-            {
-                SetStatus(Tr("La mise à jour n’a pas pu s’installer automatiquement. Redémarrez InputOS depuis les paramètres ou réinstallez-le."));
-            }
-        }).Show();
+                try
+                {
+                    EventJournal.Add("Mise à jour {0} : installation.", version);
+                    Apply(pending);
+                }
+                catch (Exception)
+                {
+                    UpdateGate.Block(version);
+                    SetStatus(Tr("La mise à jour n’a pas pu s’installer. Réessayez depuis les paramètres ou réinstallez InputOS."));
+                }
+            },
+            refuse: () => UpdateGate.Block(version)).Show();
     }
 
     private void Apply(VelopackAsset pending)

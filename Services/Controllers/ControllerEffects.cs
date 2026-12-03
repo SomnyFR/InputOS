@@ -49,7 +49,7 @@ public sealed class ControllerEffects
     // Moteur de cette manette ; null si ses lumières ne sont pas prises en charge.
     public static ControllerEffects? Get(RawGameController controller)
     {
-        if (!PersonalizationSupport.IsAvailable(controller.HardwareVendorId, controller.HardwareProductId, controller.IsWireless)) return null;
+        if (UpdateGate.Blocked || !PersonalizationSupport.IsAvailable(controller.HardwareVendorId, controller.HardwareProductId, controller.IsWireless)) return null;
         if (running.TryGetValue(controller.NonRoamableId, out ControllerEffects? existing)) return existing;
         if (!exitHooked && System.Windows.Application.Current is { } application)
         {

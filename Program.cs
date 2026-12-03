@@ -9,6 +9,8 @@ public static class Program
     public static void Main(string[] args)
     {
         Velopack.VelopackApp.Build()
+            // L’utilisateur choisit : une mise à jour refusée ne doit pas s’installer toute seule au lancement suivant.
+            .SetAutoApplyOnStartup(false)
             // Désinstallation : remettre la fréquence d'origine si InputOS l'a changée (demande l'accord administrateur).
             .OnBeforeUninstallFastCallback(_ =>
             {

@@ -475,7 +475,8 @@
                                        FontWeight="SemiBold"
                                        TextWrapping="Wrap"/>
 
-                            <Button Content="Suggérer la manette"
+                            <Button x:Name="SuggestButton"
+                                    Content="Suggérer la manette"
                                     Margin="0,12,0,0"
                                     Click="SuggestControllerButton_Click"/>
 

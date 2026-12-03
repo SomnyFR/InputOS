@@ -191,6 +191,7 @@ public sealed class MotionDevice : IDisposable
     public static MotionDevice? Update(RawGameController controller, MotionSettings wanted, bool preview)
     {
         ushort vendor = controller.HardwareVendorId, product = controller.HardwareProductId;
+        if (UpdateGate.Blocked) return null;
         bool xbox = PersonalizationSupport.IsXbox(vendor);
         if (!xbox && !PersonalizationSupport.IsAvailable(vendor, product, controller.IsWireless)) return null;
         string identity = controller.NonRoamableId;

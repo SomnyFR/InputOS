@@ -29,7 +29,7 @@ public static class ControllerLedService
     // Envoie la commande une fois, sans nouvelle tentative. false : manette introuvable ou écriture refusée.
     public static bool TrySend(ushort vendor, ushort product, string identity, bool wireless, LedCommand command)
     {
-        if (!PersonalizationSupport.IsAvailable(vendor, product, wireless)) return false;
+        if (UpdateGate.Blocked || !PersonalizationSupport.IsAvailable(vendor, product, wireless)) return false;
         bool dualSense = IsDualSense(vendor, product);
         try
         {

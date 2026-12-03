@@ -75,6 +75,16 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
+        // Mise à jour refusée : revenir à l'accueil et griser ce qui n'est pas le testeur.
+        UpdateGate.Changed += () =>
+        {
+            SuggestButton.IsEnabled = false;
+            SuggestButton.ToolTip = Tr("Mise à jour requise");
+            PersonalizationHost.Content = null;
+            PersonalizationHost.Visibility = Visibility.Collapsed;
+            HomeContent.Visibility = Visibility.Visible;
+        };
+
         // Version lue dans l’assembly (<Version> du .csproj), pour ne plus la recopier à la main.
         Version? appVersion = typeof(MainWindow).Assembly.GetName().Version;
         VersionText.Text = appVersion == null ? "InputOS" : $"InputOS v{appVersion.Major}.{appVersion.Minor}.{appVersion.Build}";
