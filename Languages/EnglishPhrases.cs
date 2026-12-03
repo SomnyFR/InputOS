@@ -17,6 +17,7 @@ internal static class EnglishPhrases
         ["Lectures de la manette"] = "Controller readings",
         ["Bluetooth / sans fil"] = "Bluetooth / wireless",
         ["Revenir en arrière"] = "Go back",
+        ["Remettre les couleurs de base"] = "Restore the base colors",
         ["Couleur de la barre lumineuse (5 dernières, crayon pour en choisir une)"] = "Light bar color (last 5, pencil to pick one)",
         ["Mode de la barre lumineuse"] = "Light bar mode",
         ["Couleur fixe"] = "Solid color",

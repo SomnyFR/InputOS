@@ -20,6 +20,8 @@ public partial class PersonalizationView : UserControl
 
     private const int RecentColorCount = 5;
 
+    private static readonly string[] BaseColors = ["#2F6BFF", "#E5342F", "#2FBF5A", "#F2C230", "#B04DE0"];
+
     private readonly RawGameController controller;
 
     public PersonalizationView(RawGameController controller)
@@ -55,6 +57,7 @@ public partial class PersonalizationView : UserControl
         ShowRecentColors(SettingsService.Load().RecentLightColors);
 
         AddCustomColorButton();
+        AddResetColorsButton();
 
         SetUpLedPage();
     }
@@ -102,6 +105,29 @@ public partial class PersonalizationView : UserControl
         try { SettingsService.Save(settings); }
         catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException) { }
         ShowRecentColors(settings.RecentLightColors);
+    }
+
+    // Flèche « reset » : remet les couleurs de base à la place de l'historique.
+    private void AddResetColorsButton()
+    {
+        Button reset = new()
+        {
+            Width = 32,
+            Height = 32,
+            Padding = new Thickness(0),
+            Margin = new Thickness(0, 0, 8, 8),
+            Content = new TextBlock { Text = "\uE7A7", FontFamily = new FontFamily("Segoe MDL2 Assets"), FontSize = 14 },
+            ToolTip = Tr("Remettre les couleurs de base")
+        };
+        reset.Click += (_, _) =>
+        {
+            AppSettings settings = SettingsService.Load();
+            settings.RecentLightColors = [.. BaseColors];
+            try { SettingsService.Save(settings); }
+            catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException) { }
+            ShowRecentColors(settings.RecentLightColors);
+        };
+        ColorPresetsPanel.Children.Add(reset);
     }
 
     // Case « crayon » : ouvre la palette ; la case prend ensuite la couleur choisie.
