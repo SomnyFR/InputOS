@@ -2,6 +2,7 @@ using static InputOS.Services.LocalizationService;
 using Velopack;
 using Velopack.Sources;
 using System.Windows.Threading;
+using InputOS.Models;
 
 namespace InputOS.Services;
 
@@ -55,7 +56,7 @@ public sealed class ApplicationUpdateService
             if (primary.UpdatePendingRestart != null || legacy.UpdatePendingRestart != null)
             {
                 manager = primary.UpdatePendingRestart != null ? primary : legacy;
-                SetStatus(Tr("Mise à jour prête. Elle sera installée au prochain lancement d’InputOS."));
+                ForceInstall();
                 return;
             }
             // Chaque source est essayée au plus une fois, de la vérification au téléchargement.
@@ -73,7 +74,7 @@ public sealed class ApplicationUpdateService
                     await candidate.DownloadUpdatesAsync(update, progress =>
                         System.Windows.Application.Current.Dispatcher.BeginInvoke(() => SetStatus(Tf("Téléchargement de la mise à jour : {0} %", progress))), cancellation.Token);
                     manager = candidate;
-                    SetStatus(Tr("Mise à jour prête. Elle sera installée au prochain lancement d’InputOS."));
+                    ForceInstall();
                     return;
                 }
                 catch (OperationCanceledException) { throw; }
@@ -97,8 +98,60 @@ public sealed class ApplicationUpdateService
 
     public void Restart()
     {
-        if (!CanRestart) return;
-        manager.ApplyUpdatesAndRestart(manager.UpdatePendingRestart!);
+        if (busy || manager.UpdatePendingRestart is not { } pending) return;
+        Apply(pending);
+    }
+
+    // ---- Mise à jour imposée (à partir de la 1.2.2) : installée sans proposer de la repousser. ----
+
+    // Après deux essais d'une même version, ne plus redémarrer tout seul : éviter une boucle si l'installation échoue.
+    private const int MaximumAttempts = 2;
+    private bool announced;
+
+    public static bool MayForce(string version, string? lastVersion, int attempts) =>
+        !string.Equals(version, lastVersion, StringComparison.Ordinal) || attempts < MaximumAttempts;
+
+    private void ForceInstall()
+    {
+        if (announced || manager.UpdatePendingRestart is not { } pending) return;
+        string version = pending.Version.ToString();
+        AppSettings settings = SettingsService.Load();
+        if (!MayForce(version, settings.ForcedUpdateVersion, settings.ForcedUpdateAttempts))
+        {
+            SetStatus(Tr("La mise à jour n’a pas pu s’installer automatiquement. Redémarrez InputOS depuis les paramètres ou réinstallez-le."));
+            EventJournal.Add("Mise à jour {0} : installation automatique abandonnée après deux essais.", version);
+            return;
+        }
+        announced = true;
+        SetStatus(Tr("Mise à jour prête : InputOS va redémarrer."));
+        new UpdateNoticeWindow(version, () =>
+        {
+            AppSettings current = SettingsService.Load();
+            current.ForcedUpdateAttempts = current.ForcedUpdateVersion == version ? current.ForcedUpdateAttempts + 1 : 1;
+            current.ForcedUpdateVersion = version;
+            try
+            {
+                SettingsService.Save(current);
+                EventJournal.Add("Mise à jour {0} : installation.", version);
+                Apply(pending);
+            }
+            catch (Exception)
+            {
+                SetStatus(Tr("La mise à jour n’a pas pu s’installer automatiquement. Redémarrez InputOS depuis les paramètres ou réinstallez-le."));
+            }
+        }).Show();
+    }
+
+    private void Apply(VelopackAsset pending)
+    {
+        // Velopack quitte sans fermeture normale : remettre la manette et la souris au repos avant.
+        ControllerEffects.StopAll();
+        MotionDevice.StopAll();
+        Thread.Sleep(150);
+        // Rester en arrière-plan si la fenêtre l'était.
+        List<string> arguments = [App.RestartArgument];
+        if (System.Windows.Application.Current.MainWindow is { IsVisible: false }) arguments.Add(StartupService.BackgroundArgument);
+        manager.ApplyUpdatesAndRestart(pending, arguments.ToArray());
     }
     public void Stop()
     {

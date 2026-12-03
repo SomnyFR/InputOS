@@ -28,6 +28,12 @@ public class AppSettings
     public bool SkipDeleteCustomWarning { get; set; }
 
 
+    // Mise à jour imposée : dernière version tentée et nombre d'essais (évite une boucle de redémarrage).
+    public string? ForcedUpdateVersion { get; set; }
+
+    public int ForcedUpdateAttempts { get; set; }
+
+
     // Barre lumineuse : 5 dernières couleurs choisies (#RRGGBB), la plus récente en premier.
     public List<string> RecentLightColors { get; set; } = [];
 

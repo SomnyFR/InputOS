@@ -189,7 +189,7 @@ Each item displays its stored size, and a warning is shown before deletion.
 
 - Checks for updates at startup and periodically while InputOS is running.
 - Downloads available updates in the background.
-- Applies downloaded updates on the next launch.
+- From v1.2.2, updates are mandatory: once downloaded, InputOS shows a short countdown and restarts to install them. Without a network connection InputOS keeps working.
 - Provides update controls in Settings.
 
 Automatic updates require the installed version. The portable version does not use this update workflow.
