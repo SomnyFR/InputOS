@@ -30,12 +30,13 @@ public sealed class HidPollingRateMeter : IDisposable
 
     // Manette Xbox : pas de rapports HID lisibles, on compte les changements d'état XInput.
     // Ils n'arrivent que lorsque la manette change : mesure valable en bougeant un stick sans arrêt.
-    // shortcut: vérification toutes les 1 ms, donc 1000 Hz au maximum.
+    // shortcut: vérification environ 1000 fois par seconde, donc 1000 Hz au maximum.
     public static HidPollingRateMeter ForXbox() => new();
 
     private void MeasureXInput()
     {
-        bool fine = TimeBeginPeriod(1) == 0; // sans cela, Sleep(1) durerait environ 15 ms
+        // Minuterie haute résolution : Sleep(1) dure sinon 8 à 15 ms et plafonnait la mesure vers 64 ou 128 Hz.
+        IntPtr clock = CreateWaitableTimerEx(IntPtr.Zero, null, HighResolution, TimerAccess);
         try
         {
             if (XInputReader.SingleConnected() is not uint index) return;
@@ -54,7 +55,7 @@ public sealed class HidPollingRateMeter : IDisposable
                     previous = packet;
                     count++;
                 }
-                Thread.Sleep(1);
+                Pause(clock);
                 double seconds = window.Elapsed.TotalSeconds;
                 if (seconds < 0.25) continue;
                 latest = new Sample(count / seconds, worst);
@@ -69,17 +70,35 @@ public sealed class HidPollingRateMeter : IDisposable
         }
         finally
         {
-            if (fine) TimeEndPeriod(1);
+            if (clock != IntPtr.Zero) CloseHandle(clock);
             latest = null;
             unavailable = true;
         }
     }
 
-    [System.Runtime.InteropServices.DllImport("winmm.dll", EntryPoint = "timeBeginPeriod")]
-    private static extern uint TimeBeginPeriod(uint milliseconds);
+    private const uint HighResolution = 0x2, TimerAccess = 0x1F0003;
 
-    [System.Runtime.InteropServices.DllImport("winmm.dll", EntryPoint = "timeEndPeriod")]
-    private static extern uint TimeEndPeriod(uint milliseconds);
+    // Attente d'environ 0,5 ms (Windows 10 1803 ou plus récent), sinon 1 ms au mieux.
+    private static void Pause(IntPtr clock)
+    {
+        long due = -5000; // unités de 100 ns, négatif : délai relatif
+        if (clock != IntPtr.Zero && SetWaitableTimer(clock, ref due, 0, IntPtr.Zero, IntPtr.Zero, false))
+            WaitForSingleObject(clock, 100);
+        else
+            Thread.Sleep(1);
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", EntryPoint = "CreateWaitableTimerExW", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern IntPtr CreateWaitableTimerEx(IntPtr security, string? name, uint flags, uint access);
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern bool SetWaitableTimer(IntPtr timer, ref long dueTime, int period, IntPtr routine, IntPtr argument, bool resume);
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern uint WaitForSingleObject(IntPtr handle, uint milliseconds);
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern bool CloseHandle(IntPtr handle);
 
     private void Measure(ushort vendor, ushort product, string identity)
     {
