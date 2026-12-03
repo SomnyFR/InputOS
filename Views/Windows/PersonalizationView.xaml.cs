@@ -94,17 +94,13 @@ public partial class PersonalizationView : UserControl
             Canvas.SetLeft(PaletteMarker, x - PaletteMarker.Width / 2);
             Canvas.SetTop(PaletteMarker, y - PaletteMarker.Height / 2);
             PaletteMarker.Visibility = Visibility.Visible;
+            SendColor();
         }
 
-        // Aperçu pendant le glissement, envoi à la manette au relâchement.
+        // La manette suit la souris pendant le glissement.
         PaletteCanvas.MouseLeftButtonDown += (_, e) => { PaletteCanvas.CaptureMouse(); Pick(e.GetPosition(PaletteCanvas)); };
         PaletteCanvas.MouseMove += (_, e) => { if (PaletteCanvas.IsMouseCaptured) Pick(e.GetPosition(PaletteCanvas)); };
-        PaletteCanvas.MouseLeftButtonUp += (_, _) =>
-        {
-            if (!PaletteCanvas.IsMouseCaptured) return;
-            PaletteCanvas.ReleaseMouseCapture();
-            SendColor();
-        };
+        PaletteCanvas.MouseLeftButtonUp += (_, _) => PaletteCanvas.ReleaseMouseCapture();
     }
 
     // Couleur sous le curseur : teinte 0..1 (rouge → rouge), saturation 0 (blanc) .. 1.
@@ -130,34 +126,50 @@ public partial class PersonalizationView : UserControl
         if (!ControllerLedService.IsDualSense(controller.HardwareVendorId, controller.HardwareProductId))
             DualSenseLedControls.Visibility = Visibility.Collapsed;
 
-        // Un curseur émet des dizaines de valeurs : envoyer seulement quand il s'arrête.
-        System.Windows.Threading.DispatcherTimer delay = new() { Interval = TimeSpan.FromMilliseconds(150) };
-        delay.Tick += (_, _) => { delay.Stop(); SendColor(); };
-        BrightnessSlider.ValueChanged += (_, _) => { delay.Stop(); delay.Start(); };
-        Unloaded += (_, _) => delay.Stop();
+        BrightnessSlider.ValueChanged += (_, _) => SendColor();
 
         PlayerLedBox.SelectionChanged += (_, _) =>
         {
             // Index 0 : inchangées ; 1 à 4 : joueurs ; 5 : éteintes.
             byte?[] patterns = [null, 0x04, 0x0A, 0x15, 0x1B, 0x00];
             if (patterns[Math.Max(0, PlayerLedBox.SelectedIndex)] is byte pattern)
-                SendLed(new LedCommand(PlayerLeds: pattern));
+                _ = SendLed(new LedCommand(PlayerLeds: pattern));
         };
-        MicLedBox.Click += (_, _) => SendLed(new LedCommand(MicLed: MicLedBox.IsChecked == true));
+        MicLedBox.Click += (_, _) => _ = SendLed(new LedCommand(MicLed: MicLedBox.IsChecked == true));
     }
 
-    private void SendColor()
+    private bool colorSending;
+    private bool colorPending;
+
+    // Envoi en direct : un seul à la fois, environ 30 par seconde au plus, toujours avec la dernière valeur.
+    private async void SendColor()
     {
-        if (selectedColor is not { } color)
+        if (!LedSupported) return;
+        if (selectedColor == null)
         {
             ShowLedStatus(Tr("Choisissez d’abord une couleur."));
             return;
         }
-        double level = BrightnessSlider.Value / 100;
-        SendLed(new LedCommand(Color: ((byte)(color.R * level), (byte)(color.G * level), (byte)(color.B * level))));
+        colorPending = true;
+        if (colorSending) return;
+        colorSending = true;
+        while (colorPending)
+        {
+            colorPending = false;
+            System.Windows.Media.Color color = selectedColor.Value;
+            double level = BrightnessSlider.Value / 100;
+            // Échec : ne pas insister, l'utilisateur relancera en bougeant à nouveau.
+            if (!await SendLed(new LedCommand(Color: ((byte)(color.R * level), (byte)(color.G * level), (byte)(color.B * level)))))
+            {
+                colorPending = false;
+                break;
+            }
+            await Task.Delay(30);
+        }
+        colorSending = false;
     }
 
-    private async void SendLed(LedCommand command)
+    private async Task<bool> SendLed(LedCommand command)
     {
         ushort vendor = controller.HardwareVendorId, product = controller.HardwareProductId;
         string identity = controller.NonRoamableId;
@@ -165,6 +177,7 @@ public partial class PersonalizationView : UserControl
         bool sent = await Task.Run(() => ControllerLedService.TrySend(vendor, product, identity, wireless, command));
         if (sent) LedStatusText.Visibility = Visibility.Collapsed;
         else ShowLedStatus(Tr("Envoi impossible : vérifiez que la manette est connectée, ou fermez le logiciel qui la contrôle."));
+        return sent;
     }
 
     private void ShowLedStatus(string text)
