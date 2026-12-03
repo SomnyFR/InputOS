@@ -49,7 +49,11 @@ public partial class SettingsWindow : Window
         StartWithWindowsCheckBox.IsChecked = StartupService.IsEnabled();
         StartWithWindowsCheckBox.Click += (_, _) =>
         {
-            try { StartupService.Set(StartWithWindowsCheckBox.IsChecked == true); }
+            try
+            {
+                StartupService.Set(StartWithWindowsCheckBox.IsChecked == true);
+                EventJournal.Add("Démarrer avec Windows : {0}", Tr(StartWithWindowsCheckBox.IsChecked == true ? "oui" : "non"));
+            }
             catch (Exception ex) { MessageBox.Show(this, ex.Message, "InputOS", MessageBoxButton.OK, MessageBoxImage.Warning); }
             StartWithWindowsCheckBox.IsChecked = StartupService.IsEnabled();
         };
@@ -100,7 +104,7 @@ public partial class SettingsWindow : Window
         catch (Exception) { }
 
         ProfilesSizeText.Text = FormatSize(profiles);
-        LogsSizeText.Text = FormatSize(DiagnosticLogService.GetSize());
+        LogsSizeText.Text = FormatSize(DiagnosticLogService.GetSize() + EventJournal.GetSize());
         SettingsSizeText.Text = FormatSize(SettingsService.GetSize());
         ResetRatesButton.Visibility = PollingRateService.HasBackups() ? Visibility.Visible : Visibility.Collapsed;
         try { CustomSizeText.Text = FormatSize(LightSettingsService.GetSize()); }
@@ -178,7 +182,7 @@ public partial class SettingsWindow : Window
         if (!Confirm(settings.SkipDeleteLogsWarning, Tr("le journal des envois de diagnostics"), v => settings.SkipDeleteLogsWarning = v))
             return;
 
-        try { DiagnosticLogService.Delete(); }
+        try { DiagnosticLogService.Delete(); EventJournal.DeleteAll(); }
         catch (Exception ex) { MessageBox.Show(this, ex.Message, "InputOS", MessageBoxButton.OK, MessageBoxImage.Warning); }
 
         RefreshCacheSizes();

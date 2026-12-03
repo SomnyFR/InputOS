@@ -87,6 +87,7 @@ public static class SettingsService
     public static void Save(
         AppSettings settings)
     {
+        EventJournal.Changes("Paramètres", Load(), settings);
         Directory.CreateDirectory(
             SettingsDirectory);
 

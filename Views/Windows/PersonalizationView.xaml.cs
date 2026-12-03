@@ -443,22 +443,45 @@ public partial class PersonalizationView : UserControl
 
     private void SetUpJournalPage()
     {
-        void Show()
+        string? Selected() => (JournalFileBox.SelectedItem as ComboBoxItem)?.Tag as string;
+
+        void ShowText()
         {
-            string text = EventJournal.Text();
+            string text = Selected() is { } file ? EventJournal.Read(file) : "";
             JournalText.Text = text.Length > 0 ? text : Tr("Aucun événement pour l’instant.");
         }
-        Action changed = () => Dispatcher.BeginInvoke(Show);
+
+        // Le journal en cours en premier, puis ceux des lancements précédents.
+        void ShowFiles()
+        {
+            JournalFileBox.Items.Clear();
+            string current = EventJournal.CurrentFile;
+            foreach (string file in new[] { current }.Concat(EventJournal.Files().Where(file => file != current)))
+            {
+                string[] parts = System.IO.Path.GetFileNameWithoutExtension(file).Split('_');
+                string label = parts.Length >= 3 ? $"{parts[1]}  {parts[2].Replace('-', ':')}" : System.IO.Path.GetFileName(file);
+                JournalFileBox.Items.Add(new ComboBoxItem { Content = file == current ? Tf("Ce lancement ({0})", label) : label, Tag = file });
+            }
+            JournalFileBox.SelectedIndex = 0;
+        }
+
+        JournalFileBox.SelectionChanged += (_, _) => ShowText();
+        Action changed = () => Dispatcher.BeginInvoke(() => { if (Selected() == EventJournal.CurrentFile) ShowText(); });
         EventJournal.Changed += changed;
         Unloaded += (_, _) => EventJournal.Changed -= changed;
+        JournalPage.IsVisibleChanged += (_, _) => { if (JournalPage.IsVisible) ShowFiles(); };
         CopyJournalButton.Click += (_, _) =>
         {
             // Le presse-papiers peut être verrouillé un instant par un autre programme.
             try { System.Windows.Clipboard.SetText(JournalText.Text); }
             catch (System.Runtime.InteropServices.ExternalException) { }
         };
-        ClearJournalButton.Click += (_, _) => EventJournal.Clear();
-        Show();
+        OpenJournalButton.Click += (_, _) =>
+        {
+            System.IO.Directory.CreateDirectory(EventJournal.Directory);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(EventJournal.Directory) { UseShellExecute = true });
+        };
+        ShowFiles();
     }
 
     // ---- Association des boutons : clavier, souris, macros et lancements. ----

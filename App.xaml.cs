@@ -18,6 +18,7 @@ public partial class App : System.Windows.Application
     public const string RestartArgument = "--redemarrage";
 
     private Mutex? singleInstance;
+    private bool singleInstanceOwned;
 
     // Une seule instance : deux InputOS enverraient deux fois chaque clic et chaque touche.
     private bool TakeSingleInstance(string[] args)
@@ -32,6 +33,7 @@ public partial class App : System.Windows.Application
             show.Set(); // demander à l'instance en cours d'afficher sa fenêtre
             return false;
         }
+        singleInstanceOwned = true;
         ThreadPool.RegisterWaitForSingleObject(show,
             (_, _) => Dispatcher.BeginInvoke(() => (MainWindow as MainWindow)?.RestoreFromTray()),
             null, Timeout.Infinite, false);
@@ -65,6 +67,8 @@ public partial class App : System.Windows.Application
                     InputOS.Services.LocalizationService.Translate((System.Windows.Window)sender);
                 }));
 
+
+        InputOS.Services.EventJournal.Add("InputOS démarré (version {0}).", typeof(App).Assembly.GetName().Version?.ToString(3));
 
         try
         {
@@ -121,6 +125,7 @@ public partial class App : System.Windows.Application
     protected override void OnExit(System.Windows.ExitEventArgs e)
     {
         Updates?.Stop();
+        if (singleInstanceOwned) InputOS.Services.EventJournal.Add("InputOS fermé.");
         base.OnExit(e);
     }
 

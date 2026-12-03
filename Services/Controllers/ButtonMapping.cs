@@ -47,6 +47,7 @@ public static class ButtonMappingService
 
     public static void Save(ushort vendor, ushort product, bool wireless, Dictionary<string, ButtonAction> actions)
     {
+        LogChanges(Load(vendor, product, wireless), actions);
         try
         {
             Directory.CreateDirectory(LightSettingsService.Directory);
@@ -55,6 +56,22 @@ public static class ButtonMappingService
                 new JsonSerializerOptions { WriteIndented = true }));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
+    // Journal : le type d'action et le nom d'un programme, jamais les touches choisies.
+    private static void LogChanges(Dictionary<string, ButtonAction> before, Dictionary<string, ButtonAction> after)
+    {
+        string[] names = ["Aucune", "Touche ou raccourci", "Clic gauche", "Clic droit", "Clic molette",
+            "Molette vers le haut", "Molette vers le bas", "Macro (suite de touches)", "Lancer un programme"];
+        foreach (string button in Buttons)
+        {
+            ButtonAction old = before.GetValueOrDefault(button) ?? new(ButtonActionType.None);
+            ButtonAction now = after.GetValueOrDefault(button) ?? new(ButtonActionType.None);
+            if (old == now) continue;
+            string action = LocalizationService.Tr(names[(int)now.Type]);
+            if (now is { Type: ButtonActionType.Launch, Value.Length: > 0 }) action += " (" + Path.GetFileName(now.Value) + ")";
+            EventJournal.Add("Bouton {0} : {1}", button, action);
+        }
     }
 
     // « 17+67,17+86 » -> suites de codes de touches ; les valeurs invalides sont ignorées.

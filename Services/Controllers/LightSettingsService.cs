@@ -39,6 +39,7 @@ public static class LightSettingsService
 
     public static void Save(ushort vendor, ushort product, bool wireless, LightSettings settings)
     {
+        EventJournal.Changes("Barre lumineuse", Load(vendor, product, wireless) ?? new LightSettings(), settings);
         try
         {
             System.IO.Directory.CreateDirectory(Directory);
