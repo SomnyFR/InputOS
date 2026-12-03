@@ -17,6 +17,7 @@ internal static class EnglishPhrases
         ["Lectures de la manette"] = "Controller readings",
         ["Bluetooth / sans fil"] = "Bluetooth / wireless",
         ["Revenir en arrière"] = "Go back",
+        ["Manette Xbox : réglage à l’essai. Windows transmet environ 125 mises à jour par seconde sans HIDUSBF ; bougez un stick pour mesurer."] = "Xbox controller: experimental setting. Windows delivers about 125 updates per second without HIDUSBF; move a stick to measure.",
         ["Mesure Xbox : bougez un stick sans arrêt. Windows transmet environ 125 mises à jour par seconde sur ce pilote. Le changement de fréquence n’est pas encore disponible sur cette manette."] = "Xbox measurement: keep moving a stick. Windows delivers about 125 updates per second with this driver. Changing the polling rate is not available on this controller yet.",
         ["Le changement de fréquence n’est proposé que pour la DualSense en USB."] = "Changing the polling rate is only offered for the DualSense over USB.",
         ["Manette Xbox : boutons, vibrations et nom. La lumière, le pavé et le gyroscope n’existent pas sur ce modèle."] = "Xbox controller: buttons, vibration and name. Light, touchpad and gyro do not exist on this model.",

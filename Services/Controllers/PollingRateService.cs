@@ -27,15 +27,17 @@ public static class PollingRateService
 
     // Seules ces manettes en USB : jamais un clavier, une souris, un concentrateur ou un autre périphérique.
     private static readonly Regex AllowedInstance = new(
-        @"^USB\\VID_054C&PID_(0CE6|0DF2|05C4|09CC)\\[A-Za-z0-9&_]+$", RegexOptions.IgnoreCase);
+        @"^USB\\(VID_054C&PID_(0CE6|0DF2|05C4|09CC)|VID_045E&PID_0B00)\\[A-Za-z0-9&_]+$", RegexOptions.IgnoreCase);
 
     public static string BackupDirectory { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "InputOS", "frequence");
 
     private sealed record Backup(int Version, string Instance, int? Original);
 
-    // true : USB High-Speed (DualSense), false : Full-Speed (DualShock 4), null : non pris en charge.
-    public static bool? IsHighSpeed(ushort vendor, ushort product) => vendor != 0x054C ? null
+    // true : USB High-Speed (DualSense), false : Full-Speed (DualShock 4 ; Elite 2, par prudence),
+    // null : non pris en charge.
+    public static bool? IsHighSpeed(ushort vendor, ushort product) => vendor == 0x045E && product == 0x0B00 ? false
+        : vendor != 0x054C ? null
         : product is 0x0CE6 or 0x0DF2 ? true : product is 0x05C4 or 0x09CC ? false : null;
 
     // Fréquences proposées et valeur bInterval correspondante.
@@ -137,8 +139,9 @@ public static class PollingRateService
 
             if (args.Length != 3 || !AllowedInstance.IsMatch(args[1]) || !int.TryParse(args[2], out int interval) ||
                 !FilteredInstances().Contains(args[1], StringComparer.OrdinalIgnoreCase)) return 1;
-            ushort product = Convert.ToUInt16(args[1].Substring(args[1].IndexOf("PID_", StringComparison.OrdinalIgnoreCase) + 4, 4), 16);
-            if (!PersonalizationSupport.IsAvailable(0x054C, product, wireless: false) || IsHighSpeed(0x054C, product) is not bool highSpeed ||
+            ushort Id(string key) => Convert.ToUInt16(args[1].Substring(args[1].IndexOf(key, StringComparison.OrdinalIgnoreCase) + 4, 4), 16);
+            ushort vendor = Id("VID_"), product = Id("PID_");
+            if (!PersonalizationSupport.CanSetRate(vendor, product, wireless: false) || IsHighSpeed(vendor, product) is not bool highSpeed ||
                 Choices(highSpeed).All(choice => choice.Interval != interval)) return 1;
 
             using (RegistryKey? key = OpenDriverKey(args[1], true))
@@ -147,7 +150,7 @@ public static class PollingRateService
                 Write(key, args[1], interval, BackupDirectory);
             }
             Restart(args[1]);
-            if (Responds(product)) return 0;
+            if (Responds(vendor, product)) return 0;
 
             // Retour automatique : la manette n'envoie plus rien après le changement.
             RestoreAll(BackupDirectory, i => OpenDriverKey(i, true), args[1]);
@@ -189,11 +192,18 @@ public static class PollingRateService
     }
 
     // La manette revient et envoie des rapports dans les 10 secondes.
-    private static bool Responds(ushort product)
+    private static bool Responds(ushort vendor, ushort product)
     {
         for (int attempt = 0; attempt < 5; attempt++)
         {
             Thread.Sleep(1000);
+            // Xbox au repos : elle n'envoie rien, on vérifie qu'elle est revenue dans XInput.
+            if (PersonalizationSupport.IsXbox(vendor))
+            {
+                if (XInputReader.SingleConnected() != null) return true;
+                Thread.Sleep(1000);
+                continue;
+            }
             using HidPollingRateMeter meter = new(0x054C, product, "");
             Thread.Sleep(1000);
             if (meter.Latest is { Hz: > 0 }) return true;

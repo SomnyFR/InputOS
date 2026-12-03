@@ -809,7 +809,8 @@ public partial class PersonalizationView : UserControl
     {
         ushort vendor = controller.HardwareVendorId, product = controller.HardwareProductId;
         bool? highSpeed = PollingRateService.IsHighSpeed(vendor, product);
-        string? instance = highSpeed == null || !Customizable
+        bool rateAllowed = PersonalizationSupport.CanSetRate(vendor, product, controller.IsWireless);
+        string? instance = highSpeed == null || !rateAllowed
             ? null : PollingRateService.FindFilteredInstance(vendor, product);
 
         foreach ((int hz, int interval) in PollingRateService.Choices(highSpeed ?? false))
@@ -828,7 +829,9 @@ public partial class PersonalizationView : UserControl
         ResetAllRateButton.IsEnabled = PollingRateService.HasBackups();
 
         DriverPageButton.Visibility = instance == null ? Visibility.Visible : Visibility.Collapsed;
-        if (!Customizable)
+        if (rateAllowed && Xbox)
+            DriverStatusText.Text += Environment.NewLine + Tr("Manette Xbox : réglage à l’essai. Windows transmet environ 125 mises à jour par seconde sans HIDUSBF ; bougez un stick pour mesurer.");
+        if (!rateAllowed)
         {
             // Réglage de fréquence masqué ; la réinitialisation reste possible s'il y a une sauvegarde.
             DriverStatusText.Visibility = DriverPageButton.Visibility = RateControls.Visibility =
