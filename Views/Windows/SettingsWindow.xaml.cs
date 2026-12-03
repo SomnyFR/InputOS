@@ -46,6 +46,15 @@ public partial class SettingsWindow : Window
             LanguageComboBox_SelectionChanged;
 
 
+        StartWithWindowsCheckBox.IsChecked = StartupService.IsEnabled();
+        StartWithWindowsCheckBox.Click += (_, _) =>
+        {
+            try { StartupService.Set(StartWithWindowsCheckBox.IsChecked == true); }
+            catch (Exception ex) { MessageBox.Show(this, ex.Message, "InputOS", MessageBoxButton.OK, MessageBoxImage.Warning); }
+            StartWithWindowsCheckBox.IsChecked = StartupService.IsEnabled();
+        };
+
+
         CloseToTrayCheckBox.Checked +=
             CloseToTrayCheckBox_Changed;
 
@@ -125,7 +134,7 @@ public partial class SettingsWindow : Window
 
         try
         {
-            System.Diagnostics.Process.Start(Environment.ProcessPath!);
+            System.Diagnostics.Process.Start(Environment.ProcessPath!, App.RestartArgument);
             System.Windows.Application.Current.Shutdown();
         }
         catch (Exception ex) { MessageBox.Show(this, ex.Message, "InputOS", MessageBoxButton.OK, MessageBoxImage.Warning); }
@@ -191,7 +200,7 @@ public partial class SettingsWindow : Window
         if (!Confirm(settings.SkipDeleteCustomWarning, Tr("les personnalisations des manettes"), v => settings.SkipDeleteCustomWarning = v))
             return;
 
-        try { LightSettingsService.Delete(); MotionDevice.StopAll(); }
+        try { ControllerEffects.StopAll(); MotionDevice.StopAll(); LightSettingsService.Delete(); }
         catch (Exception ex) { MessageBox.Show(this, ex.Message, "InputOS", MessageBoxButton.OK, MessageBoxImage.Warning); }
 
         RefreshCacheSizes();

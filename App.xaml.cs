@@ -14,10 +14,40 @@ public partial class App : System.Windows.Application
     // LOGIQUE
     // ---------------------------------------------------------------------------
 
+    // Passé par le redémarrage demandé depuis les paramètres : attendre que l'ancienne instance se ferme.
+    public const string RestartArgument = "--redemarrage";
+
+    private Mutex? singleInstance;
+
+    // Une seule instance : deux InputOS enverraient deux fois chaque clic et chaque touche.
+    private bool TakeSingleInstance(string[] args)
+    {
+        singleInstance = new Mutex(false, "InputOS.InstanceUnique");
+        var show = new EventWaitHandle(false, EventResetMode.AutoReset, "InputOS.Afficher");
+        bool owned;
+        try { owned = singleInstance.WaitOne(args.Contains(RestartArgument) ? 10000 : 0); }
+        catch (AbandonedMutexException) { owned = true; }
+        if (!owned)
+        {
+            show.Set(); // demander à l'instance en cours d'afficher sa fenêtre
+            return false;
+        }
+        ThreadPool.RegisterWaitForSingleObject(show,
+            (_, _) => Dispatcher.BeginInvoke(() => (MainWindow as MainWindow)?.RestoreFromTray()),
+            null, Timeout.Infinite, false);
+        return true;
+    }
+
     protected override void OnStartup(
         System.Windows.StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        if (!TakeSingleInstance(e.Args))
+        {
+            Shutdown();
+            return;
+        }
 
 
         InputOS.Services.LocalizationService.Apply(
@@ -47,6 +77,8 @@ public partial class App : System.Windows.Application
 
 
             mainWindow.Show();
+            if (e.Args.Contains(InputOS.Services.StartupService.BackgroundArgument))
+                mainWindow.SendToTray();
             Updates = new InputOS.Services.ApplicationUpdateService();
             Updates.Start();
         }

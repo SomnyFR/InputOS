@@ -1,6 +1,5 @@
 using System.IO;
 using System.Text.Json;
-using Windows.Gaming.Input;
 
 namespace InputOS.Services;
 
@@ -76,19 +75,6 @@ public static class LightSettingsService
                 ? ((byte)(r * level), (byte)(g * level), (byte)(b * level)) : null,
             settings.PlayerLed > 0 && settings.PlayerLed < PlayerPatterns.Length ? PlayerPatterns[settings.PlayerLed] : null,
             settings.MicMode is >= 1 and <= 3 ? (byte)(settings.MicMode == 3 ? 2 : settings.MicMode - 1) : null);
-    }
-
-    // Renvoie les réglages enregistrés à la manette, en arrière-plan. Sans sauvegarde, rien n'est envoyé.
-    public static void ApplySaved(RawGameController controller)
-    {
-        ushort vendor = controller.HardwareVendorId, product = controller.HardwareProductId;
-        if (!ControllerLedService.IsSupported(vendor, product)) return;
-        bool wireless = controller.IsWireless;
-        if (Load(vendor, product, wireless) is not { } saved) return;
-        LedCommand command = ToCommand(saved);
-        if (command == new LedCommand()) return;
-        string identity = controller.NonRoamableId;
-        _ = Task.Run(() => ControllerLedService.TrySend(vendor, product, identity, wireless, command));
     }
 }
 

@@ -12,6 +12,7 @@ public static class Program
             // Désinstallation : remettre la fréquence d'origine si InputOS l'a changée (demande l'accord administrateur).
             .OnBeforeUninstallFastCallback(_ =>
             {
+                Services.StartupService.Set(false);
                 if (Services.PollingRateService.HasBackups())
                     Services.PollingRateService.RunElevated(Services.PollingRateService.ResetArgument);
             })

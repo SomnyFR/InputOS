@@ -243,7 +243,7 @@ public partial class MainWindow : Window
     }
 
 
-    private void RestoreFromTray()
+    internal void RestoreFromTray()
     {
         Show();
 
@@ -270,7 +270,7 @@ public partial class MainWindow : Window
     }
 
 
-    private void SendToTray()
+    internal void SendToTray()
     {
         Hide();
 
@@ -428,7 +428,7 @@ public partial class MainWindow : Window
             controllersRoot.Items.Add(
                 controllerItem);
 
-            LightSettingsService.ApplySaved(controller);
+            ControllerEffects.Start(controller);
             MotionDevice.Update(controller, MotionSettingsService.Load(controller.HardwareVendorId,
                 controller.HardwareProductId, controller.IsWireless), preview: false);
 

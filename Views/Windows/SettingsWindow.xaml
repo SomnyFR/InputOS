@@ -6,7 +6,7 @@
         Icon="/InputOS;component/Assets/Icons/iOSBlack.ico"
 
         Width="460"
-        Height="800"
+        Height="840"
 
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
@@ -164,6 +164,11 @@
                           Content="{DynamicResource Settings.Window.CloseToTray}"
                           Style="{StaticResource ToggleSwitchStyle}"
                           VerticalAlignment="Center"/>
+
+                <CheckBox x:Name="StartWithWindowsCheckBox"
+                          Content="Démarrer avec Windows, en arrière-plan"
+                          Style="{StaticResource ToggleSwitchStyle}"
+                          Margin="0,12,0,0"/>
 
             </StackPanel>
 

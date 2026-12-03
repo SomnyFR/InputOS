@@ -165,7 +165,7 @@
                         <ComboBoxItem Content="Suivi du son du PC"/>
                         <ComboBoxItem Content="Rouge quand le micro de Windows est coupé"/>
                     </ComboBox>
-                    <TextBlock Style="{StaticResource HintStyle}" Margin="0,6,0,0" Text="Les modes autres que la couleur fixe fonctionnent tant que la personnalisation est ouverte."/>
+                    <TextBlock Style="{StaticResource HintStyle}" Margin="0,6,0,0" Text="Les effets continuent tant qu’InputOS tourne, même en arrière-plan."/>
                     <TextBlock Style="{StaticResource LabelStyle}" Text="Couleur de la barre lumineuse (5 dernières, crayon pour en choisir une)"/>
                     <WrapPanel x:Name="ColorPresetsPanel"/>
                     <!-- Palette personnalisée (case crayon) : teinte en largeur, saturation en hauteur. -->
@@ -220,7 +220,6 @@
                         <ComboBoxItem Content="Suivi du son du PC"/>
                         <ComboBoxItem Content="Allumée quand le micro de Windows est coupé"/>
                     </ComboBox>
-                    <TextBlock Style="{StaticResource HintStyle}" Margin="0,6,0,0" Text="Clignotements, suivi du son et micro coupé fonctionnent tant que la personnalisation est ouverte."/>
                     </StackPanel>
                     </StackPanel>
                 </StackPanel>
@@ -230,7 +229,7 @@
             <Border x:Name="TriggerPage" Style="{StaticResource CardStyle}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource TitleStyle}" Text="Gâchettes"/>
-                    <TextBlock Style="{StaticResource HintStyle}" Text="Envoyé à la manette. Les gâchettes sont remises au repos quand vous quittez la personnalisation ou masquez la fenêtre."/>
+                    <TextBlock Style="{StaticResource HintStyle}" Text="Envoyé à la manette. L’effet reste actif tant qu’InputOS tourne, même en arrière-plan."/>
                     <TextBlock x:Name="TriggerStatusText" TextWrapping="Wrap" Foreground="{DynamicResource AppAccentBrush}" Visibility="Collapsed" Margin="0,0,0,6"/>
                     <StackPanel x:Name="TriggerControls">
                         <TextBlock Style="{StaticResource LabelStyle}" Margin="0,0,0,8" Text="Gâchettes adaptatives (DualSense)"/>

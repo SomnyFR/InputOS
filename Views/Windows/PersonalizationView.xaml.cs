@@ -52,7 +52,6 @@ public partial class PersonalizationView : UserControl
                 selectedColor = color;
                 SendColor();
                 RememberColor(color);
-                colorChosen?.Invoke();
             };
             recentSwatches.Add(swatch);
             ColorPresetsPanel.Children.Add(swatch);
@@ -73,7 +72,6 @@ public partial class PersonalizationView : UserControl
     // ---- Barre lumineuse et LED : envoyées à la manette au moment où l'utilisateur les change. ----
 
     private System.Windows.Media.Color? selectedColor;
-    private event Action? colorChosen;
 
     private readonly List<Button> recentSwatches = [];
 
@@ -169,7 +167,6 @@ public partial class PersonalizationView : UserControl
             Canvas.SetTop(PaletteMarker, y - PaletteMarker.Height / 2);
             PaletteMarker.Visibility = Visibility.Visible;
             SendColor();
-            colorChosen?.Invoke();
         }
 
         // La manette suit la souris pendant le glissement.
@@ -180,13 +177,11 @@ public partial class PersonalizationView : UserControl
         PaletteCanvas.LostMouseCapture += (_, _) => { if (selectedColor is { } color) RememberColor(color); };
     }
 
-    // Couleur sous le curseur : teinte 0..1 (rouge → rouge), saturation 0 (blanc) .. 1.
+    // Couleur sous le curseur de la palette.
     private static System.Windows.Media.Color PaletteColor(double hue, double saturation)
     {
-        double h = hue * 6;
-        byte Channel(double pure) => (byte)Math.Round(255 * (1 - saturation * (1 - Math.Clamp(pure, 0, 1))));
-        return System.Windows.Media.Color.FromRgb(
-            Channel(Math.Abs(h - 3) - 1), Channel(2 - Math.Abs(h - 2)), Channel(2 - Math.Abs(h - 4)));
+        var (r, g, b) = ControllerEffects.PaletteColor(hue, saturation);
+        return System.Windows.Media.Color.FromRgb(r, g, b);
     }
 
     private bool LedSupported =>
@@ -203,229 +198,61 @@ public partial class PersonalizationView : UserControl
         if (!ControllerLedService.IsDualSense(controller.HardwareVendorId, controller.HardwareProductId))
             DualSenseLedControls.Visibility = Visibility.Collapsed;
 
-        BrightnessSlider.ValueChanged += (_, _) => SendColor();
-        SetUpBarModes();
-
-        PlayerLedBox.SelectionChanged += (_, _) =>
-        {
-            if (LightSettingsService.PlayerPatterns[Math.Max(0, PlayerLedBox.SelectedIndex)] is byte pattern)
-                _ = SendLed(new LedCommand(PlayerLeds: pattern));
-        };
-        SetUpMicModes();
-        RestoreAndSaveLights();
-    }
-
-    // Recharge les réglages enregistrés de cette manette, puis enregistre chaque changement.
-    private void RestoreAndSaveLights()
-    {
         ushort vendor = controller.HardwareVendorId, product = controller.HardwareProductId;
         bool wireless = controller.IsWireless;
 
+        // Réglages enregistrés, affichés avant de brancher les gestionnaires.
         if (LightSettingsService.Load(vendor, product, wireless) is { } saved)
         {
             if (LightSettingsService.TryParseColor(saved.Color, out byte r, out byte g, out byte b))
                 selectedColor = System.Windows.Media.Color.FromRgb(r, g, b);
-            // Les gestionnaires déjà branchés renvoient chaque réglage à la manette.
             BrightnessSlider.Value = Math.Clamp(saved.Brightness, 0, 100);
             BarModeBox.SelectedIndex = Math.Clamp(saved.BarMode, 0, BarModeBox.Items.Count - 1);
             PlayerLedBox.SelectedIndex = Math.Clamp(saved.PlayerLed, 0, PlayerLedBox.Items.Count - 1);
             MicModeBox.SelectedIndex = Math.Clamp(saved.MicMode, 0, MicModeBox.Items.Count - 1);
-            if (selectedColor != null) SendColor();
         }
 
-        void Save() => LightSettingsService.Save(vendor, product, wireless, new LightSettings(
+        LightSettings Current() => new(
             Color: selectedColor is { } color ? $"#{color.R:X2}{color.G:X2}{color.B:X2}" : null,
             Brightness: BrightnessSlider.Value, BarMode: BarModeBox.SelectedIndex,
-            PlayerLed: PlayerLedBox.SelectedIndex, MicMode: MicModeBox.SelectedIndex));
+            PlayerLed: PlayerLedBox.SelectedIndex, MicMode: MicModeBox.SelectedIndex);
 
         // Écriture différée : un curseur ou la palette changent des dizaines de fois par seconde.
         System.Windows.Threading.DispatcherTimer delay = new() { Interval = TimeSpan.FromMilliseconds(400) };
         bool dirty = false;
-        void Changed() { dirty = true; delay.Stop(); delay.Start(); }
-        delay.Tick += (_, _) => { delay.Stop(); dirty = false; Save(); };
-        colorChosen += Changed;
-        BrightnessSlider.ValueChanged += (_, _) => Changed();
-        BarModeBox.SelectionChanged += (_, _) => Changed();
-        PlayerLedBox.SelectionChanged += (_, _) => Changed();
-        MicModeBox.SelectionChanged += (_, _) => Changed();
-        Unloaded += (_, _) => { delay.Stop(); if (dirty) Save(); };
-    }
+        void Save() { delay.Stop(); dirty = false; LightSettingsService.Save(vendor, product, wireless, Current()); }
+        delay.Tick += (_, _) => Save();
 
-    // Modes de la LED du micro : index de MicModeBox. 1 à 3 sont gérés par la manette, 4 à 7 par InputOS.
-    private const int MicPulse = 3, MicSlowBlink = 4, MicFastBlink = 5, MicFollowSound = 6, MicFollowMute = 7;
-
-    private void SetUpMicModes()
-    {
-        System.Windows.Threading.DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(50) };
-        bool? lit = null;
-        bool sending = false;
-        float loudest = 0; // maximum récent, pour que le suivi du son marche à tout volume
-
-        timer.Tick += async (_, _) =>
+        // Le moteur d'arrière-plan applique et entretient les effets, même une fois la page fermée.
+        lightChanged = () =>
         {
-            if (sending) return;
-            long now = Environment.TickCount64;
-            bool? wanted = MicModeBox.SelectedIndex switch
-            {
-                MicSlowBlink => now / 700 % 2 == 0,
-                MicFastBlink => now / 200 % 2 == 0,
-                // La LED est tout ou rien : allumée sur les passages forts.
-                MicFollowSound => SystemAudioService.OutputPeak() is float peak
-                    ? peak > 0.01f && peak > 0.6f * (loudest = Math.Max(peak, loudest * 0.98f)) : null,
-                MicFollowMute => SystemAudioService.MicrophoneMuted(),
-                _ => null
-            };
-            if (wanted == null)
-            {
-                timer.Stop();
-                ShowLedStatus(Tr("Aucun périphérique audio disponible pour ce mode."));
-                return;
-            }
-            if (wanted == lit) return; // n'écrire que les changements
-            sending = true;
-            lit = wanted;
-            if (!await SendLed(new LedCommand(MicLed: (byte)(wanted.Value ? 1 : 0)))) timer.Stop();
-            sending = false;
+            ControllerEffects.Get(controller)?.ApplyLight(Current());
+            dirty = true;
+            delay.Stop();
+            delay.Start();
         };
+        BrightnessSlider.ValueChanged += (_, _) => lightChanged();
+        BarModeBox.SelectionChanged += (_, _) => lightChanged();
+        PlayerLedBox.SelectionChanged += (_, _) => lightChanged();
+        MicModeBox.SelectionChanged += (_, _) => lightChanged();
 
-        MicModeBox.SelectionChanged += (_, _) =>
-        {
-            timer.Stop();
-            lit = null;
-            int mode = MicModeBox.SelectedIndex;
-            if (mode >= MicSlowBlink) timer.Start();
-            else if (mode > 0) _ = SendLed(new LedCommand(MicLed: (byte)(mode == MicPulse ? 2 : mode - 1)));
-        };
-
-        // En quittant la personnalisation, ne pas laisser la LED figée au milieu d'un mode animé.
+        ControllerEffects effects = ControllerEffects.Get(controller)!;
+        Action<string> failed = reason => ShowLedStatus(Tr(reason));
+        Action succeeded = () => LedStatusText.Visibility = Visibility.Collapsed;
+        effects.Failed += failed;
+        effects.Succeeded += succeeded;
         Unloaded += (_, _) =>
         {
-            timer.Stop();
-            if (MicModeBox.SelectedIndex >= MicSlowBlink) _ = SendLed(new LedCommand(MicLed: 0));
+            effects.Failed -= failed;
+            effects.Succeeded -= succeeded;
+            if (dirty) Save();
         };
     }
 
-    // Modes de la barre lumineuse : index de BarModeBox. Tout sauf « fixe » est animé par InputOS.
-    private const int BarFixed = 0, BarPulse = 1, BarSlowBlink = 2, BarFastBlink = 3, BarRainbow = 4,
-        BarFollowSound = 5, BarFollowMute = 6;
+    private Action? lightChanged;
 
-    private static readonly System.Windows.Media.Color DefaultBarColor = System.Windows.Media.Color.FromRgb(0, 0xC2, 0xFF);
-
-    private bool colorSending;
-    private (byte, byte, byte)? colorPending;
-    private (byte, byte, byte)? colorRequested;
-    private float barLoudest; // maximum sonore récent
-    private double barSoundLevel;
-
-    private void SetUpBarModes()
-    {
-        System.Windows.Threading.DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(40) };
-        timer.Tick += (_, _) =>
-        {
-            if (colorSending) return;
-            if (BarColor() is not { } color)
-            {
-                timer.Stop();
-                ShowLedStatus(Tr("Aucun périphérique audio disponible pour ce mode."));
-                return;
-            }
-            if (color != colorRequested) PushColor(color); // n'écrire que les changements
-        };
-
-        BarModeBox.SelectionChanged += (_, _) =>
-        {
-            timer.Stop();
-            colorRequested = null;
-            if (BarModeBox.SelectedIndex != BarFixed) timer.Start();
-            else PushColor(Dimmed(selectedColor ?? DefaultBarColor, 1));
-        };
-
-        // En quittant la personnalisation, revenir à la couleur fixe.
-        Unloaded += (_, _) =>
-        {
-            timer.Stop();
-            if (BarModeBox.SelectedIndex != BarFixed) PushColor(Dimmed(selectedColor ?? DefaultBarColor, 1));
-        };
-    }
-
-    // Couleur choisie, atténuée par le curseur de luminosité et le facteur du mode.
-    private (byte, byte, byte) Dimmed(System.Windows.Media.Color color, double factor)
-    {
-        double level = BrightnessSlider.Value / 100 * factor;
-        return ((byte)(color.R * level), (byte)(color.G * level), (byte)(color.B * level));
-    }
-
-    // Couleur à afficher maintenant selon le mode ; null : périphérique audio indisponible.
-    private (byte, byte, byte)? BarColor()
-    {
-        System.Windows.Media.Color color = selectedColor ?? DefaultBarColor;
-        long now = Environment.TickCount64;
-        switch (BarModeBox.SelectedIndex)
-        {
-            case BarPulse:
-                return Dimmed(color, 0.1 + 0.9 * (0.5 - 0.5 * Math.Cos(2 * Math.PI * (now % 3000) / 3000)));
-            case BarSlowBlink:
-                return Dimmed(color, now / 700 % 2 == 0 ? 1 : 0);
-            case BarFastBlink:
-                return Dimmed(color, now / 200 % 2 == 0 ? 1 : 0);
-            case BarRainbow:
-                return Dimmed(PaletteColor(now % 6000 / 6000.0, 1), 1);
-            case BarFollowSound:
-                if (SystemAudioService.OutputPeak() is not float peak) return null;
-                barLoudest = Math.Max(peak, barLoudest * 0.99f);
-                double target = peak > 0.01f ? Math.Pow(peak / barLoudest, 2) : 0;
-                barSoundLevel = Math.Max(target, barSoundLevel * 0.75); // montée immédiate, descente douce
-                return Dimmed(color, 0.05 + 0.95 * barSoundLevel);
-            case BarFollowMute:
-                if (SystemAudioService.MicrophoneMuted() is not bool muted) return null;
-                return Dimmed(muted ? System.Windows.Media.Color.FromRgb(255, 0, 0) : color, 1);
-            default:
-                return Dimmed(color, 1);
-        }
-    }
-
-    // Appelé quand l'utilisateur change la couleur ou la luminosité.
-    private void SendColor()
-    {
-        if (!LedSupported) return;
-        if (selectedColor == null && BarModeBox.SelectedIndex == BarFixed)
-        {
-            ShowLedStatus(Tr("Choisissez d’abord une couleur."));
-            return;
-        }
-        if (BarColor() is { } color) PushColor(color);
-    }
-
-    // Envoi en direct : un seul à la fois, environ 30 par seconde au plus, toujours avec la dernière valeur.
-    private async void PushColor((byte, byte, byte) color)
-    {
-        colorPending = colorRequested = color;
-        if (colorSending) return;
-        colorSending = true;
-        while (colorPending is { } next)
-        {
-            colorPending = null;
-            // Échec : ne pas insister, l'utilisateur relancera en changeant un réglage.
-            if (!await SendLed(new LedCommand(Color: next)))
-            {
-                colorPending = null;
-                break;
-            }
-            await Task.Delay(30);
-        }
-        colorSending = false;
-    }
-
-    private async Task<bool> SendLed(LedCommand command)
-    {
-        ushort vendor = controller.HardwareVendorId, product = controller.HardwareProductId;
-        string identity = controller.NonRoamableId;
-        bool wireless = controller.IsWireless;
-        bool sent = await Task.Run(() => ControllerLedService.TrySend(vendor, product, identity, wireless, command));
-        if (sent) LedStatusText.Visibility = Visibility.Collapsed;
-        else ShowLedStatus(Tr("Envoi impossible : vérifiez que la manette est connectée, ou fermez le logiciel qui la contrôle."));
-        return sent;
-    }
+    // Appelé quand l'utilisateur choisit une couleur.
+    private void SendColor() => lightChanged?.Invoke();
 
     private void ShowLedStatus(string text)
     {
@@ -954,7 +781,7 @@ public partial class PersonalizationView : UserControl
 
     // ---- Labo des gâchettes : vibrations et gâchettes adaptatives, toujours remises au repos en partant. ----
 
-    private bool rumbling, triggersActive, triggerSending, triggerPending;
+    private bool rumbling;
 
     private void SetUpVibrationPage()
     {
@@ -987,12 +814,8 @@ public partial class PersonalizationView : UserControl
             RumbleButton.IsEnabled = true;
         };
 
-        // Fenêtre masquée (zone de notification) : repos ; réaffichée : les gâchettes reprennent leur effet.
-        IsVisibleChanged += (_, _) =>
-        {
-            if (!IsVisible) ReleaseVibration();
-            else if (AnyTriggerEffect) PushTriggers();
-        };
+        // L'essai de vibration s'arrête si la fenêtre est masquée ou la page fermée.
+        IsVisibleChanged += (_, _) => { if (!IsVisible) ReleaseVibration(); };
         System.Windows.ExitEventHandler onExit = (_, _) => ReleaseVibration(wait: true);
         System.Windows.Application.Current.Exit += onExit;
         Unloaded += (_, _) =>
@@ -1162,49 +985,21 @@ public partial class PersonalizationView : UserControl
         return new TriggerCard(effect, start, force, speed, gauge, value);
     }
 
-    private static byte[] TriggerEffect(TriggerCard? card)
+    // Effet appliqué par le moteur d'arrière-plan : il reste actif tant qu'InputOS tourne.
+    private void PushTriggers()
     {
-        if (card == null) return TriggerEffects.Off();
-        int position = (int)Math.Round(card.Start.Value / 100 * 9);
-        int force = (int)Math.Ceiling(card.Force.Value / 100 * 8);
-        return force == 0 ? TriggerEffects.Off() : card.Effect.SelectedIndex switch
-        {
-            1 => TriggerEffects.Feedback(position, force),
-            2 => TriggerEffects.Weapon(position, force),
-            3 => TriggerEffects.Vibration(position, force, (int)card.Speed.Value),
-            _ => TriggerEffects.Off()
-        };
+        if (ControllerEffects.Get(controller) is { } effects)
+            effects.ApplyTriggers(VibrationSettingsService.Effect(Choice(leftCard)), VibrationSettingsService.Effect(Choice(rightCard)));
     }
 
-    private LedCommand TriggerCommand() => new(LeftTrigger: TriggerEffect(leftCard), RightTrigger: TriggerEffect(rightCard));
+    private static TriggerChoice? Choice(TriggerCard? card) => card == null
+        ? null : new TriggerChoice(card.Effect.SelectedIndex, card.Start.Value, card.Force.Value, card.Speed.Value);
 
-    // Réglage en direct : un envoi à la fois, toujours avec la dernière valeur.
-    private async void PushTriggers()
-    {
-        triggerPending = true;
-        if (triggerSending) return;
-        triggerSending = true;
-        while (triggerPending && IsVisible)
-        {
-            triggerPending = false;
-            triggersActive = AnyTriggerEffect;
-            if (!await SendVibration(TriggerCommand())) break;
-            await Task.Delay(40);
-        }
-        triggerPending = false;
-        triggerSending = false;
-    }
-
-    // Arrête les moteurs et relâche les gâchettes si InputOS les avait activés.
+    // Arrête les moteurs si un essai est en cours.
     private void ReleaseVibration(bool wait = false)
     {
-        if (!rumbling && !triggersActive) return;
-        LedCommand rest = new(
-            Motors: rumbling ? ((byte)0, (byte)0) : null,
-            LeftTrigger: triggersActive ? TriggerEffects.Off() : null,
-            RightTrigger: triggersActive ? TriggerEffects.Off() : null);
-        triggersActive = false;
-        triggerPending = false;
+        if (!rumbling) return;
+        LedCommand rest = new(Motors: ((byte)0, (byte)0));
         if (wait)
             ControllerLedService.TrySend(controller.HardwareVendorId, controller.HardwareProductId,
                 controller.NonRoamableId, controller.IsWireless, rest);
