@@ -31,7 +31,7 @@ public partial class MainWindow : Window
     private static readonly Dictionary<string, System.Windows.Media.ImageSource> controllerImages = new();
 
     // Association unique modèle -> illustration, partagée par la liste et le panneau d'informations.
-    private static System.Windows.Media.ImageSource? GetControllerImage(
+    internal static System.Windows.Media.ImageSource? GetControllerImage(
         RawGameController controller)
     {
         string? file =
@@ -74,6 +74,20 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+
+        // Mise à jour refusée : revenir à l'accueil et griser ce qui n'est pas le testeur.
+        UpdateGate.Changed += () =>
+        {
+            SuggestButton.IsEnabled = false;
+            SuggestButton.ToolTip = Tr("Mise à jour requise");
+            PersonalizationHost.Content = null;
+            PersonalizationHost.Visibility = Visibility.Collapsed;
+            HomeContent.Visibility = Visibility.Visible;
+        };
+
+        // Version lue dans l’assembly (<Version> du .csproj), pour ne plus la recopier à la main.
+        Version? appVersion = typeof(MainWindow).Assembly.GetName().Version;
+        VersionText.Text = appVersion == null ? "InputOS" : $"InputOS v{appVersion.Major}.{appVersion.Minor}.{appVersion.Build}";
 
 
         InitializeTrayIcon();
@@ -239,7 +253,7 @@ public partial class MainWindow : Window
     }
 
 
-    private void RestoreFromTray()
+    internal void RestoreFromTray()
     {
         Show();
 
@@ -266,7 +280,7 @@ public partial class MainWindow : Window
     }
 
 
-    private void SendToTray()
+    internal void SendToTray()
     {
         Hide();
 
@@ -408,7 +422,7 @@ public partial class MainWindow : Window
                 new()
                 {
                     Header =
-                        ControllerCompatibilityService.GetControllerDisplayName(
+                        AxisSettingsService.DisplayName(
                             controller),
 
                     Tag =
@@ -423,6 +437,10 @@ public partial class MainWindow : Window
 
             controllersRoot.Items.Add(
                 controllerItem);
+
+            ControllerEffects.Start(controller);
+            MotionDevice.Update(controller, MotionSettingsService.Load(controller.HardwareVendorId,
+                controller.HardwareProductId, controller.IsWireless), preview: false);
 
 
             detectedControllerCount++;
@@ -488,7 +506,11 @@ public partial class MainWindow : Window
         RawGameController controller)
     {
         Dispatcher.Invoke(
-            RefreshControllerList);
+            () =>
+            {
+                EventJournal.Add("Manette branchée : {0}", ControllerCompatibilityService.GetControllerDisplayName(controller));
+                RefreshControllerList();
+            });
     }
 
 
@@ -499,6 +521,7 @@ public partial class MainWindow : Window
         Dispatcher.Invoke(
             () =>
             {
+                EventJournal.Add("Manette débranchée : {0}", ControllerCompatibilityService.GetControllerDisplayName(controller));
                 ClearControllerInformation();
 
                 selectedControllerName =
@@ -609,7 +632,7 @@ public partial class MainWindow : Window
 
 
         selectedControllerName =
-            ControllerCompatibilityService.GetControllerDisplayName(
+            AxisSettingsService.DisplayName(
                 controller);
 
 
@@ -625,7 +648,7 @@ public partial class MainWindow : Window
         RawGameController controller)
     {
         var localProfile = ControllerLocalProfileService.Load(controller);
-        TesterButton.IsEnabled =
+        PersonalizeButton.IsEnabled =
             ControllerCompatibilityService.HasValidatedProfile(controller) || localProfile != null;
         ControllerCompatibilityWarningText.Text = localProfile != null
             ? Tr("Profil local provisoire actif. Un profil officiel prendra la priorité lorsqu’il sera disponible.")
@@ -639,7 +662,7 @@ public partial class MainWindow : Window
 
 
         DeviceNameText.Text =
-            ControllerCompatibilityService.GetControllerDisplayName(
+            AxisSettingsService.DisplayName(
                 controller);
 
 
@@ -687,7 +710,7 @@ public partial class MainWindow : Window
 
 
         StatusText.Text =
-            Tf("{0} sélectionnée", ControllerCompatibilityService.GetControllerDisplayName(controller));
+            Tf("{0} sélectionnée", AxisSettingsService.DisplayName(controller));
 
 
         string? batteryDisplay =
@@ -743,8 +766,7 @@ public partial class MainWindow : Window
             Visibility.Collapsed;
 
 
-        TesterButton.IsEnabled =
-            false;
+        PersonalizeButton.IsEnabled = false;
 
 
         ControllerCompatibilityWarning.Visibility =
@@ -852,57 +874,53 @@ public partial class MainWindow : Window
 
 
     // ============================================================================
-    // FONCTIONNALITÉ : OUVERTURE DU TESTEUR DE MANETTE
-    // ============================================================================
-
-    // ---------------------------------------------------------------------------
-    // LOGIQUE
-    // ---------------------------------------------------------------------------
-
-    private void TesterButton_Click(
-        object sender,
-        RoutedEventArgs e)
-    {
-        if (DeviceTreeView.SelectedItem
-                is not TreeViewItem selectedItem ||
-            selectedItem.Tag
-                is not RawGameController controller)
-        {
-            MessageBox.Show(
-                Tr("Sélectionnez d'abord une manette."),
-                "InputOS",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
-
-
-            return;
-        }
-
-
-        TesterWindow testerWindow =
-            new(controller)
-            {
-                Owner =
-                    this
-            };
-
-
-        testerWindow.Show();
-    }
-
-    // ============================================================================
-    // FIN FONCTIONNALITÉ : OUVERTURE DU TESTEUR DE MANETTE
-    // ============================================================================
-
-
-
-    // ============================================================================
     // FONCTIONNALITÉ : OUVERTURE DES PARAMÈTRES
     // ============================================================================
 
     // ---------------------------------------------------------------------------
     // LOGIQUE
     // ---------------------------------------------------------------------------
+
+    private void PersonalizeButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (DeviceTreeView.SelectedItem is not TreeViewItem { Tag: RawGameController controller })
+            return;
+
+        PersonalizationView view = new(controller);
+        LocalizationService.Translate(view); // la traduction automatique ne vise que les fenêtres
+        view.BackRequested += () =>
+        {
+            PersonalizationHost.Content = null;
+            PersonalizationHost.Visibility = Visibility.Collapsed;
+            HomeContent.Visibility = Visibility.Visible;
+
+            // Nom personnalisé éventuellement changé (enregistré à la fermeture de la vue).
+            Dispatcher.BeginInvoke(() =>
+            {
+                string name = AxisSettingsService.DisplayName(controller);
+                if (DeviceTreeView.SelectedItem is TreeViewItem item && ReferenceEquals(item.Tag, controller))
+                    item.Header = DeviceNameText.Text = name;
+            }, System.Windows.Threading.DispatcherPriority.ContextIdle);
+        };
+
+        view.ResetRequested += () =>
+        {
+            PersonalizationHost.Content = null;
+            PersonalizationHost.Visibility = Visibility.Collapsed;
+            HomeContent.Visibility = Visibility.Visible;
+            // Après la fermeture de la page, pour qu'elle ne réécrive rien.
+            Dispatcher.BeginInvoke(() =>
+            {
+                PersonalizationReset.Apply(controller);
+                RefreshControllerList();
+            }, System.Windows.Threading.DispatcherPriority.ContextIdle);
+        };
+
+        PersonalizationHost.Content = view;
+        HomeContent.Visibility = Visibility.Collapsed;
+        PersonalizationHost.Visibility = Visibility.Visible;
+    }
+
 
     private void SettingsButton_Click(
         object sender,

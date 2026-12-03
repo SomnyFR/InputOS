@@ -46,6 +46,19 @@ public partial class SettingsWindow : Window
             LanguageComboBox_SelectionChanged;
 
 
+        StartWithWindowsCheckBox.IsChecked = StartupService.IsEnabled();
+        StartWithWindowsCheckBox.Click += (_, _) =>
+        {
+            try
+            {
+                StartupService.Set(StartWithWindowsCheckBox.IsChecked == true);
+                EventJournal.Add("Démarrer avec Windows : {0}", Tr(StartWithWindowsCheckBox.IsChecked == true ? "oui" : "non"));
+            }
+            catch (Exception ex) { MessageBox.Show(this, ex.Message, "InputOS", MessageBoxButton.OK, MessageBoxImage.Warning); }
+            StartWithWindowsCheckBox.IsChecked = StartupService.IsEnabled();
+        };
+
+
         CloseToTrayCheckBox.Checked +=
             CloseToTrayCheckBox_Changed;
 
@@ -91,8 +104,11 @@ public partial class SettingsWindow : Window
         catch (Exception) { }
 
         ProfilesSizeText.Text = FormatSize(profiles);
-        LogsSizeText.Text = FormatSize(DiagnosticLogService.GetSize());
+        LogsSizeText.Text = FormatSize(DiagnosticLogService.GetSize() + EventJournal.GetSize());
         SettingsSizeText.Text = FormatSize(SettingsService.GetSize());
+        ResetRatesButton.Visibility = PollingRateService.HasBackups() ? Visibility.Visible : Visibility.Collapsed;
+        try { CustomSizeText.Text = FormatSize(LightSettingsService.GetSize()); }
+        catch (Exception) { CustomSizeText.Text = FormatSize(0); }
     }
 
     private void LoadSettingsIntoInterface()
@@ -122,7 +138,7 @@ public partial class SettingsWindow : Window
 
         try
         {
-            System.Diagnostics.Process.Start(Environment.ProcessPath!);
+            System.Diagnostics.Process.Start(Environment.ProcessPath!, App.RestartArgument);
             System.Windows.Application.Current.Shutdown();
         }
         catch (Exception ex) { MessageBox.Show(this, ex.Message, "InputOS", MessageBoxButton.OK, MessageBoxImage.Warning); }
@@ -166,7 +182,29 @@ public partial class SettingsWindow : Window
         if (!Confirm(settings.SkipDeleteLogsWarning, Tr("le journal des envois de diagnostics"), v => settings.SkipDeleteLogsWarning = v))
             return;
 
-        try { DiagnosticLogService.Delete(); }
+        try { DiagnosticLogService.Delete(); EventJournal.DeleteAll(); }
+        catch (Exception ex) { MessageBox.Show(this, ex.Message, "InputOS", MessageBoxButton.OK, MessageBoxImage.Warning); }
+
+        RefreshCacheSizes();
+    }
+
+    private async void ResetRatesButton_Click(object sender, RoutedEventArgs e)
+    {
+        ResetRatesButton.IsEnabled = false;
+        int result = await Task.Run(() => PollingRateService.RunElevated(PollingRateService.ResetArgument));
+        MessageBox.Show(this, Tr(result == 0 ? "Terminé. La manette a redémarré ; vérifiez la fréquence mesurée."
+            : "Rien n’a été fait : accord administrateur refusé ou opération impossible."), "InputOS",
+            MessageBoxButton.OK, MessageBoxImage.Information);
+        ResetRatesButton.IsEnabled = true;
+        RefreshCacheSizes();
+    }
+
+    private void DeleteCustomButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!Confirm(settings.SkipDeleteCustomWarning, Tr("les personnalisations des manettes"), v => settings.SkipDeleteCustomWarning = v))
+            return;
+
+        try { ControllerEffects.StopAll(); MotionDevice.StopAll(); LightSettingsService.Delete(); }
         catch (Exception ex) { MessageBox.Show(this, ex.Message, "InputOS", MessageBoxButton.OK, MessageBoxImage.Warning); }
 
         RefreshCacheSizes();
@@ -183,9 +221,11 @@ public partial class SettingsWindow : Window
 
         settings.CloseToTray = new AppSettings().CloseToTray;
         settings.Language = new AppSettings().Language;
+        settings.RecentLightColors = [];
         settings.SkipDeleteProfilesWarning = false;
         settings.SkipDeleteSettingsWarning = false;
         settings.SkipDeleteLogsWarning = false;
+        settings.SkipDeleteCustomWarning = false;
         LoadSettingsIntoInterface();
     }
 

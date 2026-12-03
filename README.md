@@ -1,17 +1,18 @@
 # InputOS
 
-Current version: **v1.2.1**.
+Current version: **v1.2.2**.
 
 ## Organisation du projet
 
-- `Views/Windows/` : fenêtres principales et testeur.
+- `Views/Windows/` : fenêtres principales, testeur et personnalisation.
 - `Views/Windows/ControllerSuggestion/` : parcours de configuration des manettes.
 - `Models/` : données et profils.
-- `Services/Controllers/` : détection, calibration, profils et diagnostics.
-- `Services/Settings/` et `Services/Updates/` : paramètres et mises à jour.
+- `Services/Controllers/` : détection, calibration, profils, diagnostics et personnalisation des manettes.
+- `Services/Settings/` et `Services/Updates/` : paramètres, démarrage avec Windows et mises à jour.
+- `Services/` : traductions et journal des événements.
 - `Config/` : configuration du service de diagnostic.
 - `Assets/` : icônes et images.
-- `Themes/` : styles de l’interface (menus déroulants, cases à cocher).
+- `Themes/` : styles de l’interface (menus déroulants, cases à cocher, curseurs, barres de défilement, champs texte).
 - `Languages/` : traductions de l’interface.
 - `Properties/` : informations d’assembly et imports communs.
 
@@ -21,6 +22,65 @@ Le fichier `Config/diagnostic-settings.json` est copié à côté de l’exécut
 InputOS is a Windows application designed to detect, identify, and test PlayStation and Xbox controllers.
 
 The project aims to provide a simple interface for checking controller inputs and, over time, centralize more controller configuration features.
+
+---
+
+## 🆕 New in v1.2.2
+
+### Controller customization
+
+Select a compatible controller and click **Customize** below its information. Settings are saved automatically, per controller model and connection.
+
+| Page | What it does |
+|---|---|
+| **Controller readings** | Live tester laid out like a controller, analog L2/R2 gauges, measured polling rate and report interval |
+| **Buttons** | Assign a key or shortcut, mouse click, wheel, key macro or program to each button |
+| **Light bar** | Color palette and last five colors, brightness, solid, pulse, blink, rainbow, follow PC sound, microphone mute indicator; player LEDs and microphone LED modes |
+| **Touchpad** | Use the touchpad as a mouse: pointer, tap to click, two-finger scroll |
+| **Gyro** | Aim with the mouse by moving the controller, always or while holding L2, R2 or the touchpad |
+| **Triggers** | DualSense adaptive triggers: resistance, weapon click or vibration, set separately for L2 and R2 |
+| **Vibration** | Motor strength with a short test |
+| **Advanced** | Custom controller name, measured rate, polling rate change (see below), reset |
+| **Log** | Events and setting changes, one log file per launch |
+
+**Axes** (dead zones and curves) is shown but not available yet.
+
+### Where customization is available
+
+- **DualSense over USB (`054C:0CE6`)**: all pages above.
+- **Xbox controllers** (experimental, please report problems): Buttons, Vibration (including trigger motors), name, rate measurement and Log. Exactly one Xbox controller must be connected for button assignments; the Xbox button, Share button and paddles are not available.
+- **DualShock 4, DualSense Edge and Bluetooth connections**: controller readings, name, rate measurement and Log only.
+
+### What games see
+
+Lights, LEDs, adaptive triggers, vibration and polling rate are applied to the controller itself; a game or Steam may override them. Button assignments, touchpad and gyro act on the **Windows keyboard and mouse**: games still receive the controller as well. InputOS does not create a virtual controller and installs no driver.
+
+### Background use
+
+- Effects, button assignments, touchpad and gyro keep working while InputOS is running in the system tray.
+- Optional **Start with Windows, in the background** (off by default).
+- Starting InputOS a second time shows the running window.
+- Quitting InputOS returns adaptive triggers and animated lights to rest.
+
+### Polling rate (optional, advanced)
+
+InputOS can change the polling rate of a controller that is **already filtered by [HIDUSBF](https://github.com/LordOfMice/hidusbf)**, a third-party kernel driver that you install yourself. InputOS does not include or download it.
+
+- DualSense over USB: up to 8000 Hz.
+- Xbox Elite Series 2 over USB (experimental): up to 1000 Hz; it is not guaranteed that the Xbox driver honors the setting.
+- A warning is shown first, administrator approval is requested, the original value is saved, and it is restored automatically if the controller stops responding.
+- Create a Windows restore point first and keep a keyboard and mouse at hand.
+
+**If the controller stops responding:**
+
+1. Use **Reset polling rate** on the Advanced page, or **Reset all controller polling rates** in Settings (shown after a change).
+2. If InputOS does not open, run:
+
+```text
+InputOS.exe --reset-frequence
+```
+
+3. As a last resort, open HIDUSBF's `SETUP.EXE` as administrator, untick **Filter On Device** for the controller, press **Restart**, then unplug and plug the controller back in. If it is still missing, delete the device in Device Manager and scan for hardware changes.
 
 ---
 
@@ -34,7 +94,7 @@ The project aims to provide a simple interface for checking controller inputs an
 
 ### Xbox
 
-- Xbox Elite Series 2
+- Xbox Elite Series 2 over Bluetooth (045E:0B22) and USB (045E:0B00)
 - Xbox Series S/X over USB (045E:0B12). Guide and Share are not exposed by the integrated profile.
 
 ### Controllers Without an Official Profile
@@ -45,6 +105,8 @@ The project aims to provide a simple interface for checking controller inputs an
 - Hardware that is not a game controller (arcade stick, wheel, joystick, RC transmitter or drone controller) can be described with the free configuration mode.
 
 The Nintendo Switch Pro controller is still under development and is not supported.
+
+> The tester button layouts of DualShock 4, DualSense Edge and Xbox Elite Series 2 are derived from the verified DualSense and Xbox Series profiles and still need checking on real hardware.
 
 > Compatibility and axis mapping may vary depending on the exact controller model and hardware revision.
 
@@ -117,7 +179,8 @@ Before sending, InputOS shows the exact data that will be transmitted, and you c
 The **Cache** category in Settings lets you manage:
 
 - Saved profiles
-- Logs
+- Logs (including the event logs in `%APPDATA%\InputOS\journaux`, last 30 kept)
+- Controller customizations (`Documents\InputOS\personnalisations`)
 - Miscellaneous settings
 
 Each item displays its stored size, and a warning is shown before deletion.
@@ -126,7 +189,7 @@ Each item displays its stored size, and a warning is shown before deletion.
 
 - Checks for updates at startup and periodically while InputOS is running.
 - Downloads available updates in the background.
-- Applies downloaded updates on the next launch.
+- From v1.2.2, once an update is downloaded you can install it or decline it. While it is declined, only the controller tester stays available (plus Settings, to install the update, and the polling rate reset). Without a network connection InputOS keeps working.
 - Provides update controls in Settings.
 
 Automatic updates require the installed version. The portable version does not use this update workflow.
@@ -148,7 +211,7 @@ InputOS automatically detects connected controllers and displays information suc
 
 ### Controller Tester
 
-The controller tester allows you to monitor inputs in real time:
+The controller tester, in **Customize → Controller readings**, allows you to monitor inputs in real time:
 
 - Buttons
 - Left joystick
@@ -207,32 +270,24 @@ The InputOS installer includes the components required to run the application.
 
 ## 📦 Installation
 
-Download the latest version from the:
-
-**Releases**
-
-section of this repository.
-
-Then run:
+Download the latest version from the **Releases** section of this repository and run:
 
 ```text
-InputOS-Setup-v1.2.1.exe
+InputOS-win-Setup.exe
 ```
+
+### Updating from v1.2.1, v1.2.0 or v1.1.1
+
+Installed copies download the update automatically once v1.2.2 is published as a stable release. You can also check for updates in Settings or run `InputOS-win-Setup.exe`.
+
+From v1.2.2, once an update is downloaded you can install it or decline it. While it is declined, only the controller tester stays available (plus Settings, to install the update, and the polling rate reset).
 
 ### Upgrading from v1.0.0
 
-Close InputOS using its system tray icon before running `InputOS-Setup-v1.2.1.exe`.
-
-The migration installer detects the previous installation and offers to remove it before installing v1.2.1 with automatic updates. Your settings and profiles in `Documents\InputOS\profils` are preserved.
-
-### Updating from v1.2.0 or v1.1.1
-
-Once v1.2.1 and its update packages are published in a stable GitHub release, installed copies of v1.2.0 and v1.1.1 can download the update automatically. The downloaded update is applied on the next launch. You can also check for updates in Settings or run the v1.2.1 installer manually.
-
-The portable version is available as `InputOS-win-Portable.zip` and must be updated manually.
+Run the migration installer `InputOS-Setup-v1.2.1.exe` from the v1.2.1 release (close InputOS with its system tray icon first), then let InputOS update itself. Your settings and profiles in `Documents\InputOS\profils` are preserved.
 
 ---
 
 ## Planned
 
-**Manual Detection** is planned for a later version and is not included in v1.2.1.
+**Manual Detection** is planned for a later version and is not included in v1.2.2.

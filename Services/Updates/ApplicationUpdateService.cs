@@ -55,7 +55,7 @@ public sealed class ApplicationUpdateService
             if (primary.UpdatePendingRestart != null || legacy.UpdatePendingRestart != null)
             {
                 manager = primary.UpdatePendingRestart != null ? primary : legacy;
-                SetStatus(Tr("Mise à jour prête. Elle sera installée au prochain lancement d’InputOS."));
+                Offer(alreadyDownloaded: true);
                 return;
             }
             // Chaque source est essayée au plus une fois, de la vérification au téléchargement.
@@ -73,7 +73,7 @@ public sealed class ApplicationUpdateService
                     await candidate.DownloadUpdatesAsync(update, progress =>
                         System.Windows.Application.Current.Dispatcher.BeginInvoke(() => SetStatus(Tf("Téléchargement de la mise à jour : {0} %", progress))), cancellation.Token);
                     manager = candidate;
-                    SetStatus(Tr("Mise à jour prête. Elle sera installée au prochain lancement d’InputOS."));
+                    Offer(alreadyDownloaded: false);
                     return;
                 }
                 catch (OperationCanceledException) { throw; }
@@ -97,8 +97,50 @@ public sealed class ApplicationUpdateService
 
     public void Restart()
     {
-        if (!CanRestart) return;
-        manager.ApplyUpdatesAndRestart(manager.UpdatePendingRestart!);
+        if (busy || manager.UpdatePendingRestart is not { } pending) return;
+        Apply(pending);
+    }
+
+    // ---- À partir de la 1.2.2 : sans la mise à jour, seul le testeur reste disponible. ----
+
+    private bool announced;
+
+    // alreadyDownloaded : la mise à jour attendait déjà au lancement, donc a été refusée ou interrompue.
+    private void Offer(bool alreadyDownloaded)
+    {
+        if (manager.UpdatePendingRestart is not { } pending) return;
+        string version = pending.Version.ToString();
+        if (alreadyDownloaded) UpdateGate.Block(version);
+        if (announced) return;
+        announced = true;
+        SetStatus(Tr("Mise à jour prête. Sans elle, seul le testeur reste disponible."));
+        new UpdateNoticeWindow(version,
+            install: () =>
+            {
+                try
+                {
+                    EventJournal.Add("Mise à jour {0} : installation.", version);
+                    Apply(pending);
+                }
+                catch (Exception)
+                {
+                    UpdateGate.Block(version);
+                    SetStatus(Tr("La mise à jour n’a pas pu s’installer. Réessayez depuis les paramètres ou réinstallez InputOS."));
+                }
+            },
+            refuse: () => UpdateGate.Block(version)).Show();
+    }
+
+    private void Apply(VelopackAsset pending)
+    {
+        // Velopack quitte sans fermeture normale : remettre la manette et la souris au repos avant.
+        ControllerEffects.StopAll();
+        MotionDevice.StopAll();
+        Thread.Sleep(150);
+        // Rester en arrière-plan si la fenêtre l'était.
+        List<string> arguments = [App.RestartArgument];
+        if (System.Windows.Application.Current.MainWindow is { IsVisible: false }) arguments.Add(StartupService.BackgroundArgument);
+        manager.ApplyUpdatesAndRestart(pending, arguments.ToArray());
     }
     public void Stop()
     {

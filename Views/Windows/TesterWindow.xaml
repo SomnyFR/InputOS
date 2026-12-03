@@ -32,10 +32,10 @@
                     Value="14"/>
 
             <Setter Property="Padding"
-                    Value="22"/>
+                    Value="14"/>
 
             <Setter Property="Margin"
-                    Value="0,0,0,16"/>
+                    Value="0,0,0,10"/>
 
         </Style>
 
@@ -60,6 +60,7 @@
 
         <Style x:Key="StickBorderStyle"
                TargetType="Border">
+
 
             <Setter Property="Width"
                     Value="200"/>
@@ -86,14 +87,14 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
 
-        <StackPanel Margin="28,26,28,12">
+        <StackPanel x:Name="RootPanel" Margin="28,26,28,12">
 
 
             <!-- =========================================================================
                  FONCTIONNALITÉ : INFORMATIONS MANETTE
                  ========================================================================= -->
 
-            <StackPanel Margin="0,0,0,22">
+            <StackPanel x:Name="HeaderPanel" Margin="0,0,0,22">
 
                 <TextBlock x:Name="ControllerNameText"
                            Text="Manette"
@@ -115,136 +116,9 @@
 
 
             <!-- =========================================================================
-                 FONCTIONNALITÉ : TEST DES STICKS
+                 FONCTIONNALITÉ : STICKS ET AXES (sticks aux extrémités, axes sous chaque stick ;
+                 L2 et R2 au centre du bord extérieur de leur encadré)
                  ========================================================================= -->
-
-            <Border x:Name="SticksCard" Style="{StaticResource CardStyle}">
-
-                <StackPanel>
-
-                    <TextBlock Text="STICKS"
-                               Style="{StaticResource SectionTitleStyle}"/>
-
-                    <Grid>
-
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-
-
-                        <StackPanel Grid.Column="0"
-                                    HorizontalAlignment="Center">
-
-                            <TextBlock Text="Stick gauche"
-                                       FontWeight="SemiBold"
-                                       HorizontalAlignment="Center"
-                                       Margin="0,0,0,10"/>
-
-                            <Border Style="{StaticResource StickBorderStyle}">
-
-                                <Canvas x:Name="LeftStickCanvas"
-                                        Width="198"
-                                        Height="198">
-
-                                    <Line X1="99"
-                                          Y1="0"
-                                          X2="99"
-                                          Y2="198"
-                                          Stroke="{DynamicResource AppBorderBrush}"
-                                          StrokeThickness="1"/>
-
-                                    <Line X1="0"
-                                          Y1="99"
-                                          X2="198"
-                                          Y2="99"
-                                          Stroke="{DynamicResource AppBorderBrush}"
-                                          StrokeThickness="1"/>
-
-                                    <Ellipse x:Name="LeftStickPoint"
-                                             Width="10"
-                                             Height="10"
-                                             Fill="{DynamicResource AppAccentBrush}"
-                                             Canvas.Left="94"
-                                             Canvas.Top="94"/>
-
-                                </Canvas>
-
-                            </Border>
-
-
-                            <CheckBox x:Name="LeftInvertYAxisCheckBox"
-                                      Content="Inverser l'axe Y"
-                                      Margin="0,14,0,0"
-                                      HorizontalAlignment="Center"
-                                      Foreground="{DynamicResource AppForegroundBrush}"
-                                      Checked="LeftInvertYAxisCheckBox_Changed"
-                                      Unchecked="LeftInvertYAxisCheckBox_Changed"/>
-
-                        </StackPanel>
-
-
-                        <StackPanel Grid.Column="1"
-                                    HorizontalAlignment="Center">
-
-                            <TextBlock Text="Stick droit"
-                                       FontWeight="SemiBold"
-                                       HorizontalAlignment="Center"
-                                       Margin="0,0,0,10"/>
-
-                            <Border Style="{StaticResource StickBorderStyle}">
-
-                                <Canvas x:Name="RightStickCanvas"
-                                        Width="198"
-                                        Height="198">
-
-                                    <Line X1="99"
-                                          Y1="0"
-                                          X2="99"
-                                          Y2="198"
-                                          Stroke="{DynamicResource AppBorderBrush}"
-                                          StrokeThickness="1"/>
-
-                                    <Line X1="0"
-                                          Y1="99"
-                                          X2="198"
-                                          Y2="99"
-                                          Stroke="{DynamicResource AppBorderBrush}"
-                                          StrokeThickness="1"/>
-
-                                    <Ellipse x:Name="RightStickPoint"
-                                             Width="10"
-                                             Height="10"
-                                             Fill="{DynamicResource AppAccentBrush}"
-                                             Canvas.Left="94"
-                                             Canvas.Top="94"/>
-
-                                </Canvas>
-
-                            </Border>
-
-
-                            <CheckBox x:Name="RightInvertYAxisCheckBox"
-                                      Content="Inverser l'axe Y"
-                                      Margin="0,14,0,0"
-                                      HorizontalAlignment="Center"
-                                      Foreground="{DynamicResource AppForegroundBrush}"
-                                      Checked="RightInvertYAxisCheckBox_Changed"
-                                      Unchecked="RightInvertYAxisCheckBox_Changed"/>
-
-                        </StackPanel>
-
-                    </Grid>
-
-                </StackPanel>
-
-            </Border>
-
-            <!-- =========================================================================
-                 FIN FONCTIONNALITÉ : TEST DES STICKS
-                 ========================================================================= -->
-
-
 
             <!-- Profil « Autre » : entrées nommées génériques, sans schéma de manette. -->
             <Image x:Name="ProfileTypeImage" Visibility="Collapsed" Height="120" Stretch="Uniform" Margin="0,0,0,16"/>
@@ -256,157 +130,115 @@
                 </StackPanel>
             </Border>
 
-            <Grid x:Name="AxesDPadGrid">
+            <Border x:Name="SticksCard" Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
 
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="2*"/>
-                    <ColumnDefinition Width="16"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-
-
-                <!-- =====================================================================
-                     FONCTIONNALITÉ : VALEURS DES AXES
-                     ===================================================================== -->
-
-                <Border Grid.Column="0"
-                        Style="{StaticResource CardStyle}">
-
-                    <StackPanel>
-
-                        <TextBlock Text="AXES"
-                                   Style="{StaticResource SectionTitleStyle}"/>
-
-                        <Grid>
-
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-
-                            <StackPanel Grid.Column="0">
-
-                                <TextBlock Margin="0,4">
-                                    <Run Text="Left X : "
-                                         Foreground="{DynamicResource AppSecondaryTextBrush}"/>
-                                    <Run x:Name="LeftXText"
-                                         Text="0.000"
-                                         FontWeight="Bold"/>
-                                </TextBlock>
-
-                                <TextBlock Margin="0,4">
-                                    <Run Text="Left Y : "
-                                         Foreground="{DynamicResource AppSecondaryTextBrush}"/>
-                                    <Run x:Name="LeftYText"
-                                         Text="0.000"
-                                         FontWeight="Bold"/>
-                                </TextBlock>
-
-                                <TextBlock Margin="0,4">
-                                    <Run Text="L2 : "
-                                         Foreground="{DynamicResource AppSecondaryTextBrush}"/>
-                                    <Run x:Name="LeftTriggerText"
-                                         Text="0.000"
-                                         FontWeight="Bold"/>
-                                </TextBlock>
-
-                            </StackPanel>
-
-
-                            <StackPanel Grid.Column="1">
-
-                                <TextBlock Margin="0,4">
-                                    <Run Text="Right X : "
-                                         Foreground="{DynamicResource AppSecondaryTextBrush}"/>
-                                    <Run x:Name="RightXText"
-                                         Text="0.000"
-                                         FontWeight="Bold"/>
-                                </TextBlock>
-
-                                <TextBlock Margin="0,4">
-                                    <Run Text="Right Y : "
-                                         Foreground="{DynamicResource AppSecondaryTextBrush}"/>
-                                    <Run x:Name="RightYText"
-                                         Text="0.000"
-                                         FontWeight="Bold"/>
-                                </TextBlock>
-
-                                <TextBlock Margin="0,4">
-                                    <Run Text="R2 : "
-                                         Foreground="{DynamicResource AppSecondaryTextBrush}"/>
-                                    <Run x:Name="RightTriggerText"
-                                         Text="0.000"
-                                         FontWeight="Bold"/>
-                                </TextBlock>
-
-                            </StackPanel>
-
-                        </Grid>
-
+                    <StackPanel Grid.Column="0" Width="260">
+                        <TextBlock Text="Stick gauche" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                        <Border Style="{StaticResource StickBorderStyle}">
+                            <Canvas x:Name="LeftStickCanvas" Width="198" Height="198">
+                                <Line X1="99" Y1="0" X2="99" Y2="198" Stroke="{DynamicResource AppBorderBrush}" StrokeThickness="1"/>
+                                <Line X1="0" Y1="99" X2="198" Y2="99" Stroke="{DynamicResource AppBorderBrush}" StrokeThickness="1"/>
+                                <Ellipse x:Name="LeftStickPoint" Width="10" Height="10" Fill="{DynamicResource AppAccentBrush}" Canvas.Left="94" Canvas.Top="94"/>
+                            </Canvas>
+                        </Border>
+                        <CheckBox x:Name="LeftInvertYAxisCheckBox" Content="Inverser l'axe Y" Margin="0,8,0,0" HorizontalAlignment="Center"
+                                  Foreground="{DynamicResource AppForegroundBrush}"
+                                  Checked="LeftInvertYAxisCheckBox_Changed" Unchecked="LeftInvertYAxisCheckBox_Changed"/>
+                        <Border Background="{DynamicResource AppCardHoverBrush}" CornerRadius="10" Padding="4,8" Margin="0,8,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="10,0">
+                                    <TextBlock x:Name="LeftTriggerLabel" Text="L2" HorizontalAlignment="Center" Foreground="{DynamicResource AppSecondaryTextBrush}"/>
+                                    <TextBlock HorizontalAlignment="Center" FontSize="18"><Run x:Name="LeftTriggerText" Text="0.000" FontWeight="Bold"/></TextBlock>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                    <TextBlock Margin="0,3"><Run Text="Left X : " Foreground="{DynamicResource AppSecondaryTextBrush}"/><Run x:Name="LeftXText" Text="0.000" FontWeight="Bold"/></TextBlock>
+                                    <TextBlock Margin="0,3"><Run Text="Left Y : " Foreground="{DynamicResource AppSecondaryTextBrush}"/><Run x:Name="LeftYText" Text="0.000" FontWeight="Bold"/></TextBlock>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
                     </StackPanel>
 
-                </Border>
-
-                <!-- =====================================================================
-                     FIN FONCTIONNALITÉ : VALEURS DES AXES
-                     ===================================================================== -->
-
-
-                <!-- =====================================================================
-                     FONCTIONNALITÉ : D-PAD
-                     ===================================================================== -->
-
-                <Border Grid.Column="2"
-                        Style="{StaticResource CardStyle}">
-
-                    <StackPanel>
-
-                        <TextBlock Text="CROIX (D-PAD)"
-                                   Style="{StaticResource SectionTitleStyle}"/>
-
-                        <TextBlock Text="Direction actuelle"
-                                   Foreground="{DynamicResource AppSecondaryTextBrush}"/>
-
-                        <TextBlock x:Name="DPadText"
-                                   Text="Neutre"
-                                   FontSize="22"
-                                   FontWeight="Bold"
-                                   Foreground="{DynamicResource AppAccentBrush}"
-                                   Margin="0,6,0,0"/>
-
+                    <StackPanel Grid.Column="2" Width="260">
+                        <TextBlock Text="Stick droit" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                        <Border Style="{StaticResource StickBorderStyle}">
+                            <Canvas x:Name="RightStickCanvas" Width="198" Height="198">
+                                <Line X1="99" Y1="0" X2="99" Y2="198" Stroke="{DynamicResource AppBorderBrush}" StrokeThickness="1"/>
+                                <Line X1="0" Y1="99" X2="198" Y2="99" Stroke="{DynamicResource AppBorderBrush}" StrokeThickness="1"/>
+                                <Ellipse x:Name="RightStickPoint" Width="10" Height="10" Fill="{DynamicResource AppAccentBrush}" Canvas.Left="94" Canvas.Top="94"/>
+                            </Canvas>
+                        </Border>
+                        <CheckBox x:Name="RightInvertYAxisCheckBox" Content="Inverser l'axe Y" Margin="0,8,0,0" HorizontalAlignment="Center"
+                                  Foreground="{DynamicResource AppForegroundBrush}"
+                                  Checked="RightInvertYAxisCheckBox_Changed" Unchecked="RightInvertYAxisCheckBox_Changed"/>
+                        <Border Background="{DynamicResource AppCardHoverBrush}" CornerRadius="10" Padding="4,8" Margin="0,8,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="10,0">
+                                    <TextBlock x:Name="RightTriggerLabel" Text="R2" HorizontalAlignment="Center" Foreground="{DynamicResource AppSecondaryTextBrush}"/>
+                                    <TextBlock HorizontalAlignment="Center" FontSize="18"><Run x:Name="RightTriggerText" Text="0.000" FontWeight="Bold"/></TextBlock>
+                                </StackPanel>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                    <TextBlock Margin="0,3"><Run Text="Right X : " Foreground="{DynamicResource AppSecondaryTextBrush}"/><Run x:Name="RightXText" Text="0.000" FontWeight="Bold"/></TextBlock>
+                                    <TextBlock Margin="0,3"><Run Text="Right Y : " Foreground="{DynamicResource AppSecondaryTextBrush}"/><Run x:Name="RightYText" Text="0.000" FontWeight="Bold"/></TextBlock>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
                     </StackPanel>
-
-                </Border>
-
-                <!-- =====================================================================
-                     FIN FONCTIONNALITÉ : D-PAD
-                     ===================================================================== -->
-
-            </Grid>
-
-
-
-            <!-- =========================================================================
-                 FONCTIONNALITÉ : TEST DES BOUTONS
-                 ========================================================================= -->
-
-            <Border Style="{StaticResource CardStyle}">
-
-                <StackPanel>
-
-                    <TextBlock Text="BOUTONS"
-                               Style="{StaticResource SectionTitleStyle}"/>
-
-                    <!-- Les boutons sont générés dynamiquement en C# -->
-
-                    <WrapPanel x:Name="ButtonsPanel"/>
-
-                </StackPanel>
-
+                </Grid>
             </Border>
 
             <!-- =========================================================================
-                 FIN FONCTIONNALITÉ : TEST DES BOUTONS
+                 FONCTIONNALITÉ : BOUTONS ET CROIX DIRECTIONNELLE
+                 ========================================================================= -->
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Text="BOUTONS" Style="{StaticResource SectionTitleStyle}"/>
+                    <!-- Disposition d'une manette : 9 colonnes, gâchettes en haut, croix à gauche,
+                         boutons de face en losange à droite, boutons centraux au milieu.
+                         Les boutons sont placés par CreateButtonIndicators (ButtonSlots). -->
+                    <Grid x:Name="ButtonsPanel" HorizontalAlignment="Center">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="66"/>
+                            <ColumnDefinition Width="66"/>
+                            <ColumnDefinition Width="66"/>
+                            <ColumnDefinition Width="66"/>
+                            <ColumnDefinition Width="66"/>
+                            <ColumnDefinition Width="66"/>
+                            <ColumnDefinition Width="66"/>
+                            <ColumnDefinition Width="66"/>
+                            <ColumnDefinition Width="66"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Croix (D-Pad), à gauche comme sur une manette ; masquée pour les profils « Autre ». -->
+                        <Border x:Name="AxesDPadGrid" Grid.Row="1" Grid.RowSpan="2" Grid.ColumnSpan="2"
+                                Background="{DynamicResource AppCardHoverBrush}"
+                                CornerRadius="10" Padding="10,8" Margin="4">
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <TextBlock Text="Croix (D-Pad)" HorizontalAlignment="Center" Foreground="{DynamicResource AppSecondaryTextBrush}"/>
+                                <TextBlock x:Name="DPadText" Text="Neutre" FontSize="18" FontWeight="Bold" TextAlignment="Center"
+                                           Foreground="{DynamicResource AppAccentBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- =========================================================================
+                 FIN FONCTIONNALITÉ : BOUTONS ET CROIX DIRECTIONNELLE
                  ========================================================================= -->
 
 

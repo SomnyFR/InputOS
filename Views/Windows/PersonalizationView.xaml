@@ -1,0 +1,420 @@
+<UserControl x:Class="InputOS.PersonalizationView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource AppForegroundBrush}">
+
+    <UserControl.Resources>
+        <Style x:Key="CardStyle" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource AppCardBrush}"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Padding" Value="20"/>
+            <Setter Property="Margin" Value="0,0,0,14"/>
+        </Style>
+        <Style x:Key="TitleStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,0,0,4"/>
+        </Style>
+        <Style x:Key="HintStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource AppSecondaryTextBrush}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,0,0,12"/>
+        </Style>
+        <Style x:Key="NavItemStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppForegroundBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,0,0,4"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="8" Padding="12,10">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Opacity" Value="0.85"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="LabelStyle" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,8,0,4"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="250"/>
+        <ColumnDefinition Width="*"/>
+    </Grid.ColumnDefinitions>
+
+    <!-- Navigation entre les pages (Tag = nom de la page) -->
+    <!-- Pas de marge à droite : la barre de défilement du menu touche le bord de la colonne. -->
+    <Border Background="{DynamicResource AppCardBrush}" Padding="10,16,0,22">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Seul bouton de retour vers l'accueil -->
+            <Button Margin="0,0,20,12" Padding="0,10" Foreground="White" FontWeight="SemiBold"
+                    Background="{DynamicResource AppAccentBrush}" Cursor="Hand" Click="CloseButton_Click">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Opacity" Value="0.85"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+                <TextBlock Text="Revenir en arrière"/>
+            </Button>
+
+            <!-- Carte de la manette : image à gauche sur toute la hauteur, nom puis infos -->
+            <Border Grid.Row="1" Background="{DynamicResource AppBackgroundBrush}" CornerRadius="10" Padding="10" Margin="0,0,20,14">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="72"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Image x:Name="ControllerImage" Stretch="Uniform" VerticalAlignment="Stretch" Margin="0,0,10,0"/>
+                    <TextBlock x:Name="ControllerGlyph" Text="&#xE7FC;" FontFamily="Segoe MDL2 Assets" FontSize="36"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,10,0" Visibility="Collapsed"/>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock x:Name="CardNameText" Foreground="White" FontWeight="Bold" FontSize="15"
+                                   TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="42"/>
+                        <TextBlock x:Name="CardConnectionText" Margin="0,4,0,0" FontSize="12"
+                                   Foreground="{DynamicResource AppSecondaryTextBrush}"/>
+                        <TextBlock x:Name="CardBatteryText" Margin="0,2,0,0" FontSize="12"
+                                   Foreground="{DynamicResource AppSecondaryTextBrush}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <ScrollViewer x:Name="NavScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <StackPanel.Style>
+                        <!-- Sans barre, garder le même retrait que les cadres au-dessus. -->
+                        <Style TargetType="StackPanel">
+                            <!-- Écart entre les cases et la barre de défilement. -->
+                            <Setter Property="Margin" Value="0,0,8,0"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ComputedVerticalScrollBarVisibility, ElementName=NavScroll}" Value="Collapsed">
+                                    <Setter Property="Margin" Value="0,0,20,0"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <StackPanel x:Name="NavPanel"/>
+                    <!-- Même apparence que « Revenir en arrière ». -->
+                    <Button x:Name="ResetNavButton" Margin="0,8,0,0" Padding="0,10" Foreground="White" FontWeight="SemiBold"
+                            Background="{DynamicResource AppAccentBrush}" Cursor="Hand" Click="ResetButton_Click">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter HorizontalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Bg" Property="Opacity" Value="0.85"/>
+                                    </Trigger>
+                                    <Trigger Property="IsEnabled" Value="False">
+                                        <Setter TargetName="Bg" Property="Opacity" Value="0.35"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                        <TextBlock Text="Réinitialiser"/>
+                    </Button>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Border>
+
+    <!-- Lectures de la manette : hors défilement ; le testeur est réduit pour tenir dans la hauteur. -->
+    <DockPanel x:Name="TestPage" Grid.Column="1" Margin="16,14">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+            <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                <TextBlock HorizontalAlignment="Right">
+                    <Run Text="Fréquence mesurée : " Foreground="{DynamicResource AppSecondaryTextBrush}"/>
+                    <Run x:Name="TestRateText" Text="— Hz" FontWeight="SemiBold"/>
+                </TextBlock>
+                <TextBlock x:Name="TestLatencyText" HorizontalAlignment="Right" Text="Latence : 0,000000 ms"
+                           ToolTip="Intervalle moyen entre deux rapports de la manette ; ce n’est pas le délai total jusqu’au jeu."/>
+            </StackPanel>
+            <TextBlock Style="{StaticResource TitleStyle}" Margin="0" Text="Lectures de la manette"/>
+        </DockPanel>
+        <Grid x:Name="TestArea">
+            <!-- Format figé : le testeur est mis en page à 670 px de large (disposition validée),
+                 puis agrandi ou réduit en bloc selon la fenêtre, sans jamais changer de disposition. -->
+            <Viewbox Stretch="Uniform" StretchDirection="Both" VerticalAlignment="Top" HorizontalAlignment="Center">
+                <ContentControl x:Name="TesterHost" Width="670"/>
+            </Viewbox>
+        </Grid>
+    </DockPanel>
+
+    <ScrollViewer x:Name="PageScroller" Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="16,14">
+        <StackPanel>
+
+            <!-- Nom déjà affiché dans la carte de la manette. -->
+            <TextBlock x:Name="ControllerNameText" Visibility="Collapsed"/>
+
+            <Border x:Name="PreviewBanner" Style="{StaticResource CardStyle}" Padding="12,6" Margin="0,0,0,10" BorderBrush="{DynamicResource AppAccentBrush}" BorderThickness="1">
+                <TextBlock TextWrapping="Wrap"
+                           Text="Aperçu de l’interface : les réglages ne sont pas encore appliqués à la manette."/>
+            </Border>
+
+            <!-- Page générique des fonctions pas encore développées -->
+            <Border x:Name="PlannedPage" Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock x:Name="PlannedTitleText" Style="{StaticResource TitleStyle}"/>
+                    <TextBlock x:Name="PlannedDescriptionText" Style="{StaticResource HintStyle}"/>
+                    <TextBlock x:Name="PlannedNoteText" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Lumière et LED (envoyé à la manette) -->
+            <Border x:Name="LightPage" Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TitleStyle}" Text="Barre lumineuse"/>
+                    <TextBlock Style="{StaticResource HintStyle}" Text="Envoyé à la manette. Steam ou un jeu peut remplacer ces réglages."/>
+                    <TextBlock x:Name="LedStatusText" TextWrapping="Wrap" Foreground="{DynamicResource AppAccentBrush}" Visibility="Collapsed" Margin="0,0,0,6"/>
+                    <StackPanel x:Name="LedControls">
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="Mode de la barre lumineuse"/>
+                    <ComboBox x:Name="BarModeBox" SelectedIndex="0">
+                        <ComboBoxItem Content="Couleur fixe"/>
+                        <ComboBoxItem Content="Pulsation"/>
+                        <ComboBoxItem Content="Clignotement lent"/>
+                        <ComboBoxItem Content="Clignotement rapide"/>
+                        <ComboBoxItem Content="Arc-en-ciel"/>
+                        <ComboBoxItem Content="Suivi du son du PC"/>
+                        <ComboBoxItem Content="Rouge quand le micro de Windows est coupé"/>
+                    </ComboBox>
+                    <TextBlock Style="{StaticResource HintStyle}" Margin="0,6,0,0" Text="Les effets continuent tant qu’InputOS tourne, même en arrière-plan."/>
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="Couleur de la barre lumineuse (5 dernières, crayon pour en choisir une)"/>
+                    <WrapPanel x:Name="ColorPresetsPanel"/>
+                    <!-- Palette personnalisée (case crayon) : teinte en largeur, saturation en hauteur. -->
+                    <Border x:Name="CustomPalette" Visibility="Collapsed" Height="140" Margin="0,2,0,8" HorizontalAlignment="Stretch" Cursor="Cross">
+                        <Grid>
+                            <Border CornerRadius="8">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop Color="#FF0000" Offset="0"/>
+                                        <GradientStop Color="#FFFF00" Offset="0.1667"/>
+                                        <GradientStop Color="#00FF00" Offset="0.3333"/>
+                                        <GradientStop Color="#00FFFF" Offset="0.5"/>
+                                        <GradientStop Color="#0000FF" Offset="0.6667"/>
+                                        <GradientStop Color="#FF00FF" Offset="0.8333"/>
+                                        <GradientStop Color="#FF0000" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                            <Border CornerRadius="8">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="#00FFFFFF" Offset="0"/>
+                                        <GradientStop Color="#FFFFFFFF" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                            <Canvas x:Name="PaletteCanvas" Background="Transparent">
+                                <Ellipse x:Name="PaletteMarker" Width="14" Height="14" Stroke="Black" StrokeThickness="2" Visibility="Collapsed" IsHitTestVisible="False"/>
+                            </Canvas>
+                        </Grid>
+                    </Border>
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="Luminosité"/>
+                    <Slider x:Name="BrightnessSlider" Minimum="0" Maximum="100" Value="100"/>
+                    <StackPanel x:Name="DualSenseLedControls">
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="LED joueur (DualSense)"/>
+                    <ComboBox x:Name="PlayerLedBox" SelectedIndex="0">
+                        <ComboBoxItem Content="Inchangées"/>
+                        <ComboBoxItem Content="Joueur 1"/>
+                        <ComboBoxItem Content="Joueur 2"/>
+                        <ComboBoxItem Content="Joueur 3"/>
+                        <ComboBoxItem Content="Joueur 4"/>
+                        <ComboBoxItem Content="Éteintes"/>
+                    </ComboBox>
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="LED du micro (DualSense)"/>
+                    <ComboBox x:Name="MicModeBox" SelectedIndex="0">
+                        <ComboBoxItem Content="Inchangée"/>
+                        <ComboBoxItem Content="Éteinte"/>
+                        <ComboBoxItem Content="Allumée"/>
+                        <ComboBoxItem Content="Pulsation"/>
+                        <ComboBoxItem Content="Clignotement lent"/>
+                        <ComboBoxItem Content="Clignotement rapide"/>
+                        <ComboBoxItem Content="Suivi du son du PC"/>
+                        <ComboBoxItem Content="Allumée quand le micro de Windows est coupé"/>
+                    </ComboBox>
+                    </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Vibrations et gâchettes adaptatives (envoyé à la manette) -->
+            <Border x:Name="TriggerPage" Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TitleStyle}" Text="Gâchettes"/>
+                    <TextBlock Style="{StaticResource HintStyle}" Text="Envoyé à la manette. L’effet reste actif tant qu’InputOS tourne, même en arrière-plan."/>
+                    <TextBlock x:Name="TriggerStatusText" TextWrapping="Wrap" Foreground="{DynamicResource AppAccentBrush}" Visibility="Collapsed" Margin="0,0,0,6"/>
+                    <StackPanel x:Name="TriggerControls">
+                        <TextBlock Style="{StaticResource LabelStyle}" Margin="0,0,0,8" Text="Gâchettes adaptatives (DualSense)"/>
+                        <!-- Une case par gâchette, construite en C# (BuildTriggerCard). -->
+                        <UniformGrid x:Name="TriggerCards" Columns="2"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Vibrations (envoyé à la manette) -->
+            <Border x:Name="RumblePage" Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TitleStyle}" Text="Vibrations"/>
+                    <TextBlock Style="{StaticResource HintStyle}" Text="Envoyé à la manette. L’essai dure une seconde et demie, puis les moteurs s’arrêtent."/>
+                    <TextBlock x:Name="VibrationStatusText" TextWrapping="Wrap" Foreground="{DynamicResource AppAccentBrush}" Visibility="Collapsed" Margin="0,0,0,6"/>
+                    <StackPanel x:Name="VibrationControls">
+                        <TextBlock Style="{StaticResource LabelStyle}" Text="Moteur gauche"/>
+                        <Slider x:Name="LeftMotorSlider" Minimum="0" Maximum="100" Value="50"/>
+                        <TextBlock Style="{StaticResource LabelStyle}" Text="Moteur droit"/>
+                        <Slider x:Name="RightMotorSlider" Minimum="0" Maximum="100" Value="50"/>
+                        <Button x:Name="RumbleButton" Margin="0,10,0,0" HorizontalAlignment="Left" Padding="14,6" Content="Tester la vibration"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Réglages dans InputOS -->
+            <Border x:Name="SticksPage" Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TitleStyle}" Text="Axes"/>
+                    <TextBlock Style="{StaticResource HintStyle}" Text="S’applique uniquement dans InputOS : les jeux reçoivent toujours les valeurs d’origine."/>
+                    <!-- Aperçu en direct : point gris = valeur brute, point bleu = valeur corrigée. -->
+                    <UniformGrid x:Name="AxisPreview" Columns="2"/>
+                    <TextBlock x:Name="TriggerPreviewText" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="Zone morte du stick gauche (%)"/>
+                    <Slider x:Name="LeftDeadzoneSlider" Minimum="0" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="Zone morte du stick droit (%)"/>
+                    <Slider x:Name="RightDeadzoneSlider" Minimum="0" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="Courbe de réponse (faites glisser les points pour la personnaliser)"/>
+                    <!-- Un éditeur par stick (CurveEditor). -->
+                    <UniformGrid x:Name="CurveColumns" Columns="2"/>
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="Début de course des gâchettes (%)"/>
+                    <Slider x:Name="TriggerDeadSlider" Minimum="0" Maximum="50" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    <CheckBox x:Name="InvertLeftBox" Margin="0,10,0,0" Content="Inverser l’axe Y du stick gauche"/>
+                    <CheckBox x:Name="InvertRightBox" Margin="0,6,0,0" Content="Inverser l’axe Y du stick droit"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Journal des événements -->
+            <Border x:Name="JournalPage" Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TitleStyle}" Text="Journal"/>
+                    <TextBlock Style="{StaticResource HintStyle}" Text="Événements et modifications de réglages, le plus récent en premier. Un nouveau journal à chaque lancement ; les 30 derniers sont gardés sur ce PC."/>
+                    <ComboBox x:Name="JournalFileBox" Margin="0,0,0,8"/>
+                    <TextBox x:Name="JournalText" IsReadOnly="True" Height="340" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+                    <WrapPanel Margin="0,10,0,0">
+                        <Button x:Name="CopyJournalButton" Margin="0,0,8,0" Padding="14,6" Content="Copier"/>
+                        <Button x:Name="OpenJournalButton" Padding="14,6" Content="Ouvrir le dossier"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Association des boutons et actions spéciales -->
+            <Border x:Name="MappingPage" Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TitleStyle}" Text="Boutons"/>
+                    <TextBlock Style="{StaticResource HintStyle}" Text="Envoie au clavier et à la souris de Windows tant qu’InputOS tourne. Les jeux continuent de recevoir la manette. Pour les touches : cliquez dans le champ puis tapez."/>
+                    <TextBlock x:Name="MappingStatusText" TextWrapping="Wrap" Foreground="{DynamicResource AppAccentBrush}"/>
+                    <StackPanel x:Name="MappingList"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Pavé tactile vers la souris -->
+            <Border x:Name="TouchPage" Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TitleStyle}" Text="Pavé tactile"/>
+                    <TextBlock Style="{StaticResource HintStyle}" Text="Pilote la souris de Windows tant qu’InputOS tourne, même réduit. Les jeux continuent de recevoir le pavé."/>
+                    <TextBlock x:Name="TouchStatusText" TextWrapping="Wrap" Foreground="{DynamicResource AppAccentBrush}" Margin="0,0,0,6"/>
+                    <Border HorizontalAlignment="Center" CornerRadius="10" Background="{DynamicResource AppBackgroundBrush}" BorderThickness="1" BorderBrush="{DynamicResource AppBorderBrush}">
+                        <Canvas x:Name="TouchCanvas" Width="320" Height="180">
+                            <Ellipse x:Name="FingerOne" Width="16" Height="16" Fill="{DynamicResource AppAccentBrush}" Visibility="Collapsed"/>
+                            <Ellipse x:Name="FingerTwo" Width="16" Height="16" Fill="White" Visibility="Collapsed"/>
+                        </Canvas>
+                    </Border>
+                    <StackPanel x:Name="TouchControls">
+                        <CheckBox x:Name="TouchMouseBox" Margin="0,12,0,0" Content="Utiliser le pavé tactile comme souris (appui sur le pavé : clic gauche)"/>
+                        <TextBlock Style="{StaticResource LabelStyle}" Text="Vitesse du pointeur"/>
+                        <Slider x:Name="TouchSpeedSlider" Minimum="10" Maximum="150" Value="50"/>
+                        <CheckBox x:Name="TapBox" Margin="0,8,0,0" Content="Toucher bref : un doigt clic gauche, deux doigts clic droit"/>
+                        <CheckBox x:Name="ScrollBox" Margin="0,6,0,0" Content="Glisser à deux doigts : défilement"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Gyroscope vers la souris -->
+            <Border x:Name="GyroPage" Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TitleStyle}" Text="Gyroscope"/>
+                    <TextBlock Style="{StaticResource HintStyle}" Text="Viser en bougeant la manette : déplace la souris de Windows tant qu’InputOS tourne, même réduit."/>
+                    <TextBlock x:Name="GyroStatusText" TextWrapping="Wrap" Foreground="{DynamicResource AppAccentBrush}" Margin="0,0,0,6"/>
+                    <TextBlock x:Name="GyroValuesText" FontSize="16" FontWeight="SemiBold" Text="—"/>
+                    <StackPanel x:Name="GyroControls">
+                        <TextBlock Style="{StaticResource LabelStyle}" Text="Activation"/>
+                        <ComboBox x:Name="GyroModeBox">
+                            <ComboBoxItem Content="Désactivé"/>
+                            <ComboBoxItem Content="Toujours actif"/>
+                            <ComboBoxItem Content="En maintenant L2"/>
+                            <ComboBoxItem Content="En maintenant R2"/>
+                            <ComboBoxItem Content="En touchant le pavé tactile"/>
+                        </ComboBox>
+                        <TextBlock Style="{StaticResource LabelStyle}" Text="Sensibilité"/>
+                        <Slider x:Name="GyroSpeedSlider" Minimum="10" Maximum="150" Value="50"/>
+                        <CheckBox x:Name="GyroInvertBox" Margin="0,8,0,0" Content="Inverser la visée verticale"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Fréquence -->
+            <Border x:Name="RatePage" Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TitleStyle}" Text="Avancé"/>
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="Nom de la manette"/>
+                    <TextBox x:Name="CustomNameBox" MaxLength="40" Margin="0,0,0,10"/>
+                    <TextBlock Style="{StaticResource LabelStyle}" FontWeight="SemiBold" Text="Fréquence d’interrogation"/>
+                    <TextBlock Style="{StaticResource HintStyle}" Text="USB uniquement. La modification utilise le pilote HIDUSBF et demande les droits administrateur."/>
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="Fréquence mesurée"/>
+                    <TextBlock x:Name="MeasuredRateText" FontSize="20" FontWeight="SemiBold" Text="— Hz"/>
+                    <TextBlock x:Name="MeasuredLatencyText" Text="Latence : 0,000000 ms"
+                               ToolTip="Intervalle moyen entre deux rapports de la manette ; ce n’est pas le délai total jusqu’au jeu."/>
+                    <TextBlock x:Name="RateDetailText" Style="{StaticResource HintStyle}" Margin="0,2,0,0"/>
+                    <TextBlock Style="{StaticResource HintStyle}" Text="Mesure en continu, sans rien envoyer à la manette. Certaines manettes n’envoient des rapports que lorsqu’on les utilise : bougez un stick."/>
+                    <TextBlock x:Name="DriverStatusText" Margin="0,8,0,4" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                    <Button x:Name="DriverPageButton" HorizontalAlignment="Left" Padding="14,6" Margin="0,0,0,4" Content="Page officielle de HIDUSBF"/>
+                    <StackPanel x:Name="RateControls">
+                        <TextBlock Style="{StaticResource LabelStyle}" Text="Fréquence souhaitée"/>
+                        <ComboBox x:Name="RateBox"/>
+                        <TextBlock Style="{StaticResource HintStyle}" Margin="0,6,0,0"
+                                   Text="Au-delà de 1000 Hz, la manette doit être un périphérique USB High-Speed."/>
+                    </StackPanel>
+                    <WrapPanel>
+                        <Button x:Name="ApplyRateButton" Margin="0,0,8,8" Padding="14,6" Content="Appliquer"/>
+                        <Button x:Name="ResetRateButton" Margin="0,0,8,8" Padding="14,6" Content="Réinitialiser la fréquence"/>
+                        <Button x:Name="ResetAllRateButton" Margin="0,0,0,8" Padding="14,6" Content="Tout réinitialiser"/>
+                    </WrapPanel>
+                    <TextBlock Style="{StaticResource HintStyle}" Margin="0,6,0,0"
+                               Text="Secours : lancez « InputOS.exe --reset-frequence », ou décochez la manette dans SETUP.EXE de HIDUSBF puis rebranchez-la."/>
+                </StackPanel>
+            </Border>
+
+
+        </StackPanel>
+    </ScrollViewer>
+    </Grid>
+</UserControl>

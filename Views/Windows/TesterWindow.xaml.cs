@@ -52,6 +52,7 @@ public partial class TesterWindow : Window
 
         controller = selectedController;
         inputProfile = DualSenseProfileService.Load(controller) ?? XboxSeriesProfileService.Load(controller)
+            ?? CompatibleProfileService.Load(controller)
             ?? ControllerLocalProfileService.Load(controller);
         // Lecteur choisi par modèle et connexion (profil connu), sinon lecture Windows brute.
         // Un échec du lecteur spécifique retombe sur la lecture brute (avertissement dans le titre).
@@ -188,20 +189,78 @@ public partial class TesterWindow : Window
     // CONFIGURATION
     // ---------------------------------------------------------------------------
 
-    private const double ButtonWidth = 118;
+    // Toutes les cases font une cellule (58 px + 4 px de marge = colonne de 66 px).
+    private const double ButtonSize = 58;
 
-    private const double ButtonHeight = 92;
+    // Icône agrandie, puis réduite si besoin pour tenir dans la case (badges longs : Options, Create…).
+    private const double IconScale = 1.7;
+
+    private const int LayoutRows = 4;
+    private const int LayoutColumns = 9;
+
+    // Emplacement de chaque commande, comme sur une manette (ligne, colonne) :
+    //  L2  .   .   Create Pavé Options .   .   R2
+    //  L1  ↑   .   .      PS   .       .   △   R1
+    //  ←   .   →   Fn     Share Fn     □   .   ○
+    //  Pal ↓   .   L3     Mic  R3      .   ✕   Pal
+    internal static readonly Dictionary<string, (int Row, int Column)> ButtonSlots = new()
+    {
+        ["LeftTrigger"] = (0, 0), ["MenuLeft"] = (0, 3), ["Touchpad"] = (0, 4), ["MenuRight"] = (0, 5),
+        ["RightTrigger"] = (0, 8),
+        ["LeftShoulder"] = (1, 0), ["DpadUp"] = (1, 1), ["Home"] = (1, 4), ["FaceTop"] = (1, 7),
+        ["RightShoulder"] = (1, 8),
+        ["DpadLeft"] = (2, 0), ["DpadRight"] = (2, 2), ["FnLeft"] = (2, 3), ["Capture"] = (2, 4),
+        ["FnRight"] = (2, 5), ["FaceLeft"] = (2, 6), ["FaceRight"] = (2, 8),
+        ["BackLeft"] = (3, 0), ["DpadDown"] = (3, 1), ["LeftStick"] = (3, 3), ["Microphone"] = (3, 4),
+        ["RightStick"] = (3, 5), ["FaceBottom"] = (3, 7), ["BackRight"] = (3, 8),
+    };
 
 
     // ---------------------------------------------------------------------------
     // LOGIQUE
     // ---------------------------------------------------------------------------
 
+    // Place une case : à son emplacement de manette, sinon à la suite sous la manette.
+    // Manettes sans pavé tactile (Xbox) : View/Menu descendent au centre, à hauteur de LB/RB.
+    internal static readonly Dictionary<string, (int Row, int Column)> NoTouchpadSlots = new()
+    {
+        ["MenuLeft"] = (1, 3), ["MenuRight"] = (1, 5),
+    };
+
+    private void PlaceButton(Border button, string? id, bool hasTouchpad, ref int nextFreeSlot)
+    {
+        (int row, int column) =
+            id != null && !hasTouchpad && NoTouchpadSlots.TryGetValue(id, out var xboxSlot) ? xboxSlot
+            : id != null && ButtonSlots.TryGetValue(id, out var slot) ? slot
+            : (LayoutRows + nextFreeSlot / LayoutColumns, nextFreeSlot++ % LayoutColumns);
+
+        while (ButtonsPanel.RowDefinitions.Count <= row)
+            ButtonsPanel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        Grid.SetRow(button, row);
+        Grid.SetColumn(button, column);
+    }
+
     private void CreateButtonIndicators()
     {
-        ButtonsPanel.Children.Clear();
+        // La croix (AxesDPadGrid) fait partie de la grille : ne retirer que les cases de boutons.
+        foreach (Border indicator in buttonIndicators)
+            ButtonsPanel.Children.Remove(indicator);
 
         buttonIndicators.Clear();
+
+        int nextFreeSlot = 0;
+        bool hasTouchpad = inputProfile?.Buttons.Mappings.Any(m => m.Id == "Touchpad") == true;
+
+        // Noms des gâchettes selon la marque (LT/RT sur Xbox, L2/R2 sinon).
+        bool xbox = controller.HardwareVendorId == 0x045E;
+        LeftTriggerLabel.Text = xbox ? "LT" : "L2";
+        RightTriggerLabel.Text = xbox ? "RT" : "R2";
+
+        // Avec un profil, la croix est montrée par ses 4 boutons ; l'encadré texte ne sert qu'aux manettes sans profil.
+        AxesDPadGrid.Visibility = inputProfile?.Buttons.Mappings.Any(m => m.Id.StartsWith("Dpad", StringComparison.Ordinal)) == true
+            ? Visibility.Collapsed
+            : AxesDPadGrid.Visibility;
 
 
         for (int i = 0; i < (inputProfile?.Buttons.Mappings.Length ?? controller.ButtonCount); i++)
@@ -233,22 +292,49 @@ public partial class TesterWindow : Window
                         buttonText.Text);
 
                 icon.HorizontalAlignment = HorizontalAlignment.Center;
-                icon.Margin = new Thickness(0, 0, 0, 5);
+                icon.LayoutTransform = new System.Windows.Media.ScaleTransform(IconScale, IconScale);
 
-                content.Children.Add(icon);
-                content.Children.Add(buttonText);
+                // Icône seule (réduite si trop large pour la case) ; le nom reste disponible au survol.
+                content.Children.Add(new Viewbox
+                {
+                    Child = icon,
+                    StretchDirection = StretchDirection.DownOnly,
+                    MaxWidth = ButtonSize - 10,
+                    MaxHeight = ButtonSize - 10
+                });
+                content.ToolTip = buttonText.Text;
 
                 buttonContent = content;
+
+                string id = inputProfile.Buttons.Mappings[i].Id;
+                if (id is "LeftTrigger" or "RightTrigger")
+                {
+                    // Jauge derrière l'icône, remplie selon l'enfoncement de la gâchette.
+                    Border gauge = new()
+                    {
+                        Height = 0,
+                        VerticalAlignment = VerticalAlignment.Bottom,
+                        CornerRadius = new CornerRadius(0, 0, 9, 9),
+                        Background = new System.Windows.Media.SolidColorBrush(
+                            System.Windows.Media.Color.FromArgb(0x90, 0x00, 0xC2, 0xFF))
+                    };
+                    if (id == "LeftTrigger") leftTriggerGauge = gauge; else rightTriggerGauge = gauge;
+
+                    Grid layered = new();
+                    layered.Children.Add(gauge);
+                    layered.Children.Add(content);
+                    buttonContent = layered;
+                }
             }
 
 
             Border buttonBorder = new()
             {
-                Width = ButtonWidth,
-                Height = ButtonHeight,
+                Width = ButtonSize,
+                Height = ButtonSize,
 
                 Margin =
-                    new Thickness(5),
+                    new Thickness(4),
 
                 BorderThickness =
                     new Thickness(1),
@@ -275,6 +361,8 @@ public partial class TesterWindow : Window
             buttonIndicators.Add(
                 buttonBorder);
 
+            if (buttonBorder.Visibility == Visibility.Visible)
+                PlaceButton(buttonBorder, inputProfile?.Buttons.Mappings[i].Id, hasTouchpad, ref nextFreeSlot);
 
             ButtonsPanel.Children.Add(
                 buttonBorder);
@@ -302,11 +390,40 @@ public partial class TesterWindow : Window
     // LOGIQUE
     // ---------------------------------------------------------------------------
 
+    // Contenu intégré dans la page « Lectures de la manette » (la fenêtre n'est alors jamais affichée).
+    private FrameworkElement? embeddedContent;
+
+    // shortcut: en mode intégré, les messages d'erreur écrits dans Title ne sont pas visibles ; à afficher dans la page plus tard.
+    internal FrameworkElement DetachContent()
+    {
+        embeddedContent = (FrameworkElement)Content;
+        Content = null;
+        HeaderPanel.Visibility = Visibility.Collapsed; // nom et VID/PID déjà dans la carte de la manette
+        RootPanel.Margin = new Thickness(0);
+        if (embeddedContent is ScrollViewer scroller)
+            scroller.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled; // la page réduit le testeur au lieu de défiler
+        // Les styles locaux de la fenêtre doivent suivre le contenu.
+        embeddedContent.Resources.MergedDictionaries.Add(Resources);
+        return embeddedContent;
+    }
+
+    // Arrêt explicite : Closed n'est pas garanti pour une fenêtre jamais affichée.
+    internal void StopEmbedded()
+    {
+        Closed -= TesterWindow_Closed;
+        TesterWindow_Closed(this, EventArgs.Empty);
+        Close();
+    }
+
     private void InputTimer_Tick(
         object? sender,
         EventArgs e)
     {
-        if (!IsActive)
+        bool active = embeddedContent == null
+            ? IsActive
+            : GetWindow(embeddedContent)?.IsActive == true;
+
+        if (!active)
         {
             CenterStickPoints();
 
@@ -509,8 +626,7 @@ public partial class TesterWindow : Window
                 inputProfile.Buttons.Mappings.FirstOrDefault(m => m.Id == "RightTrigger" && m.InputType == "Axis")?.InputIndex ?? -1);
         if (controller.HardwareVendorId ==
                 MicrosoftVendorId &&
-            controller.HardwareProductId ==
-                XboxEliteSeries2ProductId)
+            controller.HardwareProductId is XboxEliteSeries2ProductId or 0x0B00) // Bluetooth ou câble
         {
             return new ControllerAxisMapping(
                 LeftX: 1,
@@ -590,28 +706,42 @@ public partial class TesterWindow : Window
                 mapping.RightTrigger);
 
 
-        LeftXText.Text =
-            leftX.ToString("0.000");
+        RawSample = (leftX, leftY, rightX, rightY, leftTrigger, rightTrigger);
 
+        AxisSettings s = AxisSettings;
+        var left = AxisSettingsService.Stick(leftX, leftY, s.LeftDeadzone, s.LeftCurve, s.LeftPoints);
+        var right = AxisSettingsService.Stick(rightX, rightY, s.RightDeadzone, s.RightCurve, s.RightPoints);
+        double l2 = AxisSettingsService.Trigger(leftTrigger, s.TriggerStart);
+        double r2 = AxisSettingsService.Trigger(rightTrigger, s.TriggerStart);
 
-        LeftYText.Text =
-            leftY.ToString("0.000");
+        // Avec un réglage actif : « brut → corrigé ».
+        string Show(double raw, double corrected) => s.Corrects
+            ? $"{raw:0.000} → {corrected:0.000}" : raw.ToString("0.000");
 
+        LeftXText.Text = Show(leftX, left.X);
+        LeftYText.Text = Show(leftY, left.Y);
+        RightXText.Text = Show(rightX, right.X);
+        RightYText.Text = Show(rightY, right.Y);
+        LeftTriggerText.Text = Show(leftTrigger, l2).Replace(" → ", Environment.NewLine + "→ ");
+        RightTriggerText.Text = Show(rightTrigger, r2).Replace(" → ", Environment.NewLine + "→ ");
 
-        RightXText.Text =
-            rightX.ToString("0.000");
+        SetGauge(leftTriggerGauge, l2);
+        SetGauge(rightTriggerGauge, r2);
+    }
 
+    // Réglages logiciels appliqués à l'affichage ; la page « Axes » les remplace en direct.
+    internal AxisSettings AxisSettings { get; set; } = new();
 
-        RightYText.Text =
-            rightY.ToString("0.000");
+    internal (double LeftX, double LeftY, double RightX, double RightY, double LeftTrigger, double RightTrigger) RawSample { get; private set; }
 
+    // Jauges analogiques L2/R2 : remplissage depuis le bas de la case.
+    private Border? leftTriggerGauge;
+    private Border? rightTriggerGauge;
 
-        LeftTriggerText.Text =
-            leftTrigger.ToString("0.000");
-
-
-        RightTriggerText.Text =
-            rightTrigger.ToString("0.000");
+    private static void SetGauge(Border? gauge, double value)
+    {
+        if (gauge != null)
+            gauge.Height = Math.Clamp(value, 0, 1) * (ButtonSize - 2);
     }
 
 
@@ -706,6 +836,10 @@ public partial class TesterWindow : Window
         double rightY =
             GetNormalizedStickAxis(
                 mapping.RightY);
+
+
+        (leftX, leftY) = AxisSettingsService.Stick(leftX, leftY, AxisSettings.LeftDeadzone, AxisSettings.LeftCurve, AxisSettings.LeftPoints);
+        (rightX, rightY) = AxisSettingsService.Stick(rightX, rightY, AxisSettings.RightDeadzone, AxisSettings.RightCurve, AxisSettings.RightPoints);
 
 
         if (invertLeftYAxisVisual)

@@ -25,6 +25,14 @@ public class AppSettings
 
     public bool SkipDeleteLogsWarning { get; set; }
 
+    public bool SkipDeleteCustomWarning { get; set; }
+
+
+
+
+    // Barre lumineuse : 5 dernières couleurs choisies (#RRGGBB), la plus récente en premier.
+    public List<string> RecentLightColors { get; set; } = [];
+
 
     // ============================================================================
     // FIN FONCTIONNALITÉ : PARAMÈTRES DE L'APPLICATION

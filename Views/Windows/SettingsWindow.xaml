@@ -6,7 +6,7 @@
         Icon="/InputOS;component/Assets/Icons/iOSBlack.ico"
 
         Width="460"
-        Height="700"
+        Height="840"
 
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
@@ -165,6 +165,11 @@
                           Style="{StaticResource ToggleSwitchStyle}"
                           VerticalAlignment="Center"/>
 
+                <CheckBox x:Name="StartWithWindowsCheckBox"
+                          Content="Démarrer avec Windows, en arrière-plan"
+                          Style="{StaticResource ToggleSwitchStyle}"
+                          Margin="0,12,0,0"/>
+
             </StackPanel>
 
         </Border>
@@ -277,6 +282,23 @@
                             Click="DeleteLogsButton_Click"/>
                 </Grid>
 
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Settings.Cache.Custom}"
+                                   FontWeight="SemiBold"/>
+                        <TextBlock x:Name="CustomSizeText"
+                                   Foreground="{DynamicResource AppSecondaryTextBrush}"/>
+                    </StackPanel>
+                    <Button Grid.Column="1"
+                            Content="{DynamicResource Settings.Cache.Delete}"
+                            Padding="12,4"
+                            Click="DeleteCustomButton_Click"/>
+                </Grid>
+
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -293,6 +315,11 @@
                             Padding="12,4"
                             Click="DeleteSettingsButton_Click"/>
                 </Grid>
+
+                <!-- Visible seulement si InputOS a changé la fréquence d'une manette. -->
+                <Button x:Name="ResetRatesButton" Content="Tout réinitialiser la fréquence des manettes"
+                        Visibility="Collapsed" Margin="0,12,0,0" Padding="12,4" HorizontalAlignment="Left"
+                        Click="ResetRatesButton_Click"/>
 
             </StackPanel>
 

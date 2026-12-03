@@ -19,5 +19,6 @@
     <sys:String x:Key="Settings.Cache.Logs">Journaux Debug</sys:String>
     <sys:String x:Key="Settings.Cache.NoLogs">Aucun journal n'est écrit par l'application.</sys:String>
     <sys:String x:Key="Settings.Cache.Delete">Supprimer</sys:String>
+    <sys:String x:Key="Settings.Cache.Custom">Personnalisations</sys:String>
     <sys:String x:Key="Settings.Cache.Misc">Paramètres divers</sys:String>
 </ResourceDictionary>
