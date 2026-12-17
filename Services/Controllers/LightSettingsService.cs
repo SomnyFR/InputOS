@@ -18,8 +18,7 @@ public static class LightSettingsService
     // Index de la liste « LED joueur » : inchangées, joueurs 1 à 4, éteintes.
     public static readonly byte?[] PlayerPatterns = [null, 0x04, 0x0A, 0x15, 0x1B, 0x00];
 
-    public static string Directory { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "InputOS", "personnalisations");
+    public static string Directory { get; } = DataFolders.Customizations;
 
     private static string FilePath(ushort vendor, ushort product, bool wireless) =>
         Path.Combine(Directory, $"{vendor:X4}_{product:X4}_{(wireless ? "SansFil" : "USB")}.json");

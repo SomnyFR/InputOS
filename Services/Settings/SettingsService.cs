@@ -17,10 +17,7 @@ public static class SettingsService
     // ---------------------------------------------------------------------------
 
     private static readonly string SettingsDirectory =
-        Path.Combine(
-            Environment.GetFolderPath(
-                Environment.SpecialFolder.ApplicationData),
-            "InputOS");
+        DataFolders.Settings;
 
     private static readonly string SettingsFilePath =
         Path.Combine(

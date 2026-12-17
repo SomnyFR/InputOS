@@ -11,8 +11,7 @@ public static class DiagnosticLogService
     private const int MaxLines = 200;
 
     // Une ligne par tentative : date, VID:PID, résultat. Jamais de nom de compte, de chemin de périphérique, de jeton ni d'IP.
-    public static readonly string LogPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "InputOS", "diagnostic-log.txt");
+    public static readonly string LogPath = Path.Combine(DataFolders.Logs, "diagnostic-log.txt");
 
     public static void Append(ushort vendorId, ushort productId, string result)
     {

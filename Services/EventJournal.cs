@@ -16,8 +16,7 @@ public static class EventJournal
     private static readonly object gate = new();
     private static string? currentFile;
 
-    public static string Directory { get; set; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "InputOS", "journaux");
+    public static string Directory { get; set; } = Path.Combine(DataFolders.Logs, "journaux");
 
     // Peut être déclenché hors du fil de l'interface.
     public static event Action? Changed;
