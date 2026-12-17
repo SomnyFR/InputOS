@@ -236,9 +236,7 @@ public partial class ControllerSuggestionWindow
         imageHighlighters = null;
 
         // DualSense, DualShock 4 et Xbox : schéma en calques d'images si elles sont présentes, sinon dessin vectoriel.
-        if ((DualSenseImageDiagram.TryCreate(PendingConfiguration!.Name) as LayeredControllerDiagram ??
-            DualShock4ImageDiagram.TryCreate(PendingConfiguration.Name) as LayeredControllerDiagram ??
-            XboxImageDiagram.TryCreate(PendingConfiguration.Name)) is { } imageDiagram)
+        if (LayeredControllerDiagram.TryCreate(PendingConfiguration!.Name) is { } imageDiagram)
         {
             ControllerButtonDiagram.Children.Clear();
             double scale = Math.Min(
@@ -279,7 +277,7 @@ public partial class ControllerSuggestionWindow
             pair.Value.SetResourceReference(Border.BackgroundProperty, active ? "AppAccentBrush" : "AppPanelBrush");
             pair.Value.SetResourceReference(Border.BorderBrushProperty, active ? "AppAccentBrush" : "AppForegroundBrush");
             var label = (TextBlock)pair.Value.Child;
-            if (active) label.Foreground = Brushes.White;
+            if (active) label.SetResourceReference(TextBlock.ForegroundProperty, "AppOnAccentBrush");
             else if (pair.Value.Tag is System.Windows.Media.Brush color) label.Foreground = color;
             else label.SetResourceReference(TextBlock.ForegroundProperty, "AppForegroundBrush");
         }

@@ -81,8 +81,8 @@ public sealed class CurveEditor : StackPanel
         {
             Margin = new Thickness(0, 8, 0, 0),
             Padding = new Thickness(8),
-            CornerRadius = new CornerRadius(10),
-            Background = Resource("AppBackgroundBrush"),
+            CornerRadius = new CornerRadius(16),
+            Background = Resource("AppWellBrush"),
             HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
             Child = canvas
         });

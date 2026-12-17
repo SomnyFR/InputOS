@@ -85,6 +85,7 @@ public partial class ControllerSuggestionWindow : Window
 
 
         InitializeComponent();
+        MainWindow.FitToScreen(this);
         ControllerTypeIllustrationService.UpdateImage(OtherHardwareImage, "Other");
 
 

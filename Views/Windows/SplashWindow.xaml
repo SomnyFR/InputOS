@@ -1,0 +1,52 @@
+<Window x:Class="InputOS.SplashWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="InputOS"
+        Width="360"
+        Height="180"
+        WindowStyle="None"
+        Background="{DynamicResource AppWindowBrush}"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        Focusable="False"
+        IsHitTestVisible="False"
+        Topmost="True">
+
+    <!-- FONCTIONNALITÉ : FENÊTRE DE LANCEMENT (aucune interaction) -->
+    <Grid>
+
+        <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <Grid.Resources>
+                <Style TargetType="TextBlock">
+                    <Setter Property="FontFamily" Value="Bahnschrift, Segoe UI"/>
+                    <Setter Property="FontWeight" Value="Bold"/>
+                    <Setter Property="FontSize" Value="64"/>
+                </Style>
+            </Grid.Resources>
+
+            <!-- La place de « Input » est réservée (« OS » ne bouge jamais) et découpe le mot tant qu'il n'est pas sorti. -->
+            <Grid ClipToBounds="True">
+                <TextBlock x:Name="PrefixText"
+                           Text="Input"
+                           Foreground="{DynamicResource AppForegroundBrush}">
+                    <TextBlock.RenderTransform>
+                        <TranslateTransform x:Name="PrefixSlide" X="1000"/>
+                    </TextBlock.RenderTransform>
+                </TextBlock>
+            </Grid>
+
+            <TextBlock Grid.Column="1" Text="OS" Foreground="{DynamicResource AppPrimaryBrush}"/>
+
+        </Grid>
+
+    </Grid>
+
+</Window>

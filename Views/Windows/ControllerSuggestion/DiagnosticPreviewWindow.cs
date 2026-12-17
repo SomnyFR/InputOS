@@ -16,8 +16,7 @@ public sealed class DiagnosticPreviewWindow : Window
         Title = Tr("Aperçu du diagnostic");
         Width = 640; Height = 560; MinWidth = 420; MinHeight = 360;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        SetResourceReference(BackgroundProperty, "AppBackgroundBrush");
-        SetResourceReference(ForegroundProperty, "AppForegroundBrush");
+        Style = (Style)FindResource("AppWindowStyle");
 
         var intro = new TextBlock
         {
@@ -29,18 +28,15 @@ public sealed class DiagnosticPreviewWindow : Window
             Text = json, IsReadOnly = true, FontFamily = new System.Windows.Media.FontFamily("Consolas"),
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto
         };
-        box.SetResourceReference(BackgroundProperty, "AppPanelBrush");
-        box.SetResourceReference(ForegroundProperty, "AppForegroundBrush");
-        box.SetResourceReference(BorderBrushProperty, "AppBorderBrush");
 
-        var send = new System.Windows.Controls.Button { Content = Tr("Envoyer"), Padding = new Thickness(16, 8, 16, 8), Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
-        var cancel = new System.Windows.Controls.Button { Content = Tr("Annuler"), Padding = new Thickness(16, 8, 16, 8), IsCancel = true };
+        var send = new System.Windows.Controls.Button { Content = Tr("Envoyer"), MinWidth = 110, Margin = new Thickness(10, 0, 0, 0), IsDefault = true, Style = (Style)FindResource("AppPrimaryButtonStyle") };
+        var cancel = new System.Windows.Controls.Button { Content = Tr("Annuler"), MinWidth = 110, IsCancel = true };
         send.Click += (_, _) => DialogResult = true;
-        var buttons = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, HorizontalAlignment = System.Windows.HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
-        buttons.Children.Add(send);
+        var buttons = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, HorizontalAlignment = System.Windows.HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
         buttons.Children.Add(cancel);
+        buttons.Children.Add(send);
 
-        var grid = new Grid { Margin = new Thickness(16) };
+        var grid = new Grid { Margin = new Thickness(26, 20, 26, 24) };
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         grid.RowDefinitions.Add(new RowDefinition());
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });

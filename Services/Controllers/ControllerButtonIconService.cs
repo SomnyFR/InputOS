@@ -19,7 +19,7 @@ public static class ControllerButtonIconService
 
     private const double IconSize = 30;
 
-    private static readonly Brush LightBrush = Freeze("#EDEEF0");
+    private static readonly Brush LightBrush = Freeze("#F6F1FF");
 
     public static FrameworkElement Create(
         string id,
@@ -152,8 +152,8 @@ public static class ControllerButtonIconService
             MinWidth = IconSize,
             Height = 24,
             Padding = new Thickness(7, 0, 7, 0),
-            CornerRadius = new CornerRadius(7),
-            Background = Freeze("#3A4150"),
+            CornerRadius = new CornerRadius(8),
+            Background = Freeze("#2EFFFFFF"),
             HorizontalAlignment = HorizontalAlignment.Center,
             Child =
                 new TextBlock

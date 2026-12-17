@@ -20,9 +20,9 @@ namespace InputOS.Services;
 public static class ControllerTypeIllustrationService
 {
     // Mêmes valeurs que App.xaml (AppCardHoverBrush, AppSecondaryTextBrush, AppAccentBrush).
-    private static readonly Brush Fill = Frozen(Color.FromRgb(0x2A, 0x2D, 0x35));
-    private static readonly Brush Line = Frozen(Color.FromRgb(0x9A, 0xA1, 0xAC));
-    private static readonly Brush Accent = Frozen(Color.FromRgb(0x00, 0xC2, 0xFF));
+    private static readonly Brush Fill = Frozen(Color.FromRgb(0x2E, 0x19, 0x57));
+    private static readonly Brush Line = Frozen(Color.FromRgb(0xC6, 0xB6, 0xE8));
+    private static readonly Brush Accent = Frozen(Color.FromRgb(0xD6, 0x5C, 0xFF));
 
     private static readonly Dictionary<string, ImageSource> cache = new();
 

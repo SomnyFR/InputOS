@@ -10,14 +10,13 @@
 
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
+        Style="{StaticResource AppWindowStyle}">
 
-        Background="{DynamicResource AppBackgroundBrush}"
-        Foreground="{DynamicResource AppForegroundBrush}">
-
-    <StackPanel Margin="24">
+    <StackPanel Margin="26,20,26,24">
 
         <TextBlock x:Name="MessageText"
                    TextWrapping="Wrap"
+                   FontSize="15"
                    FontWeight="SemiBold"
                    Margin="0,0,0,8"/>
 
@@ -28,20 +27,21 @@
 
         <CheckBox x:Name="DoNotShowCheckBox"
                   Content="Ne plus afficher ce message"
-                  Foreground="{DynamicResource AppForegroundBrush}"
-                  Margin="0,0,0,20"/>
+                  Margin="0,0,0,4"/>
 
         <StackPanel Orientation="Horizontal"
+                    Margin="0,18,0,0"
                     HorizontalAlignment="Right">
 
             <Button Content="Retour"
-                    Padding="16,4"
+                    MinWidth="110"
                     Margin="0,0,10,0"
                     IsCancel="True"
                     IsDefault="True"/>
 
             <Button Content="Continuer"
-                    Padding="16,4"
+                    MinWidth="110"
+                    Style="{StaticResource AppPrimaryButtonStyle}"
                     Click="ContinueButton_Click"/>
 
         </StackPanel>

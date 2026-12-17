@@ -27,6 +27,18 @@ public static class ButtonMappingService
         "L1", "R1", "L2", "R2", "L3", "R3", "Create", "Options", "PS", "Touchpad", "Mic"
     ];
 
+    // Page « Boutons » ouverte : un appui y choisit le bouton à régler et n'envoie rien (un « Entrée » ou un clic
+    // agirait sur la page). La page renouvelle la pause sans cesse : fermée, les actions reprennent d'elles-mêmes.
+    private static long pausedUntil;
+
+    public static bool Paused => Environment.TickCount64 < Volatile.Read(ref pausedUntil);
+
+    public static void Pause() => Volatile.Write(ref pausedUntil, Environment.TickCount64 + 500);
+
+    private static readonly Dictionary<string, ButtonAction> NoActions = [];
+
+    public static Dictionary<string, ButtonAction> Effective(Dictionary<string, ButtonAction> actions) => Paused ? NoActions : actions;
+
     private static string FilePath(ushort vendor, ushort product, bool wireless) => Path.Combine(
         LightSettingsService.Directory, $"{vendor:X4}_{product:X4}_{(wireless ? "SansFil" : "USB")}_buttons.json");
 

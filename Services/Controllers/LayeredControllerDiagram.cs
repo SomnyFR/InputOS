@@ -12,7 +12,7 @@ using Rectangle = System.Windows.Shapes.Rectangle;
 namespace InputOS.Services;
 
 // Base des schémas de manette en calques d'images (principe de gamepad.e7d.io) : un fond, des feuilles de sprites
-// découpées à la position CSS d'origine, et un remplissage bleu pour chaque commande demandée ou appuyée.
+// découpées à la position CSS d'origine, et un remplissage violet pour chaque commande demandée ou appuyée.
 public abstract class LayeredControllerDiagram
 {
     // ============================================================================
@@ -28,7 +28,37 @@ public abstract class LayeredControllerDiagram
     // Identifiant de commande (FaceBottom, DpadUp, LeftTrigger…) -> allume ou éteint la commande.
     public Dictionary<string, Action<bool>> Highlighters { get; } = new();
 
-    protected static readonly Brush Accent = Freeze(Color.FromRgb(0x00, 0xC2, 0xFF));
+    private readonly Dictionary<string, (FrameworkElement Layer, double Strongest)> glows = new();
+
+    // Déplacement des calques visibles : le testeur bouge les sticks du dessin avec ceux de la manette.
+    public Dictionary<string, TranslateTransform> Offsets { get; } = new();
+
+    // Schéma du modèle, ou null s'il n'en existe pas.
+    public static LayeredControllerDiagram? TryCreate(string model) =>
+        DualSenseImageDiagram.TryCreate(model) as LayeredControllerDiagram ??
+        DualShock4ImageDiagram.TryCreate(model) as LayeredControllerDiagram ??
+        XboxImageDiagram.TryCreate(model);
+
+    protected static readonly Brush Accent = Freeze(Color.FromRgb(0xD6, 0x5C, 0xFF));
+
+    // Éclairage d'une commande, de 0 (éteinte) à 1 (appuyée) : enfoncement d'une gâchette, bouton choisi ou associé.
+    public void SetGlow(string id, double level)
+    {
+        if (glows.TryGetValue(id, out var glow)) glow.Layer.Opacity = Math.Clamp(level, 0, 1) * glow.Strongest;
+    }
+
+    // Emplacement d'une commande sur le schéma.
+    public Rect Bounds(string id)
+    {
+        FrameworkElement layer = glows[id].Layer;
+        return new Rect(Canvas.GetLeft(layer), Canvas.GetTop(layer), layer.Width, layer.Height);
+    }
+
+    private void Register(string id, FrameworkElement layer, double strongest)
+    {
+        glows[id] = (layer, strongest);
+        Highlighters[id] = active => SetGlow(id, active ? 1 : 0);
+    }
 
     protected LayeredControllerDiagram(
         double width,
@@ -98,7 +128,7 @@ public abstract class LayeredControllerDiagram
         return rectangle;
     }
 
-    // Même silhouette que la découpe d'origine, remplie en bleu : toutes les commandes s'allument de la même couleur.
+    // Même silhouette que la découpe d'origine, remplie en violet : toutes les commandes s'allument de la même couleur.
     private static Rectangle Blue(
         Rectangle sprite)
     {
@@ -120,7 +150,7 @@ public abstract class LayeredControllerDiagram
         return blue;
     }
 
-    // Calque invisible au repos (gâchette, pare-chocs, Create…) : il apparaît en bleu quand la commande est active.
+    // Calque invisible au repos (gâchette, pare-chocs, Create…) : il apparaît en violet quand la commande est active.
     protected void AddVisibility(
         string id,
         Rectangle? layer,
@@ -131,10 +161,10 @@ public abstract class LayeredControllerDiagram
         Rectangle blue = Blue(layer);
 
         Root.Children.Add(blue);
-        Highlighters[id] = active => blue.Opacity = active ? glow : 0;
+        Register(id, blue, glow);
     }
 
-    // Calque toujours visible (bouton, stick) : un remplissage bleu s'ajoute par-dessus quand la commande est active.
+    // Calque toujours visible (bouton, stick) : un remplissage violet s'ajoute par-dessus quand la commande est active.
     protected void AddSprite(
         string id,
         Rectangle? idle,
@@ -142,11 +172,12 @@ public abstract class LayeredControllerDiagram
     {
         if (idle == null) return;
 
+        idle.RenderTransform = Offsets[id] = new TranslateTransform(); // repris par le remplissage
         Rectangle pressed = Blue(idle);
 
         Root.Children.Add(idle);
         Root.Children.Add(pressed);
-        Highlighters[id] = active => pressed.Opacity = active ? glow : 0;
+        Register(id, pressed, glow);
     }
 
     protected void AddShape(
@@ -157,14 +188,14 @@ public abstract class LayeredControllerDiagram
     {
         shape.Stroke = Accent;
         shape.StrokeThickness = 6;
-        shape.Fill = Freeze(Color.FromArgb(0x70, 0x00, 0xC2, 0xFF));
+        shape.Fill = Freeze(Color.FromArgb(0x70, 0xD6, 0x5C, 0xFF));
         shape.Opacity = 0;
 
         Canvas.SetLeft(shape, left);
         Canvas.SetTop(shape, top);
 
         Root.Children.Add(shape);
-        Highlighters[id] = active => shape.Opacity = active ? 1 : 0;
+        Register(id, shape, 1);
     }
 
     private static double Mod(

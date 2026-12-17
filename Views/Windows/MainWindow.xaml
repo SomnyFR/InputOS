@@ -9,204 +9,136 @@
         Title="InputOS"
         Icon="/InputOS;component/Assets/Icons/iOSBlack.ico"
         Width="1200"
-        Height="720"
-        MinWidth="960"
-        MinHeight="560"
+        Height="800"
+        MinWidth="640"
+        MinHeight="360"
         WindowStartupLocation="CenterScreen"
-
-        Background="{DynamicResource AppBackgroundBrush}"
-        Foreground="{DynamicResource AppForegroundBrush}">
+        Style="{StaticResource AppWindowStyle}">
 
     <Window.Resources>
+
+        <BooleanToVisibilityConverter x:Key="VisibleIfTrue"/>
 
         <!-- =====================================================================
              STYLE
              ===================================================================== -->
 
-        <Style x:Key="NavButtonStyle"
-               TargetType="Button"
-               BasedOn="{StaticResource {x:Type Button}}">
+        <!-- Informations d'une carte : libellé à gauche, valeur alignée à droite. -->
+        <Style x:Key="InformationLabelStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Margin" Value="0,0,8,3"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppSecondaryTextBrush}"/>
+        </Style>
 
-            <Setter Property="Background"
-                    Value="Transparent"/>
-
-            <Setter Property="BorderThickness"
-                    Value="0"/>
-
-            <Setter Property="Padding"
-                    Value="14,11"/>
-
-            <Setter Property="Margin"
-                    Value="0,0,0,4"/>
-
-            <Setter Property="HorizontalContentAlignment"
-                    Value="Left"/>
-
+        <Style x:Key="InformationValueStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Margin" Value="0,0,0,3"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="TextAlignment" Value="Right"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
 
 
-        <Style x:Key="NavGlyphStyle"
-               TargetType="TextBlock">
-
-            <Setter Property="FontFamily"
-                    Value="Segoe MDL2 Assets"/>
-
-            <Setter Property="FontSize"
-                    Value="16"/>
-
-            <Setter Property="Width"
-                    Value="28"/>
-
-            <Setter Property="Foreground"
-                    Value="{DynamicResource AppAccentBrush}"/>
-
-            <Setter Property="VerticalAlignment"
-                    Value="Center"/>
-
-        </Style>
-
-
-        <Style x:Key="CardStyle"
-               TargetType="Border">
-
-            <Setter Property="Background"
-                    Value="{DynamicResource AppCardBrush}"/>
-
-            <Setter Property="CornerRadius"
-                    Value="14"/>
-
-            <Setter Property="Padding"
-                    Value="22"/>
-
-        </Style>
-
-
-        <Style x:Key="SectionTitleStyle"
-               TargetType="TextBlock">
-
-            <Setter Property="FontSize"
-                    Value="12"/>
-
-            <Setter Property="FontWeight"
-                    Value="SemiBold"/>
-
-            <Setter Property="Foreground"
-                    Value="{DynamicResource AppSecondaryTextBrush}"/>
-
-            <Setter Property="Margin"
-                    Value="0,0,0,16"/>
-
-        </Style>
-
-
-        <Style x:Key="InformationLabelStyle"
-               TargetType="TextBlock">
-
-            <Setter Property="Margin"
-                    Value="0,0,12,12"/>
-
-            <Setter Property="Foreground"
-                    Value="{DynamicResource AppSecondaryTextBrush}"/>
-
-        </Style>
-
-
-        <Style x:Key="InformationValueStyle"
-               TargetType="TextBlock">
-
-            <Setter Property="Margin"
-                    Value="0,0,0,12"/>
-
-            <Setter Property="FontWeight"
-                    Value="SemiBold"/>
-
-            <Setter Property="TextWrapping"
-                    Value="Wrap"/>
-
-        </Style>
-
-
-        <!-- Chaque manette est une carte verticale : nom en haut, image dessous. -->
+        <!-- Chaque manette est une carte : au survol (ou au focus clavier) elle s'agrandit vers le bas avec les infos. -->
         <Style TargetType="TreeViewItem">
 
-            <Setter Property="Foreground"
-                    Value="{DynamicResource AppForegroundBrush}"/>
+            <EventSetter Event="Mouse.MouseEnter" Handler="Card_MouseEnter"/>
+            <EventSetter Event="Mouse.MouseLeave" Handler="Card_MouseLeave"/>
+            <EventSetter Event="Keyboard.GotKeyboardFocus" Handler="Card_GotKeyboardFocus"/>
+            <EventSetter Event="Keyboard.LostKeyboardFocus" Handler="Card_LostKeyboardFocus"/>
 
-            <Setter Property="Background"
-                    Value="Transparent"/>
-
-            <Setter Property="Margin"
-                    Value="0,0,16,16"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppForegroundBrush}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
 
             <Setter Property="ItemsPanel">
-
                 <Setter.Value>
-
                     <ItemsPanelTemplate>
-
-                        <WrapPanel/>
-
+                        <WrapPanel HorizontalAlignment="Center"/>
                     </ItemsPanelTemplate>
-
                 </Setter.Value>
-
             </Setter>
 
             <Setter Property="Template">
-
                 <Setter.Value>
-
                     <ControlTemplate TargetType="TreeViewItem">
 
                         <StackPanel>
 
-                            <Border x:Name="CardBorder"
-                                    Width="210"
-                                    Height="240"
-                                    Background="{DynamicResource AppCardBrush}"
-                                    CornerRadius="14"
-                                    Padding="20,18"
-                                    BorderThickness="2"
-                                    BorderBrush="Transparent">
+                            <!-- Marges : place de l'ombre autour de la carte. -->
+                            <Grid x:Name="Card"
+                                  Width="190"
+                                  Margin="15,22,15,32"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Top">
 
-                                <Grid>
+                                <local:GlassBorder Style="{StaticResource AppCardStyle}"
+                                                   Margin="0"
+                                                   Padding="15,13">
 
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="*"/>
-                                    </Grid.RowDefinitions>
+                                    <StackPanel>
 
-                                    <!-- Nom sur deux lignes au plus, puis ellipse ; le nom complet est dans l'info-bulle. -->
-                                    <TextBlock Text="{TemplateBinding Header}"
-                                               ToolTip="{TemplateBinding Header}"
-                                               Foreground="White"
-                                               FontWeight="Bold"
-                                               FontSize="18"
-                                               TextWrapping="Wrap"
-                                               TextTrimming="CharacterEllipsis"
-                                               MaxHeight="50"/>
+                                        <Grid x:Name="CardTop" Height="190">
 
-                                    <Image x:Name="CardImage"
-                                           Grid.Row="1"
-                                           Source="{Binding (local:MainWindow.CardImage), RelativeSource={RelativeSource TemplatedParent}}"
-                                           Stretch="Uniform"
-                                           VerticalAlignment="Center"
-                                           Margin="0,10,0,0"/>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="*"/>
+                                            </Grid.RowDefinitions>
 
-                                    <TextBlock x:Name="GenericControllerGlyph"
-                                               Grid.Row="1"
-                                               Visibility="Collapsed"
-                                               Text="&#xE7FC;"
-                                               FontFamily="Segoe MDL2 Assets"
-                                               FontSize="80"
-                                               Foreground="{DynamicResource AppSecondaryTextBrush}"
-                                               HorizontalAlignment="Center"
-                                               VerticalAlignment="Center"
-                                               Margin="0,10,0,0"/>
+                                            <!-- Nom sur deux lignes au plus, puis ellipse ; le nom complet est dans l'info-bulle. -->
+                                            <TextBlock x:Name="CardName"
+                                                       Text="{TemplateBinding Header}"
+                                                       ToolTip="{TemplateBinding Header}"
+                                                       FontWeight="SemiBold"
+                                                       FontSize="15"
+                                                       TextAlignment="Center"
+                                                       TextWrapping="Wrap"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       MaxHeight="42"/>
 
-                                </Grid>
+                                            <Image x:Name="CardImage"
+                                                   Grid.Row="1"
+                                                   Source="{Binding (local:MainWindow.CardImage), RelativeSource={RelativeSource TemplatedParent}}"
+                                                   Stretch="Uniform"
+                                                   RenderOptions.BitmapScalingMode="HighQuality"
+                                                   RenderTransformOrigin="0.5,0.5"
+                                                   VerticalAlignment="Center"
+                                                   Margin="4,6,4,0">
+                                                <Image.RenderTransform>
+                                                    <ScaleTransform/>
+                                                </Image.RenderTransform>
+                                            </Image>
 
-                            </Border>
+                                            <TextBlock x:Name="GenericControllerGlyph"
+                                                       Grid.Row="1"
+                                                       Visibility="Collapsed"
+                                                       Text="&#xE7FC;"
+                                                       FontFamily="Segoe MDL2 Assets"
+                                                       FontSize="64"
+                                                       Foreground="{DynamicResource AppSecondaryTextBrush}"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center"
+                                                       Margin="0,6,0,0"/>
+
+                                        </Grid>
+
+                                        <!-- Reçoit le panneau d'informations pendant le survol. -->
+                                        <Decorator x:Name="DetailsHost" MaxHeight="0" ClipToBounds="True"/>
+
+                                    </StackPanel>
+
+                                </local:GlassBorder>
+
+                                <!-- Surbrillance du verre, animée avec l'ouverture de la carte. -->
+                                <Border x:Name="CardLight"
+                                        Background="#12FFFFFF"
+                                        BorderBrush="#B0FFFFFF"
+                                        BorderThickness="1"
+                                        CornerRadius="22"
+                                        IsHitTestVisible="False"
+                                        Opacity="0"/>
+
+                            </Grid>
 
                             <ItemsPresenter x:Name="ItemsHost"/>
 
@@ -214,75 +146,27 @@
 
                         <ControlTemplate.Triggers>
 
-                            <Trigger SourceName="CardBorder"
-                                     Property="IsMouseOver"
-                                     Value="True">
-
-                                <Setter TargetName="CardBorder"
-                                        Property="Background"
-                                        Value="{DynamicResource AppCardHoverBrush}"/>
-
-                            </Trigger>
-
-                            <Trigger Property="IsSelected"
-                                     Value="True">
-
-                                <Setter TargetName="CardBorder"
-                                        Property="BorderBrush"
-                                        Value="{DynamicResource AppAccentBrush}"/>
-
-                            </Trigger>
-
                             <!-- Pas d'illustration pour ce modèle : icône générique. -->
-                            <Trigger Property="local:MainWindow.CardImage"
-                                     Value="{x:Null}">
-
-                                <Setter TargetName="GenericControllerGlyph"
-                                        Property="Visibility"
-                                        Value="Visible"/>
-
+                            <Trigger Property="local:MainWindow.CardImage" Value="{x:Null}">
+                                <Setter TargetName="GenericControllerGlyph" Property="Visibility" Value="Visible"/>
                             </Trigger>
 
-                            <!-- Sans manette associée (groupe « Manettes », message vide) : simple texte, pas de carte. -->
-                            <Trigger Property="Tag"
-                                     Value="{x:Null}">
+                            <!-- Sans manette associée (message « aucune manette ») : carte inerte. -->
+                            <Trigger Property="Tag" Value="{x:Null}">
+                                <Setter Property="Focusable" Value="False"/>
+                                <Setter TargetName="Card" Property="IsHitTestVisible" Value="False"/>
+                                <Setter TargetName="CardName" Property="Foreground" Value="{DynamicResource AppSecondaryTextBrush}"/>
+                            </Trigger>
 
-                                <Setter TargetName="CardBorder"
-                                        Property="Width"
-                                        Value="NaN"/>
-
-                                <Setter TargetName="CardBorder"
-                                        Property="Height"
-                                        Value="NaN"/>
-
-                                <Setter TargetName="CardBorder"
-                                        Property="Background"
-                                        Value="Transparent"/>
-
-                                <Setter TargetName="CardBorder"
-                                        Property="Padding"
-                                        Value="0,0,0,8"/>
-
-                                <!-- Titre non cliquable : ni sélection, ni contour. -->
-                                <Setter TargetName="CardBorder"
-                                        Property="IsHitTestVisible"
-                                        Value="False"/>
-
-                                <Setter Property="Focusable"
-                                        Value="False"/>
-
-                                <Setter TargetName="GenericControllerGlyph"
-                                        Property="Visibility"
-                                        Value="Collapsed"/>
-
+                            <!-- Groupe « Manettes » : ses cartes suffisent, pas de titre. -->
+                            <Trigger Property="HasItems" Value="True">
+                                <Setter TargetName="Card" Property="Visibility" Value="Collapsed"/>
                             </Trigger>
 
                         </ControlTemplate.Triggers>
 
                     </ControlTemplate>
-
                 </Setter.Value>
-
             </Setter>
 
         </Style>
@@ -290,79 +174,18 @@
     </Window.Resources>
 
 
+    <!-- Tout le contenu suit la taille de la fenêtre (voir FitToWindow). -->
+    <Grid x:Name="WindowArea" SizeChanged="WindowArea_SizeChanged">
     <Grid>
+
+        <Grid.LayoutTransform>
+            <ScaleTransform x:Name="WindowZoom"/>
+        </Grid.LayoutTransform>
 
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="230"/>
-            <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
-
-
-        <!-- =========================================================================
-             FONCTIONNALITÉ : BARRE LATÉRALE (ACTIONS)
-             ========================================================================= -->
-
-        <Border Grid.Row="0"
-                Grid.Column="0"
-                Background="#101216"
-                Padding="18,26,18,18">
-
-            <StackPanel>
-
-                <TextBlock Text="InputOS"
-                           FontSize="26"
-                           FontWeight="Bold"
-                           Foreground="White"/>
-
-                <TextBlock Text="Détection et test de manettes"
-                           Margin="0,2,0,32"
-                           TextWrapping="Wrap"
-                           Foreground="{DynamicResource AppSecondaryTextBrush}"/>
-
-
-                <Button Style="{StaticResource NavButtonStyle}"
-                        Click="RefreshButton_Click">
-
-                    <StackPanel Orientation="Horizontal">
-
-                        <TextBlock Text="&#xE72C;"
-                                   Style="{StaticResource NavGlyphStyle}"/>
-
-                        <TextBlock Text="Actualiser"/>
-
-                    </StackPanel>
-
-                </Button>
-
-
-
-
-                <Button Style="{StaticResource NavButtonStyle}"
-                        Click="SettingsButton_Click">
-
-                    <StackPanel Orientation="Horizontal">
-
-                        <TextBlock Text="&#xE713;"
-                                   Style="{StaticResource NavGlyphStyle}"/>
-
-                        <TextBlock Text="Paramètres"/>
-
-                    </StackPanel>
-
-                </Button>
-
-            </StackPanel>
-
-        </Border>
-
-        <!-- =========================================================================
-             FIN FONCTIONNALITÉ : BARRE LATÉRALE (ACTIONS)
-             ========================================================================= -->
 
 
         <!-- =========================================================================
@@ -371,122 +194,98 @@
 
         <Grid x:Name="HomeContent"
               Grid.Row="0"
-              Grid.Column="1"
-              Margin="32,28,32,20">
+              Margin="24,16,24,0"
+              SizeChanged="HomeContent_SizeChanged">
 
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="24"/>
-                <ColumnDefinition Width="340"/>
-            </Grid.ColumnDefinitions>
+            <!-- Ligne du milieu = hauteur d'une carte fermée : elle reste en place et s'agrandit vers le bas.
+                 Hauteur de la première ligne : voir ArrangeHome.
+                 La liste remonte de la marge haute des cartes (22, place de leur ombre). -->
+            <Grid.RowDefinitions>
+                <RowDefinition x:Name="HomeTopRow"/>
+                <RowDefinition Height="218"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
 
+            <StackPanel Grid.RowSpan="3" VerticalAlignment="Top" HorizontalAlignment="Left">
 
-            <!-- =====================================================================
-                 LISTE DES MANETTES
-                 ===================================================================== -->
-
-            <Grid Grid.Column="0">
-
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                </Grid.RowDefinitions>
-
-                <StackPanel Margin="0,0,0,22">
-
-                    <TextBlock Text="Mes manettes"
-                               FontSize="30"
-                               FontWeight="Bold"
-                               Foreground="White"/>
-
-                    <TextBlock Text="Sélectionnez une manette pour afficher ses informations."
-                               Margin="0,4,0,0"
-                               Foreground="{DynamicResource AppSecondaryTextBrush}"/>
-
-                    <ProgressBar x:Name="RefreshProgressBar"
-                                 IsIndeterminate="True"
-                                 Visibility="Collapsed"
-                                 Height="3"
-                                 Margin="0,14,0,0"
-                                 BorderThickness="0"
-                                 Background="Transparent"
-                                 Foreground="{DynamicResource AppAccentBrush}"/>
-
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="Actualiser" MinWidth="100" Click="RefreshButton_Click"/>
+                    <Button Content="Paramètres" MinWidth="100" Margin="10,0,0,0" Click="SettingsButton_Click"/>
                 </StackPanel>
 
+                <ProgressBar x:Name="RefreshProgressBar"
+                             IsIndeterminate="True"
+                             Visibility="Collapsed"
+                             Height="4"
+                             Margin="2,12,2,0"/>
 
-                <TreeView x:Name="DeviceTreeView"
-                          Grid.Row="1"
-                          Background="Transparent"
-                          Foreground="{DynamicResource AppForegroundBrush}"
-                          BorderThickness="0"
-                          SelectedItemChanged="DeviceTreeView_SelectedItemChanged"/>
+            </StackPanel>
 
-            </Grid>
+            <TreeView x:Name="DeviceTreeView"
+                      Grid.Row="1"
+                      Grid.RowSpan="2"
+                      VerticalAlignment="Top"
+                      Margin="0,-22,0,0"
+                      Padding="0"
+                      Background="Transparent"
+                      Foreground="{DynamicResource AppForegroundBrush}"
+                      BorderThickness="0"
+                      KeyboardNavigation.TabNavigation="Continue"
+                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                      SelectedItemChanged="DeviceTreeView_SelectedItemChanged"/>
 
+            <!-- Serveur Discord : logo, nom et nombre de membres. -->
+            <Button Grid.RowSpan="3"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Bottom"
+                    Background="#5865F2"
+                    Foreground="White"
+                    AutomationProperties.Name="Discord"
+                    Click="DiscordButton_Click">
+                <StackPanel Orientation="Horizontal">
+                    <Path Fill="White" Width="18" Height="14" Stretch="Uniform" VerticalAlignment="Center"
+                          Data="M20.317 4.3698a19.7913 19.7913 0 0 0-4.8851-1.5152.0741.0741 0 0 0-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 0 0-.0785-.037 19.7363 19.7363 0 0 0-4.8852 1.515.0699.0699 0 0 0-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 0 0 .0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 0 0 .0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 0 0-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 0 1-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 0 1 .0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 0 1 .0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 0 1-.0066.1276 12.2986 12.2986 0 0 1-1.873.8914.0766.0766 0 0 0-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 0 0 .0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 0 0 .0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 0 0-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/>
+                    <TextBlock Text="Discord" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                    <!-- Masqué tant que Discord n'a pas donné le vrai nombre. -->
+                    <StackPanel x:Name="DiscordMembers" Orientation="Horizontal" Visibility="Collapsed">
+                        <TextBlock Text="·" Margin="8,0" FontWeight="Bold" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="DiscordMembersText" VerticalAlignment="Center"/>
+                        <TextBlock Text="&#xE716;" Margin="6,0,0,0" FontFamily="Segoe MDL2 Assets" FontWeight="Normal" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </StackPanel>
+            </Button>
 
-            <!-- =====================================================================
-                 INFORMATIONS MANETTE
-                 ===================================================================== -->
+        </Grid>
 
-            <Border Grid.Column="2"
-                    Style="{StaticResource CardStyle}">
+        <!-- Informations de la manette survolée : déplacées dans sa carte (voir MainWindow.xaml.cs). -->
+        <Decorator x:Name="DetailsParking" Visibility="Collapsed">
+            <StackPanel x:Name="DetailsPanel">
 
-                <Grid>
+                    <Rectangle Height="1" Margin="0,10,0,8" Fill="{DynamicResource AppBorderBrush}"/>
 
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
-
-                    <TextBlock Text="INFORMATIONS"
-                               Style="{StaticResource SectionTitleStyle}"/>
-
-
-                    <!-- Illustration du modèle (DualShock 4 et manettes Xbox) ; masquée pour les autres. -->
-                    <Image x:Name="DeviceImage"
-                           Grid.Row="1"
-                           Visibility="Collapsed"
-                           Height="130"
-                           Stretch="Uniform"
-                           Margin="0,0,0,20"/>
-
+                    <!-- Illustration déjà visible dans la carte. -->
+                    <Image x:Name="DeviceImage" Visibility="Collapsed" Height="0"/>
 
                     <!-- FONCTIONNALITÉ : AVERTISSEMENT DE COMPATIBILITÉ -->
 
-                    <Border x:Name="ControllerCompatibilityWarning"
-                            Grid.Row="2"
-                            Visibility="Collapsed"
-                            Background="#2A2D35"
-                            BorderBrush="{DynamicResource AppAccentBrush}"
-                            BorderThickness="1"
-                            CornerRadius="10"
-                            Padding="14"
-                            Margin="0,0,0,18">
+                    <StackPanel x:Name="ControllerCompatibilityWarning" Visibility="Collapsed" Margin="0,0,0,12">
 
-                        <StackPanel>
+                        <TextBlock x:Name="ControllerCompatibilityWarningText"
+                                   Text="Manette non compatible. Aidez-nous à l’ajouter à InputOS."
+                                   Foreground="{DynamicResource AppHighlightBrush}"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap"/>
 
-                            <TextBlock x:Name="ControllerCompatibilityWarningText"
-                                       Text="Manette non compatible. Aidez-nous à l’ajouter à InputOS."
-                                       Foreground="{DynamicResource AppForegroundBrush}"
-                                       FontWeight="SemiBold"
-                                       TextWrapping="Wrap"/>
+                        <Button x:Name="SuggestButton"
+                                Content="Suggérer la manette"
+                                Margin="0,10,0,0"
+                                Padding="0,7"
+                                Style="{StaticResource AppPrimaryButtonStyle}"
+                                Click="SuggestControllerButton_Click"/>
 
-                            <Button x:Name="SuggestButton"
-                                    Content="Suggérer la manette"
-                                    Margin="0,12,0,0"
-                                    Click="SuggestControllerButton_Click"/>
-
-                        </StackPanel>
-
-                    </Border>
-
-
-                    <ScrollViewer Grid.Row="3"
-                                  VerticalScrollBarVisibility="Auto">
+                    </StackPanel>
 
                         <Grid>
 
@@ -504,16 +303,16 @@
                             </Grid.RowDefinitions>
 
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="110"/>
+                                <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
 
 
                             <TextBlock Grid.Row="0" Grid.Column="0"
-                                       Text="Nom"
+                                       Text="Nom" Visibility="Collapsed"
                                        Style="{StaticResource InformationLabelStyle}"/>
 
-                            <TextBlock x:Name="DeviceNameText"
+                            <TextBlock x:Name="DeviceNameText" Visibility="Collapsed"
                                        Grid.Row="0" Grid.Column="1"
                                        Text="-"
                                        Style="{StaticResource InformationValueStyle}"/>
@@ -610,57 +409,26 @@
 
                         </Grid>
 
-                    </ScrollViewer>
-
-
-                    <!-- Bouton principal : ouvre la personnalisation dans la fenêtre actuelle. -->
+                    <!-- Bouton principal : ouvre la personnalisation dans la fenêtre actuelle ;
+                         absent pour une manette sans profil (« Suggérer la manette » le remplace).
+                         Marges : place du halo, que la carte découpe. -->
                     <Button x:Name="PersonalizeButton"
-                            Grid.Row="4"
                             IsEnabled="False"
-                            Margin="0,16,0,0"
-                            Padding="0,12"
-                            HorizontalAlignment="Stretch"
-                            Background="{DynamicResource AppAccentBrush}"
-                            Foreground="White"
-                            FontWeight="SemiBold"
-                            FontSize="15"
-                            Click="PersonalizeButton_Click">
+                            Visibility="{Binding IsEnabled, RelativeSource={RelativeSource Self}, Converter={StaticResource VisibleIfTrue}}"
+                            Content="Personnaliser"
+                            Margin="0,8,0,2"
+                            Padding="0,7"
+                            Style="{StaticResource AppPrimaryButtonStyle}"
+                            Click="PersonalizeButton_Click"/>
 
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border x:Name="Bg"
-                                        Background="{TemplateBinding Background}"
-                                        CornerRadius="10"
-                                        Padding="{TemplateBinding Padding}">
-                                    <ContentPresenter HorizontalAlignment="Center"/>
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Bg" Property="Opacity" Value="0.85"/>
-                                    </Trigger>
-                                    <Trigger Property="IsEnabled" Value="False">
-                                        <Setter TargetName="Bg" Property="Opacity" Value="0.35"/>
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Button.Template>
-
-                        <TextBlock Text="Personnaliser"/>
-
-                    </Button>
-
-                </Grid>
-
-            </Border>
-
-        </Grid>
+            </StackPanel>
+        </Decorator>
 
 
-        <!-- Personnalisation affichée à la place de l'accueil (pas de nouvelle fenêtre). -->
-        <ContentControl x:Name="PersonalizationHost"
+        <!-- Personnalisation ou paramètres, affichés à la place de l'accueil (pas de nouvelle fenêtre). -->
+        <ContentControl x:Name="PageHost"
                         Grid.Row="0"
-                        Grid.Column="0"
-                        Grid.ColumnSpan="2"
+                        Focusable="False"
                         Visibility="Collapsed"/>
 
         <!-- =========================================================================
@@ -672,36 +440,17 @@
              FONCTIONNALITÉ : BARRE D'ÉTAT
              ========================================================================= -->
 
-        <StatusBar Grid.Row="1"
-                   Grid.ColumnSpan="2"
-                   Background="#101216"
-                   Foreground="{DynamicResource AppSecondaryTextBrush}"
-                   BorderThickness="0"
-                   Padding="12,4">
-
-            <StatusBarItem>
-
-                <TextBlock x:Name="StatusText"
-                           Text="Prêt"/>
-
-            </StatusBarItem>
-
-
-            <Separator Background="{DynamicResource AppBorderBrush}"/>
-
-
-            <StatusBarItem>
-
-                <TextBlock x:Name="VersionText"/>
-
-            </StatusBarItem>
-
-        </StatusBar>
+        <!-- Simple ligne de texte : un bandeau couperait le dégradé. -->
+        <DockPanel Grid.Row="1" Margin="26,8,26,12" TextElement.Foreground="{DynamicResource AppSecondaryTextBrush}">
+            <TextBlock x:Name="VersionText" DockPanel.Dock="Right" FontSize="12"/>
+            <TextBlock x:Name="StatusText" Text="Prêt" FontSize="12" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
 
         <!-- =========================================================================
              FIN FONCTIONNALITÉ : BARRE D'ÉTAT
              ========================================================================= -->
 
+    </Grid>
     </Grid>
 
 </Window>

@@ -20,7 +20,7 @@ public sealed class DualShock4ImageDiagram : LayeredControllerDiagram
     private const string Folder =
         "pack://application:,,,/InputOS;component/Assets/Images/DualShock4/";
 
-    public static DualShock4ImageDiagram? TryCreate(
+    public static new DualShock4ImageDiagram? TryCreate(
         string model)
     {
         if (!string.Equals(model, "DualShock 4", StringComparison.OrdinalIgnoreCase)) return null;

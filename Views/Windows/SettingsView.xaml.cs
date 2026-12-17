@@ -6,7 +6,8 @@ using InputOS.Services;
 
 namespace InputOS;
 
-public partial class SettingsWindow : Window
+// Page affichée dans la fenêtre principale, à la place de l'accueil.
+public partial class SettingsView : System.Windows.Controls.UserControl
 {
 
     // ============================================================================
@@ -19,12 +20,17 @@ public partial class SettingsWindow : Window
 
     private readonly AppSettings settings;
 
+    public event Action? BackRequested;
+
+    // Propriétaire des messages : reste valable même si la page est quittée pendant une opération.
+    private static Window Host => System.Windows.Application.Current.MainWindow;
+
 
     // ---------------------------------------------------------------------------
     // LOGIQUE
     // ---------------------------------------------------------------------------
 
-    public SettingsWindow()
+    public SettingsView()
     {
         InitializeComponent();
 
@@ -37,7 +43,7 @@ public partial class SettingsWindow : Window
         if (((App)System.Windows.Application.Current).Updates is { } updates)
         {
             updates.Changed += Updates_Changed;
-            Closed += (_, _) => updates.Changed -= Updates_Changed;
+            Unloaded += (_, _) => updates.Changed -= Updates_Changed;
         }
         RefreshUpdateStatus();
 
@@ -54,7 +60,7 @@ public partial class SettingsWindow : Window
                 StartupService.Set(StartWithWindowsCheckBox.IsChecked == true);
                 EventJournal.Add("Démarrer avec Windows : {0}", Tr(StartWithWindowsCheckBox.IsChecked == true ? "oui" : "non"));
             }
-            catch (Exception ex) { MessageBox.Show(this, ex.Message, "InputOS", MessageBoxButton.OK, MessageBoxImage.Warning); }
+            catch (Exception ex) { MessageBox.Show(Host, ex.Message, "InputOS", MessageBoxButton.OK, MessageBoxImage.Warning); }
             StartWithWindowsCheckBox.IsChecked = StartupService.IsEnabled();
         };
 
@@ -66,6 +72,8 @@ public partial class SettingsWindow : Window
         CloseToTrayCheckBox.Unchecked +=
             CloseToTrayCheckBox_Changed;
     }
+
+    private void BackButton_Click(object sender, RoutedEventArgs e) => BackRequested?.Invoke();
 
     private void Updates_Changed(object? sender, EventArgs e) => RefreshUpdateStatus();
     private void RefreshUpdateStatus()
@@ -130,7 +138,7 @@ public partial class SettingsWindow : Window
         settings.Language = code;
         SettingsService.Save(settings);
 
-        if (MessageBox.Show(this,
+        if (MessageBox.Show(Host,
                 LocalizationService.Get("Settings.Language.RestartMessage"),
                 LocalizationService.Get("Settings.Language.RestartTitle"),
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
@@ -141,7 +149,7 @@ public partial class SettingsWindow : Window
             System.Diagnostics.Process.Start(Environment.ProcessPath!, App.RestartArgument);
             System.Windows.Application.Current.Shutdown();
         }
-        catch (Exception ex) { MessageBox.Show(this, ex.Message, "InputOS", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        catch (Exception ex) { MessageBox.Show(Host, ex.Message, "InputOS", MessageBoxButton.OK, MessageBoxImage.Warning); }
     }
 
     private void CloseToTrayCheckBox_Changed(
@@ -172,7 +180,7 @@ public partial class SettingsWindow : Window
                 foreach (string file in Directory.GetFiles(directory, "*", SearchOption.AllDirectories))
                     File.Delete(file);
         }
-        catch (Exception ex) { MessageBox.Show(this, ex.Message, "InputOS", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        catch (Exception ex) { MessageBox.Show(Host, ex.Message, "InputOS", MessageBoxButton.OK, MessageBoxImage.Warning); }
 
         RefreshCacheSizes();
     }
@@ -183,7 +191,7 @@ public partial class SettingsWindow : Window
             return;
 
         try { DiagnosticLogService.Delete(); EventJournal.DeleteAll(); }
-        catch (Exception ex) { MessageBox.Show(this, ex.Message, "InputOS", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        catch (Exception ex) { MessageBox.Show(Host, ex.Message, "InputOS", MessageBoxButton.OK, MessageBoxImage.Warning); }
 
         RefreshCacheSizes();
     }
@@ -192,7 +200,7 @@ public partial class SettingsWindow : Window
     {
         ResetRatesButton.IsEnabled = false;
         int result = await Task.Run(() => PollingRateService.RunElevated(PollingRateService.ResetArgument));
-        MessageBox.Show(this, Tr(result == 0 ? "Terminé. La manette a redémarré ; vérifiez la fréquence mesurée."
+        MessageBox.Show(Host, Tr(result == 0 ? "Terminé. La manette a redémarré ; vérifiez la fréquence mesurée."
             : "Rien n’a été fait : accord administrateur refusé ou opération impossible."), "InputOS",
             MessageBoxButton.OK, MessageBoxImage.Information);
         ResetRatesButton.IsEnabled = true;
@@ -205,7 +213,7 @@ public partial class SettingsWindow : Window
             return;
 
         try { ControllerEffects.StopAll(); MotionDevice.StopAll(); LightSettingsService.Delete(); }
-        catch (Exception ex) { MessageBox.Show(this, ex.Message, "InputOS", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        catch (Exception ex) { MessageBox.Show(Host, ex.Message, "InputOS", MessageBoxButton.OK, MessageBoxImage.Warning); }
 
         RefreshCacheSizes();
     }
@@ -217,7 +225,7 @@ public partial class SettingsWindow : Window
 
         // Les réglages reviennent aux valeurs par défaut, y compris les cases « Ne plus afficher ».
         try { SettingsService.Delete(); }
-        catch (Exception ex) { MessageBox.Show(this, ex.Message, "InputOS", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+        catch (Exception ex) { MessageBox.Show(Host, ex.Message, "InputOS", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
 
         settings.CloseToTray = new AppSettings().CloseToTray;
         settings.Language = new AppSettings().Language;
@@ -234,7 +242,7 @@ public partial class SettingsWindow : Window
     {
         if (skip) return true;
 
-        DeleteWarningWindow dialog = new(what) { Owner = this };
+        DeleteWarningWindow dialog = new(what) { Owner = Host };
         if (dialog.ShowDialog() != true) return false;
 
         if (dialog.DoNotShowAgain)

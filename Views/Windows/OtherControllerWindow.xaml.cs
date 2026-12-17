@@ -115,6 +115,7 @@ public partial class OtherControllerWindow : Window
         axes = new double[axisCount];
 
         InitializeComponent();
+        MainWindow.FitToScreen(this);
 
         ControllerInformationText.Text = Tf("Matériel connecté : {0}\nVID : {1} | PID : {2} | {3}\nBoutons : {4} | Axes : {5} | Switchs : {6}",
             ControllerCompatibilityService.GetControllerDisplayName(controller),
@@ -215,11 +216,11 @@ public partial class OtherControllerWindow : Window
             body.Children.Add(options);
         }
 
-        row.Card.Padding = new Thickness(12);
+        row.Card.Padding = new Thickness(16, 13, 16, 13);
         row.Card.Margin = new Thickness(0, 0, 0, 8);
-        row.Card.CornerRadius = new CornerRadius(10);
+        row.Card.CornerRadius = new CornerRadius(18);
         row.Card.Background = (Brush)FindResource("AppCardBrush");
-        row.Card.BorderBrush = (Brush)FindResource("AppBorderBrush");
+        row.Card.BorderBrush = (Brush)FindResource("AppLineBrush");
         row.Card.BorderThickness = new Thickness(1);
         row.Card.Child = body;
         rows.Add(row);

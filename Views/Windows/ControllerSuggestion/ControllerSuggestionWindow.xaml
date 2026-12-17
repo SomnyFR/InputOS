@@ -1,6 +1,7 @@
 ﻿<Window x:Class="InputOS.ControllerSuggestionWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:InputOS"
         Title="InputOS - Suggérer une manette"
         Icon="/InputOS;component/Assets/Icons/iOSBlack.ico"
         Width="740"
@@ -8,61 +9,9 @@
         MinWidth="560"
         MinHeight="480"
         WindowStartupLocation="CenterOwner"
-        Background="{DynamicResource AppBackgroundBrush}"
-        Foreground="{DynamicResource AppForegroundBrush}">
+        Style="{StaticResource AppWindowStyle}">
 
-    <Grid Margin="32,28,32,24">
-
-        <Grid.Resources>
-            <Style x:Key="CardStyle" TargetType="Border">
-                <Setter Property="Padding" Value="22"/>
-                <Setter Property="Margin" Value="0,0,0,16"/>
-                <Setter Property="CornerRadius" Value="14"/>
-                <Setter Property="Background" Value="{DynamicResource AppCardBrush}"/>
-            </Style>
-            <Style x:Key="NavigationButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                <Setter Property="MinWidth" Value="100"/>
-                <Setter Property="Margin" Value="10,0,0,0"/>
-            </Style>
-
-            <!-- Bouton principal : fond cyan, texte sombre, survol plus clair. -->
-            <Style x:Key="PrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                <Setter Property="Background" Value="{DynamicResource AppAccentBrush}"/>
-                <Setter Property="Foreground" Value="#101216"/>
-                <Setter Property="FontWeight" Value="SemiBold"/>
-                <Setter Property="BorderThickness" Value="0"/>
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="Button">
-                            <Border x:Name="ButtonBorder" Background="{TemplateBinding Background}"
-                                    CornerRadius="8" Padding="{TemplateBinding Padding}">
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                  TextElement.Foreground="{TemplateBinding Foreground}"/>
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.85"/>
-                                </Trigger>
-                                <Trigger Property="IsPressed" Value="True">
-                                    <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.7"/>
-                                </Trigger>
-                                <Trigger Property="IsEnabled" Value="False">
-                                    <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.4"/>
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
-
-            <Style TargetType="TextBox">
-                <Setter Property="Background" Value="{DynamicResource AppCardHoverBrush}"/>
-                <Setter Property="Foreground" Value="{DynamicResource AppForegroundBrush}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}"/>
-                <Setter Property="CaretBrush" Value="{DynamicResource AppForegroundBrush}"/>
-                <Setter Property="Padding" Value="10,8"/>
-            </Style>
-        </Grid.Resources>
+    <Grid Margin="4,16,4,22">
 
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
@@ -76,17 +25,14 @@
         <ScrollViewer x:Name="ConfigurationScrollViewer" Grid.Row="0"
                       VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled"
-                      Margin="0,0,0,15">
+                      Margin="0,0,0,14">
 
-        <Grid>
+        <Grid Margin="28,4,28,20">
 
         <StackPanel x:Name="ModelSelectionPanel">
-            <TextBlock Text="ÉTAPE 1 / 5 · VOTRE MANETTE"
-                       Foreground="{DynamicResource AppAccentBrush}" FontWeight="SemiBold" Margin="0,0,0,12"/>
+            <TextBlock Text="ÉTAPE 1 / 5 · VOTRE MANETTE" Style="{StaticResource AppSectionTitleStyle}" Margin="0,0,0,8"/>
 
-            <TextBlock Text="Donnons un nom à votre manette" FontSize="28"
-                       FontWeight="SemiBold"
-                       TextWrapping="Wrap"
+            <TextBlock Text="Donnons un nom à votre manette" Style="{StaticResource AppHeadingStyle}"
                        Margin="0,0,0,8"/>
 
             <TextBlock Text="Choisissez un modèle, ou indiquez son nom avec « Autre modèle ». Gardez la manette connectée."
@@ -98,7 +44,7 @@
                        Foreground="{DynamicResource AppSecondaryTextBrush}"
                        Margin="0,0,0,15"/>
 
-            <Border Style="{StaticResource CardStyle}" Padding="16" Margin="0,0,0,15">
+            <local:GlassBorder Style="{StaticResource AppCardStyle}" Padding="16" Margin="0,0,0,15">
                 <StackPanel>
                     <Image x:Name="OtherHardwareImage" Height="70" Stretch="Uniform" HorizontalAlignment="Left" Margin="0,0,0,10"/>
                     <TextBlock Text="Votre matériel n’est pas une manette de la liste ?" FontWeight="SemiBold" Margin="0,0,0,6"/>
@@ -107,13 +53,10 @@
                     <Button Content="Configuration libre (autre matériel)" HorizontalAlignment="Left"
                             Click="OtherHardwareButton_Click"/>
                 </StackPanel>
-            </Border>
+            </local:GlassBorder>
 
             <TextBlock Text="Modèle de la manette" FontWeight="SemiBold" Margin="0,0,0,8"/>
             <ComboBox x:Name="ControllerModelComboBox"
-                      Background="{DynamicResource AppPanelBrush}"
-                      Foreground="{DynamicResource AppForegroundBrush}"
-                      BorderBrush="{DynamicResource AppBorderBrush}"
                       SelectionChanged="ControllerModelComboBox_SelectionChanged"/>
 
             <StackPanel x:Name="CustomModelPanel"
@@ -125,10 +68,6 @@
 
                 <TextBox x:Name="CustomModelTextBox"
                          MaxLength="100"
-                         Padding="8,5"
-                         Background="{DynamicResource AppPanelBrush}"
-                         Foreground="{DynamicResource AppForegroundBrush}"
-                         BorderBrush="{DynamicResource AppBorderBrush}"
                          TextChanged="CustomModelTextBox_TextChanged"/>
 
             </StackPanel>
@@ -147,36 +86,33 @@
         <StackPanel x:Name="ConfigurationPreparationPanel"
                     Visibility="Collapsed">
 
-            <TextBlock Text="ÉTAPE 2 / 5 · PREMIÈRE DÉTECTION"
-                       Foreground="{DynamicResource AppAccentBrush}" FontWeight="SemiBold" Margin="0,0,0,12"/>
-            <TextBlock Text="Découvrons votre manette"
-                       FontWeight="SemiBold" FontSize="28" Margin="0,0,0,8"/>
+            <TextBlock Text="ÉTAPE 2 / 5 · PREMIÈRE DÉTECTION" Style="{StaticResource AppSectionTitleStyle}" Margin="0,0,0,8"/>
+            <TextBlock Text="Découvrons votre manette" Style="{StaticResource AppHeadingStyle}" Margin="0,0,0,8"/>
             <TextBlock Text="Lancez la détection, puis observez les commandes en direct."
                        TextWrapping="Wrap" Margin="0,0,0,20"/>
 
-            <Border Style="{StaticResource CardStyle}">
+            <local:GlassBorder Style="{StaticResource AppCardStyle}">
                 <StackPanel>
-                    <TextBlock Text="VOTRE CONFIGURATION" FontWeight="SemiBold"
-                               Foreground="{DynamicResource AppSecondaryTextBrush}" Margin="0,0,0,8"/>
+                    <TextBlock Text="VOTRE CONFIGURATION" Style="{StaticResource AppSectionTitleStyle}" Margin="0,0,0,8"/>
                     <TextBlock x:Name="ConfigurationSummaryText" TextWrapping="Wrap"/>
                 </StackPanel>
-            </Border>
+            </local:GlassBorder>
 
-            <Border Style="{StaticResource CardStyle}">
+            <local:GlassBorder Style="{StaticResource AppCardStyle}">
                 <StackPanel>
-                    <TextBlock Text="1. Lire les informations" FontWeight="SemiBold" FontSize="16" Margin="0,0,0,8"/>
+                    <TextBlock Text="1. Lire les informations" Style="{StaticResource AppCardTitleStyle}"/>
                     <TextBlock Text="Posez la manette au repos, en la gardant connectée."
                                TextWrapping="Wrap" Margin="0,0,0,12"/>
                     <Button x:Name="AutoDetectButton" Content="Détecter automatiquement"
-                            HorizontalAlignment="Left" Padding="18,11"
-                            Style="{StaticResource PrimaryButtonStyle}"
+                            HorizontalAlignment="Left" Padding="18,9"
+                            Style="{StaticResource AppPrimaryButtonStyle}"
                             Click="AutoDetectButton_Click"/>
                     <TextBlock x:Name="AutoDetectionResultText"
                                Text="Prêt à détecter. Aucune manipulation nécessaire."
                                TextWrapping="Wrap" Margin="0,12,0,0"
                                Foreground="{DynamicResource AppSecondaryTextBrush}"/>
                 </StackPanel>
-            </Border>
+            </local:GlassBorder>
 
         </StackPanel>
 
@@ -184,40 +120,38 @@
              FONCTIONNALITÉ : CHARGEMENT DE LA DÉTECTION
              ========================================================================= -->
         <StackPanel x:Name="DetectionLoadingPanel" Visibility="Collapsed" Margin="0,40,0,0">
-            <TextBlock Text="Détection en cours…" FontSize="28" FontWeight="SemiBold" Margin="0,0,0,12"/>
+            <TextBlock Text="Détection en cours…" Style="{StaticResource AppHeadingStyle}" Margin="0,0,0,12"/>
             <TextBlock Text="Lecture des informations de votre manette. Gardez la manette connectée."
                        TextWrapping="Wrap" Margin="0,0,0,20"/>
-            <ProgressBar Height="8" IsIndeterminate="True"
-                         Foreground="{DynamicResource AppAccentBrush}"/>
+            <ProgressBar IsIndeterminate="True"/>
         </StackPanel>
         <!-- =========================================================================
              FIN FONCTIONNALITÉ : CHARGEMENT DE LA DÉTECTION
              ========================================================================= -->
 
         <StackPanel x:Name="DetectionResultsPanel" Visibility="Collapsed">
-            <TextBlock Text="ÉTAPE 3 / 5 · COMMANDES DÉTECTÉES"
-                       Foreground="{DynamicResource AppAccentBrush}" FontWeight="SemiBold" Margin="0,0,0,12"/>
-            <TextBlock Text="Votre manette est détectée" FontSize="28" FontWeight="SemiBold" Margin="0,0,0,8"/>
+            <TextBlock Text="ÉTAPE 3 / 5 · COMMANDES DÉTECTÉES" Style="{StaticResource AppSectionTitleStyle}" Margin="0,0,0,8"/>
+            <TextBlock Text="Votre manette est détectée" Style="{StaticResource AppHeadingStyle}" Margin="0,0,0,8"/>
             <TextBlock x:Name="DetectionStatusText" TextWrapping="Wrap" Margin="0,0,0,20"/>
 
-            <Border Style="{StaticResource CardStyle}">
+            <local:GlassBorder Style="{StaticResource AppCardStyle}">
                 <StackPanel>
-                    <TextBlock Text="Configurer les joysticks" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                    <TextBlock Text="Configurer les joysticks" Style="{StaticResource AppCardTitleStyle}"/>
                     <TextBlock Text="Ouvrez le test visuel pour identifier les axes et leur sens."
                                TextWrapping="Wrap" Margin="0,0,0,12"/>
                     <Button x:Name="StartJoystickTestButton" Content="Configurer les joysticks"
-                            IsEnabled="False" HorizontalAlignment="Left" Padding="16,10"
+                            IsEnabled="False" HorizontalAlignment="Left" Padding="18,9"
                             Click="StartJoystickTestButton_Click"/>
                 </StackPanel>
-            </Border>
+            </local:GlassBorder>
 
             <!-- =====================================================================
                  FONCTIONNALITÉ : VISUALISATION DES COMMANDES EN DIRECT
                  ===================================================================== -->
             <StackPanel x:Name="LiveCommandsPanel" Visibility="Collapsed">
-                <Border Style="{StaticResource CardStyle}">
+                <local:GlassBorder Style="{StaticResource AppCardStyle}">
                     <StackPanel>
-                        <TextBlock Text="2. Boutons" FontWeight="SemiBold" FontSize="16" Margin="0,0,0,8"/>
+                        <TextBlock Text="2. Boutons" Style="{StaticResource AppCardTitleStyle}"/>
                         <TextBlock Text="Appuyez sur un bouton : sa carte s’allume."
                                    TextWrapping="Wrap" Margin="0,0,0,12"/>
                         <ItemsControl x:Name="DetectedButtonsItems">
@@ -226,15 +160,15 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Width="130" Padding="10" Margin="0,0,8,8" CornerRadius="6">
+                                    <Border Width="130" Padding="10" Margin="0,0,8,8" CornerRadius="12">
                                         <Border.Style>
                                             <Style TargetType="Border">
-                                                <Setter Property="Background" Value="{DynamicResource AppBackgroundBrush}"/>
+                                                <Setter Property="Background" Value="{DynamicResource AppWellBrush}"/>
                                                 <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}"/>
                                                 <Setter Property="BorderThickness" Value="1"/>
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsPressed}" Value="True">
-                                                        <Setter Property="Background" Value="#0E4A5C"/>
+                                                        <Setter Property="Background" Value="{DynamicResource AppAccentPressedBrush}"/>
                                                         <Setter Property="BorderBrush" Value="{DynamicResource AppAccentBrush}"/>
                                                     </DataTrigger>
                                                 </Style.Triggers>
@@ -260,11 +194,11 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
-                </Border>
+                </local:GlassBorder>
 
-                <Border Style="{StaticResource CardStyle}">
+                <local:GlassBorder Style="{StaticResource AppCardStyle}">
                     <StackPanel>
-                        <TextBlock Text="3. Axes" FontWeight="SemiBold" FontSize="16" Margin="0,0,0,8"/>
+                        <TextBlock Text="3. Axes" Style="{StaticResource AppCardTitleStyle}"/>
                         <TextBlock Text="Bougez les sticks ou les gâchettes pour voir les valeurs évoluer."
                                    TextWrapping="Wrap" Margin="0,0,0,12"/>
                         <ItemsControl x:Name="DetectedAxesItems">
@@ -275,22 +209,21 @@
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                         <TextBlock Text="{Binding Name}" TextWrapping="Wrap"/>
                                         <TextBlock Grid.Column="1" Text="{Binding DisplayValue}" FontWeight="SemiBold" Margin="12,0,0,0"/>
-                                        <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Height="8" Margin="0,6,0,0"
-                                                     Minimum="{Binding Minimum, Mode=OneWay}" Maximum="1" Value="{Binding Value, Mode=OneWay}"
-                                                     Foreground="{DynamicResource AppAccentBrush}" Background="{DynamicResource AppBackgroundBrush}"/>
+                                        <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Margin="0,6,0,0"
+                                                     Minimum="{Binding Minimum, Mode=OneWay}" Maximum="1" Value="{Binding Value, Mode=OneWay}"/>
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
-                </Border>
+                </local:GlassBorder>
 
-                <Border Style="{StaticResource CardStyle}">
+                <local:GlassBorder Style="{StaticResource AppCardStyle}">
                     <StackPanel>
-                        <TextBlock Text="4. Croix directionnelle" FontWeight="SemiBold" FontSize="16" Margin="0,0,0,8"/>
+                        <TextBlock Text="4. Croix directionnelle" Style="{StaticResource AppCardTitleStyle}"/>
                         <TextBlock x:Name="DetectedSwitchesText" TextWrapping="Wrap"/>
                     </StackPanel>
-                </Border>
+                </local:GlassBorder>
                 <TextBlock Text="Les commandes sans nom et le rôle des axes restent à identifier. Cette lecture ne valide pas encore la configuration."
                            TextWrapping="Wrap" Foreground="{DynamicResource AppSecondaryTextBrush}"/>
             </StackPanel>
@@ -307,14 +240,13 @@
              FONCTIONNALITÉ : PAGE VISUELLE DES JOYSTICKS
              ========================================================================= -->
         <StackPanel x:Name="JoystickConfigurationPanel" Visibility="Collapsed">
-            <TextBlock Text="ÉTAPE 4 / 5 · TEST DES JOYSTICKS" FontWeight="SemiBold"
-                       Foreground="{DynamicResource AppAccentBrush}" Margin="0,0,0,12"/>
-            <TextBlock Text="Suivez le point cible" FontSize="28" FontWeight="SemiBold" Margin="0,0,0,8"/>
-            <TextBlock Text="Placez le joystick demandé vers le cercle bleu, maintenez la position, puis validez. Laissez l’autre joystick et les gâchettes au repos."
+            <TextBlock Text="ÉTAPE 4 / 5 · TEST DES JOYSTICKS" Style="{StaticResource AppSectionTitleStyle}" Margin="0,0,0,8"/>
+            <TextBlock Text="Suivez le point cible" Style="{StaticResource AppHeadingStyle}" Margin="0,0,0,8"/>
+            <TextBlock Text="Placez le joystick demandé vers le cercle violet, maintenez la position, puis validez. Laissez l’autre joystick et les gâchettes au repos."
                        TextWrapping="Wrap" Margin="0,0,0,20"/>
-            <Border Style="{StaticResource CardStyle}">
+            <local:GlassBorder Style="{StaticResource AppCardStyle}">
                 <StackPanel>
-                    <TextBlock x:Name="JoystickInstructionText" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="16" Margin="0,0,0,16"/>
+                    <TextBlock x:Name="JoystickInstructionText" TextWrapping="Wrap" Style="{StaticResource AppCardTitleStyle}"/>
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <StackPanel x:Name="LeftJoystickDiagram" Grid.Column="0">
@@ -346,26 +278,26 @@
                             </Canvas>
                         </StackPanel>
                     </Grid>
-                    <TextBlock Text="Cercle bleu : position demandée. Après le test, le point plein montre la position détectée."
+                    <TextBlock Text="Cercle violet : position demandée. Après le test, le point plein montre la position détectée."
                                TextWrapping="Wrap" Foreground="{DynamicResource AppSecondaryTextBrush}" Margin="0,12,0,12"/>
                     <TextBlock Text="Les positions et valeurs affichées sont indicatives. Leur précision sera ajustée lors de l’intégration et de la validation du profil de cette manette par l’équipe de développement."
                                TextWrapping="Wrap" Foreground="{DynamicResource AppSecondaryTextBrush}" Margin="0,0,0,12"/>
                     <TextBlock x:Name="JoystickTestFeedbackText" TextWrapping="Wrap" Margin="0,0,0,12"/>
                     <StackPanel x:Name="JoystickTestActions" Orientation="Horizontal" Visibility="Collapsed">
                         <Button x:Name="CaptureJoystickPositionButton" Content="Valider la position" IsEnabled="False"
-                                Padding="16,10" Style="{StaticResource PrimaryButtonStyle}"
+                                Padding="18,9" Style="{StaticResource AppPrimaryButtonStyle}"
                                 Click="CaptureJoystickPositionButton_Click"/>
-                        <Button Content="Annuler le test" Padding="16,10" Margin="10,0,0,0"
+                        <Button Content="Annuler le test" Padding="18,9" Margin="10,0,0,0"
                                 Click="CancelJoystickTestButton_Click"/>
                     </StackPanel>
                     <Button x:Name="RestartJoystickTestButton" Content="Recommencer le test" Visibility="Collapsed"
-                            HorizontalAlignment="Left" Padding="16,10" Click="StartJoystickTestButton_Click"/>
+                            HorizontalAlignment="Left" Padding="18,9" Click="StartJoystickTestButton_Click"/>
                     <Button x:Name="ContinueToButtonsButton" Content="Suivant : boutons et gâchettes"
-                            IsEnabled="False" HorizontalAlignment="Left" Padding="16,10" Margin="0,12,0,0"
-                            Style="{StaticResource PrimaryButtonStyle}"
+                            IsEnabled="False" HorizontalAlignment="Left" Padding="18,9" Margin="0,12,0,0"
+                            Style="{StaticResource AppPrimaryButtonStyle}"
                             Click="ContinueToButtonsButton_Click"/>
                 </StackPanel>
-            </Border>
+            </local:GlassBorder>
         </StackPanel>
         <!-- =========================================================================
              FIN FONCTIONNALITÉ : PAGE VISUELLE DES JOYSTICKS
@@ -374,11 +306,10 @@
              FONCTIONNALITÉ : PAGE DE CONFIGURATION DES BOUTONS
              ========================================================================= -->
         <StackPanel x:Name="ButtonConfigurationPanel" Visibility="Collapsed">
-            <TextBlock Text="ÉTAPE 5 / 5 · BOUTONS ET GÂCHETTES" FontWeight="SemiBold"
-                       Foreground="{DynamicResource AppAccentBrush}" Margin="0,0,0,12"/>
-            <TextBlock Text="Associez chaque commande" FontSize="28" FontWeight="SemiBold" Margin="0,0,0,8"/>
+            <TextBlock Text="ÉTAPE 5 / 5 · BOUTONS ET GÂCHETTES" Style="{StaticResource AppSectionTitleStyle}" Margin="0,0,0,8"/>
+            <TextBlock Text="Associez chaque commande" Style="{StaticResource AppHeadingStyle}" Margin="0,0,0,8"/>
             <TextBlock x:Name="ButtonModelText" TextWrapping="Wrap" Margin="0,0,0,16"/>
-            <Border Style="{StaticResource CardStyle}">
+            <local:GlassBorder Style="{StaticResource AppCardStyle}">
                 <StackPanel>
                     <TextBlock x:Name="ButtonInstructionText" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap" Margin="0,0,0,12"/>
                     <Viewbox Stretch="Uniform" MaxHeight="310" Margin="0,0,0,12">
@@ -387,24 +318,24 @@
                     <TextBlock x:Name="ButtonTestFeedbackText" TextWrapping="Wrap" Margin="0,0,0,12"
                                Foreground="{DynamicResource AppSecondaryTextBrush}"/>
                     <Button x:Name="BeginButtonTestButton" Content="Commencer le test des boutons"
-                            HorizontalAlignment="Left" Padding="16,10" Click="BeginButtonTestButton_Click"
-                            Style="{StaticResource PrimaryButtonStyle}"/>
+                            HorizontalAlignment="Left" Padding="18,9" Click="BeginButtonTestButton_Click"
+                            Style="{StaticResource AppPrimaryButtonStyle}"/>
                     <WrapPanel x:Name="ButtonTestActions" Visibility="Collapsed">
                         <Button x:Name="PreviousButtonInputButton" Content="Commande précédente"
-                                IsEnabled="False" Padding="16,10" Margin="0,0,10,8"
+                                IsEnabled="False" Padding="18,9" Margin="0,0,10,8"
                                 Click="PreviousButtonInputButton_Click"/>
                         <Button x:Name="SkipButtonInputButton" Content="Commande non détectée / absente"
-                                Padding="16,10" Margin="0,0,0,8" Click="SkipButtonInputButton_Click"/>
+                                Padding="18,9" Margin="0,0,0,8" Click="SkipButtonInputButton_Click"/>
                     </WrapPanel>
                     <Button x:Name="SaveButtonConfigurationButton" Content="Enregistrer les boutons"
-                            IsEnabled="False" Visibility="Collapsed" HorizontalAlignment="Left" Padding="16,10"
-                            Style="{StaticResource PrimaryButtonStyle}"
+                            IsEnabled="False" Visibility="Collapsed" HorizontalAlignment="Left" Padding="18,9"
+                            Style="{StaticResource AppPrimaryButtonStyle}"
                             Click="SaveButtonConfigurationButton_Click"/>
                 </StackPanel>
-            </Border>
-            <Border Style="{StaticResource CardStyle}">
+            </local:GlassBorder>
+            <local:GlassBorder Style="{StaticResource AppCardStyle}">
                 <StackPanel>
-                    <TextBlock Text="Commandes de ce modèle" FontWeight="SemiBold" FontSize="16" Margin="0,0,0,12"/>
+                    <TextBlock Text="Commandes de ce modèle" Style="{StaticResource AppCardTitleStyle}"/>
                     <ItemsControl x:Name="ButtonChecklistItems">
                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
@@ -419,21 +350,21 @@
                     <TextBlock Text="Les commandes système, les boutons arrière ou certaines fonctions peuvent ne pas être exposés par Windows. Les commandes ignorées restent explicitement non associées. Enregistrez le profil localement pour le conserver après la fermeture de cette fenêtre."
                                TextWrapping="Wrap" Foreground="{DynamicResource AppSecondaryTextBrush}" Margin="0,8,0,0"/>
                 </StackPanel>
-            </Border>
-            <Border x:Name="ProfileExportPanel" Style="{StaticResource CardStyle}" Visibility="Collapsed">
+            </local:GlassBorder>
+            <local:GlassBorder x:Name="ProfileExportPanel" Style="{StaticResource AppCardStyle}" Visibility="Collapsed">
                 <StackPanel>
-                    <TextBlock Text="Conserver et partager le profil" FontWeight="SemiBold" FontSize="16" Margin="0,0,0,10"/>
+                    <TextBlock Text="Conserver et partager le profil" Style="{StaticResource AppCardTitleStyle}"/>
                     <TextBlock Text="Le bouton Enregistrer conserve votre profil dans Documents\InputOS\profils. Envoyer le diagnostic transmet le modèle et les associations des commandes aux développeurs, sans compte GitHub. Une issue publique est créée automatiquement ; aucun nom de compte Windows ni identifiant unique du périphérique n’est envoyé."
                                TextWrapping="Wrap" Foreground="{DynamicResource AppSecondaryTextBrush}" Margin="0,0,0,12"/>
                     <WrapPanel>
-                        <Button Content="Enregistrer" Padding="16,10" Margin="0,0,8,8" Click="SaveLocalProfileButton_Click"
-                                Style="{StaticResource PrimaryButtonStyle}"/>
-                        <Button x:Name="SendDiagnosticButton" Content="Envoyer le diagnostic" Padding="16,10" Margin="0,0,0,8" Click="SendDiagnosticButton_Click"/>
+                        <Button Content="Enregistrer" Padding="18,9" Margin="0,0,8,8" Click="SaveLocalProfileButton_Click"
+                                Style="{StaticResource AppPrimaryButtonStyle}"/>
+                        <Button x:Name="SendDiagnosticButton" Content="Envoyer le diagnostic" Padding="18,9" Margin="0,0,0,8" Click="SendDiagnosticButton_Click"/>
                     </WrapPanel>
                     <TextBlock x:Name="ProfileExportFeedbackText" Text="L’envoi se fait directement depuis InputOS. Le profil local et l’envoi du diagnostic sont indépendants."
                                TextWrapping="Wrap" Foreground="{DynamicResource AppSecondaryTextBrush}"/>
                 </StackPanel>
-            </Border>
+            </local:GlassBorder>
         </StackPanel>
         <!-- =========================================================================
              FIN FONCTIONNALITÉ : PAGE DE CONFIGURATION DES BOUTONS
@@ -448,22 +379,23 @@
 
         <StackPanel Grid.Row="1"
                     Orientation="Horizontal"
+                    Margin="0,0,28,0"
                     HorizontalAlignment="Right">
 
             <Button x:Name="BackButton"
                     Content="Précédent"
                     Visibility="Collapsed"
-                    Style="{StaticResource NavigationButtonStyle}"
+                    MinWidth="110" Margin="10,0,0,0"
                     Click="BackButton_Click"/>
 
             <Button Content="Annuler"
                     IsCancel="True"
-                    Style="{StaticResource NavigationButtonStyle}"/>
+                    MinWidth="110" Margin="10,0,0,0"/>
 
             <Button x:Name="NextButton"
                     Content="Suivant"
                     IsEnabled="False"
-                    Style="{StaticResource NavigationButtonStyle}"
+                    MinWidth="110" Margin="10,0,0,0"
                     Click="NextButton_Click"/>
 
         </StackPanel>
