@@ -18,6 +18,10 @@ public class AppSettings
     public string Language { get; set; } = "fr";
 
 
+    // Mode debug : affiche le rapport de diagnostic et note les périphériques détectés au journal.
+    public bool DebugMode { get; set; }
+
+
     // Cache : « Ne plus afficher ce message » avant suppression, une valeur par ligne.
     public bool SkipDeleteProfilesWarning { get; set; }
 

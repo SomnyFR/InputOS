@@ -58,6 +58,17 @@
                           Style="{StaticResource AppToggleSwitchStyle}"
                           Margin="0,14,0,0"/>
 
+                <CheckBox x:Name="DebugModeCheckBox"
+                          Content="Mode debug"
+                          Style="{StaticResource AppToggleSwitchStyle}"
+                          Margin="0,14,0,0"/>
+
+                <Button x:Name="DiagnosticReportButton"
+                        Content="Rapport de diagnostic manette"
+                        Visibility="Collapsed"
+                        Margin="0,14,0,0"
+                        Click="DiagnosticReportButton_Click"/>
+
             </StackPanel>
 
         </local:GlassBorder>

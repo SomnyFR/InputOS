@@ -88,7 +88,7 @@ public static class EventJournal
         ["TouchSpeed"] = "vitesse du pointeur", ["Tap"] = "toucher bref", ["Scroll"] = "défilement", ["GyroMode"] = "gyroscope",
         ["GyroSpeed"] = "sensibilité du gyroscope", ["GyroInvertY"] = "visée verticale inversée", ["LeftMotor"] = "moteur gauche",
         ["RightMotor"] = "moteur droit", ["LeftTriggerMotor"] = "moteur de la gâchette gauche", ["RightTriggerMotor"] = "moteur de la gâchette droite", ["Left"] = "gâchette L2", ["Right"] = "gâchette R2", ["CloseToTray"] = "fermer vers la zone de notification",
-        ["Language"] = "langue", ["Effect"] = "effet", ["Start"] = "début", ["Force"] = "force", ["Speed"] = "vitesse"
+        ["DebugMode"] = "mode debug", ["Language"] = "langue", ["Effect"] = "effet", ["Start"] = "début", ["Force"] = "force", ["Speed"] = "vitesse"
     };
 
     // Valeurs des listes, affichées en clair.

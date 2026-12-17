@@ -61,7 +61,9 @@ public partial class ControllerSuggestionWindow
             return;
         }
         // Même contenu que l'envoi, seulement indenté pour la lecture.
-        var preview = new DiagnosticPreviewWindow(ControllerProfileExportService.CreateJson(draft)) { Owner = this };
+        var preview = new DiagnosticPreviewWindow(ControllerProfileExportService.CreateJson(draft), Tr("Aperçu du diagnostic"),
+            Tr("Voici exactement les données qui seront transmises (mises en forme pour la lecture). Une issue publique sera créée sur GitHub, visible par tous. Aucun nom de compte Windows ni identifiant unique du périphérique n’est envoyé."),
+            Tr("Envoyer")) { Owner = this };
         if (preview.ShowDialog() != true) return;
 
         SendDiagnosticButton.IsEnabled = false;
