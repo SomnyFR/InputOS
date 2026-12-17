@@ -21,7 +21,8 @@ code{background:#0A002638;border:1px solid var(--line);border-radius:6px;padding
 header{position:sticky;top:0;z-index:2;padding:12px 12px 0}
 header .bar{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;padding:8px 10px 8px 20px;
   background:linear-gradient(#ffffff1c,#ffffff0d),#22114fc7;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
-.brand{margin-right:auto}
+/* flex : sans espace fantôme sous l'image ; le décalage centre les majuscules, pas le jambage du p */
+.brand{margin-right:auto;display:flex;position:relative;top:2px}
 .brand img{width:110px}
 nav{display:flex;flex-wrap:wrap;gap:2px 4px}
 nav a{color:var(--muted);text-decoration:none;font-size:.95rem;font-weight:600;padding:5px 12px;border-radius:17px;transition:background .3s,color .3s}
