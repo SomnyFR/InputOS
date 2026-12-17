@@ -3,93 +3,87 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>InputOS — détecter et tester vos manettes</title>
-<meta name="description" content="InputOS est une application Windows qui détecte, identifie et teste vos manettes.">
+<title>InputOS — testez et personnalisez vos manettes</title>
+<meta name="description" content="Application Windows pour détecter, tester et personnaliser les manettes PlayStation et Xbox.">
+<meta name="theme-color" content="#1B0D48">
 <link rel="icon" href="../assets/iOSWhite.png">
 <link rel="stylesheet" href="../assets/style.css">
+<script>if("IntersectionObserver" in window)document.documentElement.classList.add("js")</script>
 </head>
 <body>
-<header><div class="wrap">
-  <a class="brand" href="#"><img src="../assets/iOSWhite.png" alt="">InputOS</a>
-  <nav>
-    <a href="#manettes">Manettes</a>
-    <a href="#personnaliser">Personnaliser</a>
-    <a href="#suggerer">Suggérer</a>
-    <a href="#confidentialite">Confidentialité</a>
-    <a class="lang fr" href="../" aria-label="English">
-      <span class="off"><svg viewBox="0 0 60 40"><rect width="60" height="40" fill="#012169"/><path d="M0 0l60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0l60 40M60 0L0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="13"/><path d="M30 0v40M0 20h60" stroke="#C8102E" stroke-width="8"/></svg></span>
-      <span class="on"><svg viewBox="0 0 3 2"><rect width="1" height="2" fill="#0055A4"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#EF4135"/></svg></span>
-    </a>
-  </nav>
+<a class="skip" href="#main">Aller au contenu</a>
+<header><div class="bar glass">
+  <a class="brand" href="#main"><img src="../assets/logo.png" alt="InputOS" width="440" height="94"></a>
+  <nav><a href="#personnaliser">Fonctions</a><a href="#manettes">Manettes</a><a href="#suggerer">Suggérer</a><a href="#confidentialite">Confidentialité</a></nav>
+  <div class="lang"><a href="../" hreflang="en" lang="en" aria-label="English"><svg viewBox="0 0 60 40" aria-hidden="true"><rect width="60" height="40" fill="#012169"/><path d="M0 0l60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0l60 40M60 0L0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="13"/><path d="M30 0v40M0 20h60" stroke="#C8102E" stroke-width="8"/></svg></a><span title="Français"><svg viewBox="0 0 3 2" aria-hidden="true"><rect width="1" height="2" fill="#0055A4"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#EF4135"/></svg></span></div>
 </div></header>
 
-<main class="wrap">
+<main class="wrap" id="main">
   <div class="hero">
-    <h1>Détectez, identifiez et testez vos manettes</h1>
-    <p>InputOS est une application Windows (10 et 11, 64 bits) avec un testeur en direct, des profils officiels et des mises à jour automatiques.</p>
-    <a class="btn" href="https://github.com/SomnyFR/InputOS/releases/latest/download/InputOS-win-Setup.exe">Télécharger InputOS pour Windows</a>
-    <p class="note" style="margin-top:12px">Fichier <code>InputOS-win-Setup.exe</code> · <a href="https://github.com/SomnyFR/InputOS/releases/latest">Toutes les versions</a></p>
-    <div class="imgs">
-      <img src="../assets/ps4-controller.png" alt="Manette PlayStation" loading="lazy">
-      <img src="../assets/xbox-controller.png" alt="Manette Xbox" loading="lazy">
-    </div>
+    <p class="eyebrow">Version 1.2.3 · Windows 10 et 11, 64 bits</p>
+    <h1>Vos manettes,<br><em>sous contrôle</em></h1>
+    <p class="lead">InputOS détecte, teste et personnalise les manettes PlayStation et Xbox, avec un testeur en direct, des profils officiels et des mises à jour automatiques.</p>
+    <div class="actions"><a class="btn primary" href="https://github.com/SomnyFR/InputOS/releases/latest/download/InputOS-win-Setup.exe">Télécharger pour Windows</a><a class="btn discord" href="https://dsc.gg/input-os"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>Rejoindre le Discord</a></div>
+    <p class="note">Fichier <code>InputOS-win-Setup.exe</code> · <a href="https://github.com/SomnyFR/InputOS/releases/latest">Toutes les versions</a></p>
+    <figure><a class="shot" href="../assets/readings.webp" aria-label="Agrandir : Page Lectures de la manette : les deux sticks, la course de L2 et R2 et le dessin de la DualSense en direct"><img src="../assets/readings.webp" alt="Page Lectures de la manette : les deux sticks, la course de L2 et R2 et le dessin de la DualSense en direct" width="1400" height="899"></a><figcaption>Lectures de la manette, avec des appuis simulés pour l’exemple. Les 8000 Hz affichés viennent d’un réglage avancé, pas d’une manette d’origine.</figcaption></figure>
   </div>
 
-  <section id="manettes">
-    <h2>Manettes compatibles</h2>
-    <p>Ces manettes ont un profil officiel :</p>
-    <ul>
-      <li>DualShock 4</li>
-      <li>DualSense (USB et Bluetooth)</li>
-      <li>DualSense Edge</li>
-      <li>Xbox Elite Series 2</li>
-      <li>Xbox Series S/X (USB uniquement ; les boutons Guide et Share ne sont pas disponibles)</li>
-    </ul>
-    <p class="note">La compatibilité peut varier selon le modèle exact et la révision matérielle. Les autres manettes vues par Windows peuvent être configurées avec « Suggérer la manette », en USB, Bluetooth ou sans fil. La Nintendo Switch Pro est en développement et n'est pas prise en charge.</p>
+  <section id="personnaliser">
+    <div class="head"><p class="eyebrow">Ce qu’il fait</p><h2>De plus près</h2><p class="lead">Une seule fenêtre, une carte par manette. Certaines pages dépendent de la manette et de sa connexion. Les captures sont en anglais ; l’application existe aussi en français.</p></div>
+    <div class="row reveal">
+      <div class="text"><p class="eyebrow">Accueil</p><h3>Survolez une carte, tout est là</h3><p>Type, connexion, boutons, axes et état, puis <strong>Personnaliser</strong>. La fenêtre s’adapte à toutes les tailles, jusqu’au plein écran.</p></div>
+      <div class="pair"><a class="shot" href="../assets/home.webp" aria-label="Agrandir : Accueil avec la carte de la DualSense ouverte"><img src="../assets/home.webp" alt="Accueil avec la carte de la DualSense ouverte" width="1040" height="720" loading="lazy"></a></div>
+    </div>
+    <div class="row reveal">
+      <div class="text"><p class="eyebrow">Boutons</p><h3>Appuyez, choisissez l’action</h3><p>Ou cliquez sur le dessin : une touche ou un raccourci, une macro, un clic ou la molette de la souris, ou un programme à lancer.</p><p class="note">Ces actions passent par le clavier et la souris de Windows : les jeux reçoivent toujours la manette.</p></div>
+      <div class="pair"><a class="shot" href="../assets/buttons.webp" aria-label="Agrandir : Page Boutons avec une macro associée à L1"><img src="../assets/buttons.webp" alt="Page Boutons avec une macro associée à L1" width="1400" height="899" loading="lazy"></a></div>
+    </div>
+    <div class="row reveal">
+      <div class="text"><p class="eyebrow">Barre lumineuse</p><h3>Couleur, effets et LED</h3><p>Couleur et luminosité, fixe, pulsation, clignotement, arc-en-ciel, suivi du son du PC ou témoin de micro coupé. LED joueur et micro aussi.</p><p class="note">Steam ou un jeu peut remplacer ces réglages.</p></div>
+      <div class="pair"><a class="shot" href="../assets/lightbar.webp" aria-label="Agrandir : Page Barre lumineuse"><img src="../assets/lightbar.webp" alt="Page Barre lumineuse" width="1400" height="899" loading="lazy"></a></div>
+    </div>
+    <div class="row reveal">
+      <div class="text"><p class="eyebrow">Gâchettes et vibrations</p><h3>Gâchettes adaptatives</h3><p>Résistance, cran d’arme ou vibration, réglés séparément pour L2 et R2. La force des moteurs se règle et s’essaie.</p></div>
+      <div class="pair"><a class="shot" href="../assets/triggers.webp" aria-label="Agrandir : Page des gâchettes adaptatives"><img src="../assets/triggers.webp" alt="Page des gâchettes adaptatives" width="1400" height="899" loading="lazy"></a></div>
+    </div>
+    <div class="row reveal">
+      <div class="text"><p class="eyebrow">Pavé tactile et gyroscope</p><h3>Visez et faites défiler</h3><p>Utilisez le pavé tactile comme souris (toucher pour cliquer, défilement à deux doigts), ou visez en bougeant la manette, tout le temps ou en maintenant L2, R2 ou le pavé.</p></div>
+      <div class="pair"><a class="shot" href="../assets/touchpad.webp" aria-label="Agrandir : Page Pavé tactile"><img src="../assets/touchpad.webp" alt="Page Pavé tactile" width="1400" height="899" loading="lazy"></a><a class="shot" href="../assets/gyro.webp" aria-label="Agrandir : Page Gyroscope"><img src="../assets/gyro.webp" alt="Page Gyroscope" width="1400" height="899" loading="lazy"></a></div>
+    </div>
+    <div class="row reveal">
+      <div class="text"><p class="eyebrow">Paramètres</p><h3>Discret en arrière-plan</h3><p>Les paramètres s’ouvrent dans la fenêtre principale : arrière-plan, démarrage avec Windows, français ou anglais, mises à jour et données enregistrées. Effets et associations continuent dans la zone de notification.</p></div>
+      <div class="pair"><a class="shot" href="../assets/settings.webp" aria-label="Agrandir : Page Paramètres"><img src="../assets/settings.webp" alt="Page Paramètres" width="1400" height="899" loading="lazy"></a></div>
+    </div>
   </section>
 
-  <section id="personnaliser">
-    <h2>Personnalisez votre manette</h2>
-    <p>Avec une <strong>DualSense en USB</strong> :</p>
-    <ul>
-      <li>associez des touches, clics, macros ou programmes aux boutons ;</li>
-      <li>réglez la barre lumineuse, les LED joueur et micro, les gâchettes adaptatives et les vibrations ;</li>
-      <li>utilisez le pavé tactile ou le gyroscope comme souris ;</li>
-      <li>tout continue dans la zone de notification, avec un démarrage avec Windows en option.</li>
-    </ul>
-    <p>Les manettes Xbox ont, à l’essai, l’association des boutons et les vibrations.</p>
-    <p class="note">Boutons associés, pavé tactile et gyroscope agissent sur le clavier et la souris de Windows : InputOS ne crée pas de manette virtuelle. Le changement de fréquence demande le pilote tiers HIDUSBF, installé par vos soins. La personnalisation n’est pas encore disponible pour la DualShock 4, la DualSense Edge ni le Bluetooth.</p>
+  <section id="manettes">
+    <div class="head"><p class="eyebrow">Compatibilité</p><h2>Manettes prises en charge</h2><p class="lead">Ce qui est disponible dépend du modèle et de la connexion.</p></div>
+    <div class="grid reveal"><article class="glass"><h3>DualSense en USB</h3><p>Tout : boutons, barre lumineuse et LED, gâchettes adaptatives, vibrations, pavé tactile, gyroscope et fréquence d’interrogation.</p></article><article class="glass"><h3>Xbox <span class="tag">À l’essai</span></h3><p>Association des boutons (une seule manette Xbox branchée), vibrations, et fréquence sur l’Elite Series 2 en USB, qui peut rester sans effet.</p></article><article class="glass"><h3>Profils officiels</h3><ul><li>DualShock 4</li><li>DualSense (USB et Bluetooth)</li><li>DualSense Edge</li><li>Xbox Elite Series 2</li><li>Xbox Series S/X (USB ; Guide et Share non disponibles)</li></ul></article></div>
+    <div class="glass wide reveal"><p>La DualShock 4, la DualSense Edge et les connexions Bluetooth ont uniquement les lectures, le nom, la mesure de la fréquence et le journal. La batterie est affichée pour la DualShock 4.</p><p class="note">La page <strong>Axes</strong> (zones mortes et courbes) est visible mais pas encore disponible. InputOS ne crée pas de manette virtuelle et n’installe aucun pilote ; le changement de fréquence demande le pilote tiers HIDUSBF, installé par vos soins. Les dispositions du testeur pour la DualShock 4, la DualSense Edge et l’Elite Series 2 restent à vérifier sur du vrai matériel. La Nintendo Switch Pro n’est pas prise en charge.</p></div>
   </section>
 
   <section id="suggerer">
-    <h2>Suggérer une manette</h2>
-    <p>Votre manette n'a pas de profil officiel ? InputOS affiche un avertissement et un bouton <strong>Suggérer la manette</strong>.</p>
-    <ol>
-      <li>Connectez la manette (USB, Bluetooth ou sans fil) et ouvrez InputOS.</li>
-      <li>Cliquez sur « Suggérer la manette » et choisissez un modèle, ou « Autre » pour un arcade stick, un volant, un joystick, une radiocommande ou une manette de drone.</li>
-      <li>Suivez le parcours : calibration des sticks, puis appui sur chaque commande. En mode libre, bougez une entrée, InputOS indique laquelle a changé, puis vous la nommez.</li>
-      <li>Enregistrez le profil : vous pouvez tester la manette en local en attendant un profil officiel. Les profils sont enregistrés par connexion.</li>
-      <li>Si vous le souhaitez, cliquez sur « Envoyer le diagnostic » : InputOS affiche d'abord les données exactes qui seront envoyées, et vous pouvez annuler.</li>
-    </ol>
-    <p class="note">L'envoi est toujours volontaire. Il crée une issue GitHub <strong>publique</strong>.</p>
+    <div class="head"><p class="eyebrow">Pas de profil ?</p><h2>Suggérez votre manette</h2><p class="lead">InputOS affiche un avertissement et un bouton <strong>Suggérer la manette</strong>.</p></div>
+    <ol class="steps grid reveal"><li class="glass"><h3>Branchez</h3><p>USB, Bluetooth ou sans fil. Choisissez un modèle, ou « Autre » pour un arcade stick, un volant, un joystick, une radiocommande ou une manette de drone.</p></li><li class="glass"><h3>Suivez le parcours</h3><p>Calibrez les sticks et appuyez sur chaque commande. En mode libre, bougez une entrée, InputOS indique laquelle a changé, puis vous la nommez.</p></li><li class="glass"><h3>Enregistrez</h3><p>Testez la manette en local en attendant un profil officiel. Les profils sont enregistrés par connexion.</p></li><li class="glass"><h3>Envoyez, si vous voulez</h3><p>InputOS affiche d’abord les données exactes, et vous pouvez annuler.</p></li></ol>
+    <p class="note">L’envoi est toujours volontaire. Il crée une issue GitHub <strong>publique</strong>.</p>
   </section>
 
   <section id="confidentialite">
-    <h2>Confidentialité</h2>
-    <p>InputOS n'envoie rien tant que vous ne cliquez pas sur « Envoyer le diagnostic ». Les profils enregistrés restent sur votre PC, dans <code>Documents\InputOS\profils</code>.</p>
-    <div class="card">
-      <strong>Contenu d'un diagnostic :</strong> modèle choisi, identifiants VID/PID, type de connexion, nombre de boutons/axes, calibration et association des commandes.
-    </div>
-    <div class="card">
-      <strong>Jamais envoyés :</strong> nom de compte Windows, nom du périphérique donné par Windows, chemin du périphérique, identifiant privé.
-    </div>
-    <p>Le diagnostic est transmis en HTTPS à un service Cloudflare qui crée une issue publique sur <a href="https://github.com/SomnyFR/InputOS/issues">GitHub</a> : toute personne peut la lire.</p>
+    <div class="head"><p class="eyebrow">Confidentialité</p><h2>Vous décidez de ce qui sort du PC</h2><p class="lead">Aucun diagnostic n’est envoyé tant que vous ne cliquez pas sur « Envoyer le diagnostic ». Les profils restent dans <code>Documents\InputOS\profils</code>.</p></div>
+    <div class="grid reveal"><article class="glass"><h3>Contenu d’un diagnostic</h3><p>Modèle choisi, identifiants VID/PID, type de connexion, nombre de boutons et d’axes, calibration et association des commandes.</p></article><article class="glass"><h3>Jamais envoyés</h3><p>Nom de compte Windows, nom du périphérique donné par Windows, chemin du périphérique, identifiant privé.</p></article></div>
+    <p class="note" style="margin-top:20px">Le diagnostic est transmis en HTTPS à un service Cloudflare qui crée une issue publique sur <a href="https://github.com/SomnyFR/InputOS/issues">GitHub</a>. InputOS consulte aussi GitHub pour les mises à jour et demande à Discord le nombre de membres du serveur, sans ajouter de donnée sur vous ou votre manette.</p>
   </section>
+
+  <div class="glass cta reveal">
+    <h2>Branchez et essayez</h2>
+    <p class="note">Windows 10 ou 11, 64 bits. Les copies installées se mettent à jour.</p>
+    <div class="actions"><a class="btn primary" href="https://github.com/SomnyFR/InputOS/releases/latest/download/InputOS-win-Setup.exe">Télécharger pour Windows</a><a class="btn discord" href="https://dsc.gg/input-os"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>Rejoindre le Discord</a></div>
+  </div>
 </main>
 
-<footer><div class="wrap">
-  <a href="https://github.com/SomnyFR/InputOS">Code source sur GitHub</a> · <a href="https://github.com/SomnyFR/InputOS/releases/latest">Dernière version</a>
-</div></footer>
-<script>document.querySelector(".lang").addEventListener("click",function(e){var a=this;if(a.classList.contains("go"))return;e.preventDefault();a.classList.add("go");setTimeout(function(){location.href=a.href},320)})</script>
+<footer><a href="https://github.com/SomnyFR/InputOS">Code source sur GitHub</a> · <a href="https://github.com/SomnyFR/InputOS/releases/latest">Dernière version</a> · <a href="https://dsc.gg/input-os">Discord</a></footer>
+<script>
+if(document.documentElement.classList.contains("js")){var o=new IntersectionObserver(function(l){l.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");o.unobserve(e.target)}})},{rootMargin:"0px 0px -8% 0px"});document.querySelectorAll(".reveal").forEach(function(e){o.observe(e)})}
+</script>
 </body>
 </html>
