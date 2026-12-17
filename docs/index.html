@@ -96,7 +96,7 @@
 <footer><a href="https://github.com/SomnyFR/InputOS">Source code on GitHub</a> · <a href="https://dsc.gg/input-os">Discord</a></footer>
 <script>
 if(document.documentElement.classList.contains("js")){var o=new IntersectionObserver(function(l){l.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");o.unobserve(e.target)}})},{rootMargin:"0px 0px -8% 0px"});document.querySelectorAll(".reveal").forEach(function(e){o.observe(e)})}
-var d=document.createElement("dialog");d.className="zoom";d.innerHTML='<form method="dialog"><button aria-label="Close">&#10005;</button></form><img alt="">';document.body.appendChild(d);
+var d=document.createElement("dialog");d.className="zoom";d.innerHTML='<form method="dialog"><button aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form><img alt="">';document.body.appendChild(d);
 d.onclick=function(){d.close()};
 document.querySelectorAll("a.shot").forEach(function(a){a.onclick=function(e){if(!d.showModal||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();var i=d.querySelector("img");i.src=a.href;i.alt=a.querySelector("img").alt;d.setAttribute("aria-label",i.alt);d.showModal()}});
 </script>
