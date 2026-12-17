@@ -105,3 +105,11 @@ footer{text-align:center;color:var(--muted);font-size:.9rem;padding:40px 20px 92
   *,*::before,*::after{transition:none!important}
   .js .reveal{opacity:1;translate:none}
 }
+/* Image agrandie sur place */
+.zoom{padding:0;border:1px solid var(--line);border-radius:18px;background:var(--bg);box-shadow:0 24px 70px #000a;cursor:zoom-out;overflow:visible;opacity:0;transition:opacity .4s ease,overlay .4s allow-discrete,display .4s allow-discrete}
+.zoom[open]{opacity:1}
+.zoom::backdrop{background:#0500127a}
+.zoom img{display:block;border-radius:17px;max-width:min(82vw,1100px);max-height:76vh;width:auto;height:auto}
+.zoom button{position:absolute;top:-14px;right:-10px;width:36px;height:36px;border-radius:50%;border:0;background:var(--primary);color:#fff;font-size:1rem;cursor:pointer}
+@starting-style{.zoom[open]{opacity:0}}
+@media(max-width:640px){.zoom img{max-width:92vw}}
