@@ -112,6 +112,11 @@
                         Margin="0,0,0,10"
                         Click="CheckUpdatesButton_Click"/>
 
+                <Button x:Name="DownloadUpdateButton"
+                        Content="{DynamicResource Settings.Updates.Download}"
+                        Visibility="Collapsed"
+                        Click="DownloadUpdateButton_Click"/>
+
                 <Button x:Name="RestartForUpdateButton"
                         Content="{DynamicResource Settings.Updates.Restart}"
                         Visibility="Collapsed"

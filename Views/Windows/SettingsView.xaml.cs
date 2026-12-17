@@ -81,11 +81,16 @@ public partial class SettingsView : System.Windows.Controls.UserControl
         var updates = ((App)System.Windows.Application.Current).Updates;
         UpdateStatusText.Text = updates?.Status ?? Tr("Vérification disponible après le démarrage.");
         CheckUpdatesButton.IsEnabled = updates != null && !updates.IsBusy;
+        DownloadUpdateButton.Visibility = updates?.CanDownload == true ? Visibility.Visible : Visibility.Collapsed;
         RestartForUpdateButton.Visibility = updates?.CanRestart == true ? Visibility.Visible : Visibility.Collapsed;
     }
     private async void CheckUpdatesButton_Click(object sender, RoutedEventArgs e)
     {
         if (((App)System.Windows.Application.Current).Updates is { } updates) await updates.CheckAsync();
+    }
+    private async void DownloadUpdateButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (((App)System.Windows.Application.Current).Updates is { } updates) await updates.DownloadAsync();
     }
     private void RestartForUpdateButton_Click(object sender, RoutedEventArgs e)
     {

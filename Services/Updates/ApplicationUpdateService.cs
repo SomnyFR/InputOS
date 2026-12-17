@@ -1,4 +1,5 @@
 using static InputOS.Services.LocalizationService;
+using System.IO;
 using Velopack;
 using Velopack.Sources;
 using System.Windows.Threading;
@@ -8,7 +9,7 @@ namespace InputOS.Services;
 public sealed class ApplicationUpdateService
 {
     // ============================================================================
-    // FONCTIONNALITÉ : MISES À JOUR AUTOMATIQUES GITHUB RELEASES
+    // FONCTIONNALITÉ : MISES À JOUR GITHUB RELEASES, TÉLÉCHARGÉES ET INSTALLÉES SUR ACCORD
     // ============================================================================
 #if UPDATE_TEST
     // Build de test isolée uniquement : source locale, jamais compilée dans une build de publication.
@@ -24,15 +25,25 @@ public sealed class ApplicationUpdateService
     private readonly CancellationTokenSource cancellation = new();
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromHours(4) };
     private bool busy;
-    public string Status { get; private set; } = Tr("Mises à jour automatiques au démarrage.");
+    public string Status { get; private set; } = Tr("Recherche des mises à jour au démarrage. Rien n’est téléchargé sans votre accord.");
     public bool IsBusy => busy;
+    public bool CanDownload => !busy && available != null;
     public bool CanRestart => !busy && manager.UpdatePendingRestart != null;
+    // Trouvée mais pas encore téléchargée.
+    private (UpdateManager Source, UpdateInfo Info)? available;
+    // Versions déjà proposées pendant ce lancement : une seule fenêtre chacune.
+    private string? askedDownload, askedInstall, downloadedNow;
+    // Dernière version refusée : reste bloquant au lancement suivant, même sans Internet.
+    private static readonly string RefusedFile = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "InputOS", "maj-refusee.txt");
     public event EventHandler? Changed;
 
     public ApplicationUpdateService() => manager = primary;
 
     public void Start()
     {
+        if (manager.IsInstalled && ReadRefused() is { } refused && SemanticVersion.TryParse(refused, out var version)
+            && version > manager.CurrentVersion) UpdateGate.Block(refused);
         timer.Tick += Timer_Tick;
         timer.Start();
         _ = CheckAsync();
@@ -55,10 +66,11 @@ public sealed class ApplicationUpdateService
             if (primary.UpdatePendingRestart != null || legacy.UpdatePendingRestart != null)
             {
                 manager = primary.UpdatePendingRestart != null ? primary : legacy;
-                Offer(alreadyDownloaded: true);
+                OfferInstall();
                 return;
             }
-            // Chaque source est essayée au plus une fois, de la vérification au téléchargement.
+            available = null;
+            // La source de secours n'est interrogée que si la principale échoue ou ne trouve rien.
             Exception? failure = null;
             var upToDateSeen = false;
             foreach (var candidate in new[] { primary, legacy })
@@ -69,11 +81,8 @@ public sealed class ApplicationUpdateService
                     var update = await candidate.CheckForUpdatesAsync();
                     cancellation.Token.ThrowIfCancellationRequested();
                     if (update == null) { upToDateSeen = true; continue; }
-                    SetStatus(Tr("Téléchargement de la mise à jour…"));
-                    await candidate.DownloadUpdatesAsync(update, progress =>
-                        System.Windows.Application.Current.Dispatcher.BeginInvoke(() => SetStatus(Tf("Téléchargement de la mise à jour : {0} %", progress))), cancellation.Token);
-                    manager = candidate;
-                    Offer(alreadyDownloaded: false);
+                    available = (candidate, update);
+                    OfferDownload(update.TargetFullRelease.Version.ToString(), failed: false);
                     return;
                 }
                 catch (OperationCanceledException) { throw; }
@@ -81,6 +90,7 @@ public sealed class ApplicationUpdateService
             }
             // À jour seulement si au moins une source a répondu sans erreur ; indisponible si les deux ont échoué.
             if (failure != null && !upToDateSeen) throw failure;
+            ForgetRefused(); // version retirée de GitHub : ne plus bloquer au prochain lancement
             SetStatus(Tr("InputOS est à jour."));
         }
         catch (OperationCanceledException) { }
@@ -95,40 +105,120 @@ public sealed class ApplicationUpdateService
         }
     }
 
-    public void Restart()
+    // Appelé seulement par un clic : « Télécharger » dans la fenêtre ou dans les paramètres.
+    public async Task DownloadAsync()
     {
-        if (busy || manager.UpdatePendingRestart is not { } pending) return;
-        Apply(pending);
-    }
-
-    // ---- À partir de la 1.2.2 : sans la mise à jour, seul le testeur reste disponible. ----
-
-    private bool announced;
-
-    // alreadyDownloaded : la mise à jour attendait déjà au lancement, donc a été refusée ou interrompue.
-    private void Offer(bool alreadyDownloaded)
-    {
-        if (manager.UpdatePendingRestart is not { } pending) return;
-        string version = pending.Version.ToString();
-        if (alreadyDownloaded) UpdateGate.Block(version);
-        if (announced) return;
-        announced = true;
-        SetStatus(Tr("Mise à jour prête. Sans elle, seul le testeur reste disponible."));
-        new UpdateNoticeWindow(version,
-            install: () =>
+        if (busy || available is not { } found) return;
+        var target = found.Info.TargetFullRelease.Version;
+        var version = target.ToString();
+        var done = false;
+        busy = true;
+        SetStatus(Tr("Téléchargement de la mise à jour…"));
+        try
+        {
+            EventJournal.Add("Mise à jour {0} : téléchargement.", version);
+            foreach (var candidate in new[] { found.Source, found.Source == primary ? legacy : primary })
             {
                 try
                 {
-                    EventJournal.Add("Mise à jour {0} : installation.", version);
-                    Apply(pending);
+                    var update = candidate == found.Source ? found.Info : await candidate.CheckForUpdatesAsync();
+                    // L'accord porte sur cette version : la source de secours ne doit pas en prendre une autre.
+                    if (update == null || update.TargetFullRelease.Version != target) continue;
+                    await candidate.DownloadUpdatesAsync(update, progress =>
+                        System.Windows.Application.Current.Dispatcher.BeginInvoke(() => SetStatus(Tf("Téléchargement de la mise à jour : {0} %", progress))), cancellation.Token);
+                    manager = candidate;
+                    available = null;
+                    downloadedNow = version;
+                    done = true;
+                    break;
                 }
+                catch (OperationCanceledException) { throw; }
+                catch (Exception) { }
+            }
+            if (!done)
+            {
+                SetStatus(Tr("Le téléchargement a échoué. Réessayez."));
+                OfferDownload(version, failed: true);
+            }
+        }
+        catch (OperationCanceledException) { }
+        finally
+        {
+            busy = false;
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+        if (done) OfferInstall();
+    }
+
+    public void Restart()
+    {
+        if (busy || manager.UpdatePendingRestart is not { } pending) return;
+        EventJournal.Add("Mise à jour {0} : installation.", pending.Version.ToString());
+        Apply(pending);
+    }
+
+    // ---- Sans la mise à jour, seul le testeur reste disponible. ----
+
+    private void OfferDownload(string version, bool failed)
+    {
+        SetStatus(failed ? Tr("Le téléchargement a échoué. Réessayez.") : Tf("La version {0} d’InputOS est disponible.", version));
+        if (!failed && askedDownload == version) return;
+        askedDownload = version;
+        new UpdateNoticeWindow(
+            failed ? Tr("Le téléchargement a échoué. Réessayez.") : Tf("La version {0} d’InputOS est disponible. Voulez-vous la télécharger ?", version),
+            Tr("Rien n’est téléchargé ni installé sans votre accord. Sans cette mise à jour, seul le testeur reste disponible : la personnalisation et les autres fonctions sont désactivées."),
+            Tr("Ne pas télécharger"), Tr("Télécharger"),
+            yes: () => _ = DownloadAsync(),
+            no: () => Refuse(version)).Show();
+    }
+
+    private void OfferInstall()
+    {
+        if (manager.UpdatePendingRestart is not { } pending) return;
+        var version = pending.Version.ToString();
+        available = null;
+        // Déjà téléchargée à un lancement précédent : pas installée, donc bloquant tout de suite.
+        if (downloadedNow != version) UpdateGate.Block(version);
+        SetStatus(Tf("La version {0} est téléchargée. Elle ne sera installée qu’à votre demande.", version));
+        if (askedInstall == version) return;
+        askedInstall = version;
+        new UpdateNoticeWindow(
+            Tf("La version {0} d’InputOS est téléchargée. Voulez-vous l’installer maintenant ?", version),
+            Tr("InputOS redémarrera. Sans cette mise à jour, seul le testeur reste disponible : la personnalisation et les autres fonctions sont désactivées."),
+            Tr("Plus tard"), Tr("Installer"),
+            yes: () =>
+            {
+                try { Restart(); }
                 catch (Exception)
                 {
                     UpdateGate.Block(version);
                     SetStatus(Tr("La mise à jour n’a pas pu s’installer. Réessayez depuis les paramètres ou réinstallez InputOS."));
                 }
             },
-            refuse: () => UpdateGate.Block(version)).Show();
+            no: () => Refuse(version)).Show();
+    }
+
+    private static void Refuse(string version)
+    {
+        UpdateGate.Block(version);
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(RefusedFile)!);
+            File.WriteAllText(RefusedFile, version);
+        }
+        catch (Exception) { } // sans le fichier, la question sera simplement reposée
+    }
+
+    private static string? ReadRefused()
+    {
+        try { return File.Exists(RefusedFile) ? File.ReadAllText(RefusedFile).Trim() : null; }
+        catch (Exception) { return null; }
+    }
+
+    private static void ForgetRefused()
+    {
+        try { File.Delete(RefusedFile); }
+        catch (Exception) { }
     }
 
     private void Apply(VelopackAsset pending)
@@ -154,6 +244,6 @@ public sealed class ApplicationUpdateService
         Changed?.Invoke(this, EventArgs.Empty);
     }
     // ============================================================================
-    // FIN FONCTIONNALITÉ : MISES À JOUR AUTOMATIQUES GITHUB RELEASES
+    // FIN FONCTIONNALITÉ : MISES À JOUR GITHUB RELEASES
     // ============================================================================
 }
