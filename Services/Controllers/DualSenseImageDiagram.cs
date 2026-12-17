@@ -27,7 +27,7 @@ public sealed class DualSenseImageDiagram : LayeredControllerDiagram
 
     private static readonly Point MetaCenter = new(596, 386);
 
-    public static DualSenseImageDiagram? TryCreate(
+    public static new DualSenseImageDiagram? TryCreate(
         string model)
     {
         if (!model.Contains("DualSense", StringComparison.OrdinalIgnoreCase)) return null;
@@ -72,11 +72,11 @@ public sealed class DualSenseImageDiagram : LayeredControllerDiagram
         AddVisibility("MenuLeft", Sprite(select, 26, 43, 0, 0, 397, 175));
         AddVisibility("MenuRight", Sprite(start, 26, 43, 0, 0, 773, 175));
 
-        // Boutons ◯ ✕ □ △ : 55×55.
-        AddSprite("FaceBottom", Sprite(buttons, 55, 55, 0, 0, 820, 316));
-        AddSprite("FaceRight", Sprite(buttons, 55, 55, -57, 0, 880, 257));
-        AddSprite("FaceLeft", Sprite(buttons, 55, 55, -113, 0, 762, 257));
-        AddSprite("FaceTop", Sprite(buttons, 55, 55, 55, 0, 820, 197));
+        // Boutons ◯ ✕ □ △ : 55×55. Le symbole reste lisible sous le remplissage.
+        AddSprite("FaceBottom", Sprite(buttons, 55, 55, 0, 0, 820, 316), .6);
+        AddSprite("FaceRight", Sprite(buttons, 55, 55, -57, 0, 880, 257), .6);
+        AddSprite("FaceLeft", Sprite(buttons, 55, 55, -113, 0, 762, 257), .6);
+        AddSprite("FaceTop", Sprite(buttons, 55, 55, 55, 0, 820, 197), .6);
 
         // Croix directionnelle.
         AddSprite("DpadUp", Sprite(dpad, 37, 52, -37, 0, 330, 220));
@@ -111,6 +111,9 @@ public sealed class DualSenseImageDiagram : LayeredControllerDiagram
                 MetaCenter.X - meta.PixelWidth / 2.0, MetaCenter.Y - meta.PixelHeight / 2.0));
         else
             AddShape("Home", new Ellipse { Width = 64, Height = 64 }, 568, 381);
+
+        // Micro : pas de calque, contour autour de la barre sous le bouton PS.
+        AddShape("Microphone", new Rectangle { Width = 60, Height = 26, RadiusX = 13, RadiusY = 13 }, 567, 424);
     }
 
     private static BitmapSource? Load(

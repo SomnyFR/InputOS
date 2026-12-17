@@ -85,6 +85,7 @@ public partial class ControllerSuggestionWindow : Window
 
 
         InitializeComponent();
+        MainWindow.FitToScreen(this);
         ControllerTypeIllustrationService.UpdateImage(OtherHardwareImage, "Other");
 
 
@@ -853,8 +854,8 @@ public partial class ControllerSuggestionWindow : Window
             : configuration.RightX == null
                 ? Tf("Joystick : X = axe {0}, Y = axe {1}", configuration.LeftX.AxisIndex, configuration.LeftY!.AxisIndex)
             : Tf("Joystick gauche : X = axe {0}, Y = axe {1}\nJoystick droit : X = axe {2}, Y = axe {3}",
-                configuration.LeftX.AxisIndex, configuration.LeftY.AxisIndex,
-                configuration.RightX.AxisIndex, configuration.RightY.AxisIndex);
+                configuration.LeftX.AxisIndex, configuration.LeftY!.AxisIndex,
+                configuration.RightX.AxisIndex, configuration.RightY!.AxisIndex);
         UpdateJoystickVisual(PendingConfiguration?.Detection);
     }
 

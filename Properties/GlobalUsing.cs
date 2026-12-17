@@ -9,8 +9,9 @@
 global using Application =
     System.Windows.Application;
 
+// Messages aux couleurs de l'application, mêmes appels que la boîte de Windows.
 global using MessageBox =
-    System.Windows.MessageBox;
+    InputOS.MessageWindow;
 
 global using Brushes =
     System.Windows.Media.Brushes;

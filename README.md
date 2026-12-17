@@ -1,6 +1,6 @@
 # InputOS
 
-Current version: **v1.2.2**.
+Current version: **v1.2.3**.
 
 ## Organisation du projet
 
@@ -12,7 +12,7 @@ Current version: **v1.2.2**.
 - `Services/` : traductions et journal des événements.
 - `Config/` : configuration du service de diagnostic.
 - `Assets/` : icônes et images.
-- `Themes/` : styles de l’interface (menus déroulants, cases à cocher, curseurs, barres de défilement, champs texte).
+- `Themes/` : styles de l’interface, effet verre et transitions entre les pages.
 - `Languages/` : traductions de l’interface.
 - `Properties/` : informations d’assembly et imports communs.
 
@@ -25,11 +25,24 @@ The project aims to provide a simple interface for checking controller inputs an
 
 ---
 
-## 🆕 New in v1.2.2
+## 🆕 New in v1.2.3
 
-### Controller customization
+A visual update. Customization features work as before.
 
-Select a compatible controller and click **Customize** below its information. Settings are saved automatically, per controller model and connection.
+- New colorful style with a glass effect, on every window, and a new logo color.
+- Short launch animation (not shown when InputOS starts in the background).
+- Home screen reduced to controller cards: hover a card (or reach it with the keyboard) to see its details and **Customize**.
+- Settings open inside the main window.
+- **Controller readings** and **Buttons** show a drawing of the controller instead of separate button boxes; click a button on the drawing to assign it.
+- The window adapts to its size, from small to full screen.
+- A Discord button on the home screen opens the InputOS server and shows its member count. For that count, InputOS asks Discord at most every 30 minutes while its window is visible; no data about you or your controller is added to the request.
+- Fixed: with the interface in English, the tester did not show its values.
+
+---
+
+## 🎛️ Controller customization
+
+Hover a compatible controller card and click **Customize**. Settings are saved automatically, per controller model and connection.
 
 | Page | What it does |
 |---|---|
@@ -119,7 +132,7 @@ The Nintendo Switch Pro controller is still under development and is not support
 - Named inputs in the tester, with joystick axes, analog triggers, stick clicks, and D-Pad mappings supplied by the integrated profiles.
 - Redesigned PlayStation and Xbox diagrams in the button configuration workflow: improved silhouettes, balanced control placement, and live button highlighting.
 - Vector PlayStation symbols, an updated touchpad, and Xbox button colors and control icons.
-- Dark interface palette, with a clearer layout of the device list and the information panel.
+- Dark, colorful interface with controller cards.
 - DualShock 4 and Xbox controller illustrations on the home screen and in the controller cards.
 - Controller names deduced from the VID/PID of integrated profiles, instead of the generic Windows name (for example "HID-compliant game controller" over Bluetooth).
 - Interface language selection (French or English) in Settings; the new language is applied after restarting InputOS.
@@ -276,9 +289,9 @@ Download the latest version from the **Releases** section of this repository and
 InputOS-win-Setup.exe
 ```
 
-### Updating from v1.2.1, v1.2.0 or v1.1.1
+### Updating from v1.2.2 or earlier
 
-Installed copies download the update automatically once v1.2.2 is published as a stable release. You can also check for updates in Settings or run `InputOS-win-Setup.exe`.
+Installed copies download the update automatically once v1.2.3 is published as a stable release. You can also check for updates in Settings or run `InputOS-win-Setup.exe`.
 
 From v1.2.2, once an update is downloaded you can install it or decline it. While it is declined, only the controller tester stays available (plus Settings, to install the update, and the polling rate reset).
 
@@ -290,4 +303,4 @@ Run the migration installer `InputOS-Setup-v1.2.1.exe` from the v1.2.1 release (
 
 ## Planned
 
-**Manual Detection** is planned for a later version and is not included in v1.2.2.
+**Manual Detection** is planned for a later version and is not included in v1.2.3.

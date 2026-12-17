@@ -31,6 +31,7 @@ public partial class PersonalizationView : UserControl
         this.controller = controller;
         axisSettings = AxisSettingsService.Load(controller);
         Unloaded += (_, _) => StopTester();
+        SizeChanged += (_, _) => ArrangeNavigation();
         StartRateMeter();
 
         // Pages de réglage : masquées pour les manettes et connexions non essayées.
@@ -58,7 +59,7 @@ public partial class PersonalizationView : UserControl
         // 5 cases d'historique, puis la case « crayon ».
         for (int i = 0; i < RecentColorCount; i++)
         {
-            Button swatch = new() { Width = 32, Height = 32, Margin = new Thickness(0, 0, 8, 8) };
+            Button swatch = new() { Width = 34, Height = 34, Padding = new Thickness(0), Margin = new Thickness(0, 0, 8, 8) };
             swatch.Click += (_, _) =>
             {
                 if (swatch.Tag is not System.Windows.Media.Color color) return;
@@ -133,8 +134,8 @@ public partial class PersonalizationView : UserControl
     {
         Button reset = new()
         {
-            Width = 32,
-            Height = 32,
+            Width = 34,
+            Height = 34,
             Padding = new Thickness(0),
             Margin = new Thickness(0, 0, 8, 8),
             Content = new TextBlock { Text = "\uE7A7", FontFamily = new FontFamily("Segoe MDL2 Assets"), FontSize = 14 },
@@ -157,8 +158,8 @@ public partial class PersonalizationView : UserControl
         TextBlock pencil = new() { Text = "\uE70F", FontFamily = new FontFamily("Segoe MDL2 Assets"), FontSize = 14 };
         Button edit = new()
         {
-            Width = 32,
-            Height = 32,
+            Width = 34,
+            Height = 34,
             Padding = new Thickness(0),
             Margin = new Thickness(0, 0, 8, 8),
             Content = pencil,
@@ -303,6 +304,32 @@ public partial class PersonalizationView : UserControl
     // Mise à jour refusée : seul « Lectures de la manette » (le testeur) reste ouvert.
     private static bool Locked(NavEntry entry) => UpdateGate.Blocked && entry.Page != "TestPage";
 
+    // Fenêtre étroite : le menu ne garde que ses icônes (nom en info-bulle). Fenêtre étroite ou basse : pas de carte.
+    private void ArrangeNavigation()
+    {
+        bool narrow = ActualWidth < 900;
+        static Visibility Shown(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
+
+        ControllerCard.Visibility = Shown(!narrow && ActualHeight >= 480);
+        NavColumn.Width = new GridLength(narrow ? 108 : 282);
+        foreach (UIElement child in NavPanel.Children)
+        {
+            if (child is not Button { Content: Grid content } button) { child.Visibility = Shown(!narrow); continue; }
+            content.Children[1].Visibility = Shown(!narrow);
+            string title = Tr(navButtons.First(n => n.Button == button).Entry.Title);
+            button.ToolTip = narrow ? title : null;
+            System.Windows.Automation.AutomationProperties.SetName(button, title);
+        }
+        foreach ((Button button, TextBlock glyph, string title) in new[]
+                 { (BackNavButton, BackNavGlyph, "Revenir en arrière"), (ResetNavButton, ResetNavGlyph, "Réinitialiser") })
+        {
+            glyph.Visibility = Shown(narrow);
+            ((Grid)button.Content).Children[0].Visibility = Shown(!narrow);
+            button.ToolTip = narrow ? Tr(title) : null;
+            System.Windows.Automation.AutomationProperties.SetName(button, Tr(title));
+        }
+    }
+
     private Button CreateNavButton(NavEntry entry)
     {
         Grid content = new();
@@ -331,6 +358,7 @@ public partial class PersonalizationView : UserControl
         content.Children.Add(texts);
 
         Button button = new() { Content = content, Style = (Style)FindResource("NavItemStyle") };
+        ToolTipService.SetShowOnDisabled(button, true);
         button.Click += (_, _) => ShowPage(entry);
         // Fonction gardée mais grisée : elle attend une manette virtuelle pour agir dans les jeux.
         if (!entry.Available || Locked(entry))
@@ -406,7 +434,7 @@ public partial class PersonalizationView : UserControl
 
         var leftPreview = BuildStickPreview("Stick gauche");
         var rightPreview = BuildStickPreview("Stick droit");
-        System.Windows.Threading.DispatcherTimer preview = new() { Interval = TimeSpan.FromMilliseconds(33) };
+        System.Windows.Threading.DispatcherTimer preview = new() { Interval = PageMotion.LiveInterval };
         preview.Tick += (_, _) =>
         {
             if (!SticksPage.IsVisible || tester == null) return;
@@ -433,7 +461,7 @@ public partial class PersonalizationView : UserControl
             return circle;
         }
         var border = (Brush)FindResource("AppBorderBrush");
-        var zone = Circle(0, border, new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0x30, 0, 0xC2, 0xFF)));
+        var zone = Circle(0, border, new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0x30, 0xD6, 0x5C, 0xFF)));
         var rawDot = Circle(10, Brushes.Transparent, (Brush)FindResource("AppSecondaryTextBrush"));
         var dot = Circle(10, Brushes.Transparent, (Brush)FindResource("AppAccentBrush"));
         Canvas canvas = new() { Width = size, Height = size };
@@ -527,92 +555,196 @@ public partial class PersonalizationView : UserControl
         bool dualSense = ControllerLedService.IsDualSense(vendor, product);
         Dictionary<string, ButtonAction> actions = ButtonMappingService.Load(vendor, product, wireless);
 
-        // Même disposition que dans « Lectures de la manette » : un clic sur un bouton ouvre ses réglages.
-        Grid pad = new() { HorizontalAlignment = HorizontalAlignment.Center };
-        for (int column = 0; column < 9; column++) pad.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(66) });
-        for (int line = 0; line < 4; line++) pad.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        TextBlock hint = new() { Text = Tr("Cliquez sur un bouton pour choisir son action."), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 12, 0, 4) };
-        StackPanel editor = new();
-        var tiles = new Dictionary<string, (Border Tile, FrameworkElement Row)>();
-        string? selected = null;
+        MappingContent.Visibility = Visibility.Visible;
 
-        void Paint(uint pressed)
+        // La manette elle-même, comme dans « Lectures de la manette ».
+        LayeredControllerDiagram diagram = LayeredControllerDiagram.TryCreate(Xbox ? "Xbox Series S/X" : dualSense ? "DualSense" : "DualShock 4")!;
+        System.Windows.Media.RenderOptions.SetBitmapScalingMode(diagram.Root, System.Windows.Media.BitmapScalingMode.HighQuality);
+        if (dualSense) diagram.Root.Margin = new Thickness(-190, -30, -195, -25); // bords vides de l'image
+        MappingDiagramHost.Child = diagram.Root;
+
+        string[] buttons = ButtonMappingService.Buttons
+            .Where(button => Xbox ? button is not ("PS" or "Touchpad" or "Mic") : button != "Mic" || dualSense).ToArray();
+        string Label(string button) => Xbox ? XboxLabel(button) : ButtonLabel(button, dualSense);
+
+        string? selected = null, hovered = null;
+        uint pressed = 0;
+        // Action affichée dans l'éditeur : enregistrée seulement une fois complète (touche tapée, programme choisi).
+        ButtonAction editing = new(ButtonActionType.None);
+        var choices = new Dictionary<ButtonActionType, Button>();
+
+        // Appuyé : pleine lumière ; puis bouton choisi, survolé, déjà associé.
+        void Paint()
         {
-            foreach ((string button, (Border tile, _)) in tiles)
-            {
-                bool down = (pressed & (1u << Array.IndexOf(ButtonMappingService.Buttons, button))) != 0;
-                tile.Background = down ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x0E, 0x4A, 0x5C))
-                    : (Brush)FindResource(button == selected ? "AppBackgroundBrush" : "AppCardHoverBrush");
-                // Contour d'accent : bouton sélectionné ; contour plus fin : bouton déjà associé.
-                bool mapped = actions.ContainsKey(button);
-                tile.BorderBrush = (Brush)FindResource(button == selected || mapped ? "AppAccentBrush" : "AppBorderBrush");
-                tile.BorderThickness = new Thickness(button == selected ? 3 : 1);
-            }
+            foreach (string button in buttons)
+                diagram.SetGlow(CatalogId(button),
+                    (pressed & (1u << Array.IndexOf(ButtonMappingService.Buttons, button))) != 0 ? 1
+                    : button == selected ? 0.85
+                    : button == hovered ? 0.6
+                    : actions.ContainsKey(button) ? 0.4 : 0);
         }
 
-        void Apply()
+        void ShowEditor()
         {
+            if (selected == null) return;
+            MappingHint.Visibility = Visibility.Collapsed;
+            MappingEditor.Visibility = Visibility.Visible;
+            MappingButtonText.Text = Label(selected);
+            ButtonAction? saved = actions.GetValueOrDefault(selected);
+            MappingActionText.Text = saved == null ? Tr("Aucune action") : ActionName(saved);
+            MappingActionText.ToolTip = saved?.Type == ButtonActionType.Launch ? saved.Value : null;
+            RemoveActionButton.Visibility = saved != null ? Visibility.Visible : Visibility.Hidden;
+            foreach ((ButtonActionType type, Button choice) in choices)
+                choice.SetResourceReference(StyleProperty, type == editing.Type ? "AppPrimaryButtonStyle" : typeof(Button));
+            bool keys = editing.Type is ButtonActionType.Keys or ButtonActionType.Macro;
+            MappingKeysRow.Visibility = keys ? Visibility.Visible : Visibility.Collapsed;
+            ClearKeysButton.Visibility = editing is { Type: ButtonActionType.Macro, Value.Length: > 0 } ? Visibility.Visible : Visibility.Collapsed;
+            MappingKeysBox.Text = editing.Value.Length > 0 && keys ? KeysName(editing.Value)
+                : Tr(editing.Type == ButtonActionType.Macro ? "Tapez les touches dans l’ordre…" : "Tapez la touche ou le raccourci…");
+        }
+
+        void ShowMapped()
+        {
+            MappedButtonsPanel.Children.Clear();
+            foreach (string button in buttons.Where(actions.ContainsKey))
+            {
+                string text = $"{Label(button)} : {ActionName(actions[button])}";
+                Button chip = new()
+                {
+                    Content = new TextBlock { Text = text, MaxWidth = 130, TextTrimming = TextTrimming.CharacterEllipsis },
+                    ToolTip = text,
+                    Padding = new Thickness(11, 4, 11, 4),
+                    Margin = new Thickness(0, 0, 6, 6)
+                };
+                chip.Click += (_, _) => Select(button);
+                MappedButtonsPanel.Children.Add(chip);
+            }
+            NoMappingText.Visibility = MappedButtonsPanel.Children.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        void Select(string button)
+        {
+            selected = button;
+            editing = actions.GetValueOrDefault(button) ?? new(ButtonActionType.None);
+            ShowEditor();
+            Paint();
+        }
+
+        // Enregistre l'action affichée (« Aucune » ou vide : association retirée).
+        void Store()
+        {
+            bool complete = editing.Value.Length > 0 || editing.Type is not (ButtonActionType.None or ButtonActionType.Keys or ButtonActionType.Macro or ButtonActionType.Launch);
+            if (complete) actions[selected!] = editing; else actions.Remove(selected!);
             ButtonMappingService.Save(vendor, product, wireless, actions);
             MotionDevice.ReloadMappings(controller);
-            Paint(0);
+            ShowEditor();
+            ShowMapped();
+            Paint();
         }
 
-        foreach (string button in ButtonMappingService.Buttons)
+        void Choose(ButtonActionType type)
         {
-            if (button == "Mic" && !dualSense || Xbox && button is "PS" or "Touchpad" or "Mic") continue;
-            string id = CatalogId(button), label = Xbox ? XboxLabel(button) : ButtonLabel(button, dualSense);
-            FrameworkElement icon = ControllerButtonIconService.Create(id, Xbox ? "Xbox Series S/X" : dualSense ? "DualSense" : "DualShock 4", label);
-            icon.HorizontalAlignment = HorizontalAlignment.Center;
-            icon.LayoutTransform = new System.Windows.Media.ScaleTransform(1.7, 1.7);
-            Border tile = new()
+            ButtonAction? saved = actions.GetValueOrDefault(selected!);
+            if (type is ButtonActionType.Keys or ButtonActionType.Macro)
             {
-                Width = 58,
-                Height = 58,
-                Margin = new Thickness(4),
-                CornerRadius = new CornerRadius(10),
-                Cursor = System.Windows.Input.Cursors.Hand,
-                ToolTip = label,
-                Child = new Viewbox { Child = icon, StretchDirection = StretchDirection.DownOnly, MaxWidth = 48, MaxHeight = 48 }
-            };
-            System.Windows.Documents.TextElement.SetForeground(tile, (Brush)FindResource("AppForegroundBrush"));
-            (int line, int column) = Xbox && TesterWindow.NoTouchpadSlots.TryGetValue(id, out var xboxSlot)
-                ? xboxSlot : TesterWindow.ButtonSlots[id];
-            Grid.SetRow(tile, line);
-            Grid.SetColumn(tile, column);
-            pad.Children.Add(tile);
-
-            FrameworkElement row = BuildMappingRow(button, label, actions, Apply);
-            row.Visibility = Visibility.Collapsed;
-            editor.Children.Add(row);
-            tiles[button] = (tile, row);
-
-            tile.MouseLeftButtonUp += (_, _) =>
+                // Prêt à taper tout de suite ; l'ancienne action reste tant que rien n'est tapé.
+                editing = saved?.Type == type ? saved : new(type);
+                ShowEditor();
+                MappingKeysBox.Focus();
+                return;
+            }
+            string value = "";
+            if (type == ButtonActionType.Launch)
             {
-                selected = button;
-                hint.Visibility = Visibility.Collapsed;
-                foreach ((string other, (_, FrameworkElement otherRow)) in tiles)
-                    otherRow.Visibility = other == button ? Visibility.Visible : Visibility.Collapsed;
-                Paint(0);
-            };
+                Microsoft.Win32.OpenFileDialog dialog = new() { Filter = "Programmes (*.exe;*.lnk)|*.exe;*.lnk" };
+                if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+                value = dialog.FileName;
+            }
+            editing = new(type, value);
+            Store();
         }
 
-        MappingList.Children.Add(new Viewbox { Child = pad, StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(0, 10, 0, 0) });
-        MappingList.Children.Add(hint);
-        MappingList.Children.Add(editor);
-        Paint(0);
+        foreach ((ButtonActionType type, string name, System.Windows.Controls.Panel panel) in new[]
+                 {
+                     (ButtonActionType.Keys, "Touche ou raccourci", (System.Windows.Controls.Panel)KeyboardActions),
+                     (ButtonActionType.Macro, "Macro (suite de touches)", KeyboardActions),
+                     (ButtonActionType.MouseLeft, "Clic gauche", MouseActions),
+                     (ButtonActionType.MouseRight, "Clic droit", MouseActions),
+                     (ButtonActionType.MouseMiddle, "Clic molette", MouseActions),
+                     (ButtonActionType.WheelUp, "Molette vers le haut", MouseActions),
+                     (ButtonActionType.WheelDown, "Molette vers le bas", MouseActions),
+                     (ButtonActionType.Launch, "Lancer un programme", ProgramActions)
+                 })
+        {
+            Button choice = choices[type] = new() { Content = Tr(name), Padding = new Thickness(13, 6, 13, 6), Margin = new Thickness(0, 0, 8, 8) };
+            choice.Click += (_, _) => Choose(type);
+            panel.Children.Add(choice);
+        }
+        RemoveActionButton.Click += (_, _) => { editing = new(ButtonActionType.None); Store(); };
+        ClearKeysButton.Click += (_, _) => { editing = editing with { Value = "" }; Store(); MappingKeysBox.Focus(); };
+        MappingKeysBox.PreviewKeyDown += (_, e) =>
+        {
+            e.Handled = true;
+            if (TypedChord(e) is not { } typed) return;
+            editing = editing with { Value = editing.Type == ButtonActionType.Macro && editing.Value.Length > 0 ? editing.Value + "," + typed : typed };
+            Store();
+        };
 
-        // Les boutons enfoncés sur la manette s'allument, comme dans le testeur.
-        uint shown = 0;
+        foreach (string button in buttons)
+        {
+            // Zone de clic transparente, élargie pour les petits boutons (Create, Options, micro).
+            Rect bounds = diagram.Bounds(CatalogId(button));
+            bounds.Inflate(Math.Max(0, (48 - bounds.Width) / 2), Math.Max(0, (48 - bounds.Height) / 2));
+            System.Windows.Shapes.Rectangle zone = new()
+            {
+                Width = bounds.Width,
+                Height = bounds.Height,
+                Fill = Brushes.Transparent,
+                Cursor = System.Windows.Input.Cursors.Hand,
+                ToolTip = Label(button)
+            };
+            Canvas.SetLeft(zone, bounds.X);
+            Canvas.SetTop(zone, bounds.Y);
+            diagram.Root.Children.Add(zone);
+            zone.MouseEnter += (_, _) => { hovered = button; Paint(); };
+            zone.MouseLeave += (_, _) => { if (hovered == button) hovered = null; Paint(); };
+            zone.MouseLeftButtonUp += (_, _) => Select(button);
+        }
+
+        ShowMapped();
+        Paint();
+
+        // Les boutons enfoncés sur la manette s'allument ; fenêtre active, le premier enfoncé est choisi.
         System.Windows.Threading.DispatcherTimer live = new() { Interval = TimeSpan.FromMilliseconds(33) };
         live.Tick += (_, _) =>
         {
             if (!MappingPage.IsVisible) return;
+            bool active = Window.GetWindow(this)?.IsActive == true;
+            if (active) ButtonMappingService.Pause();
             uint now = MotionDevice.Current(controller)?.Latest?.Buttons ?? 0;
-            if (now != shown) Paint(shown = now);
+            if (now == pressed) return;
+            uint added = now & ~pressed;
+            pressed = now;
+            string? first = buttons.FirstOrDefault(button => (added & (1u << Array.IndexOf(ButtonMappingService.Buttons, button))) != 0);
+            if (active && first != null) Select(first);
+            else Paint();
         };
         live.Start();
         Unloaded += (_, _) => live.Stop();
     }
+
+    private static string ActionName(ButtonAction action) => action.Type switch
+    {
+        ButtonActionType.Keys => KeysName(action.Value),
+        ButtonActionType.Macro => Tf("Macro : {0}", KeysName(action.Value)),
+        ButtonActionType.Launch => System.IO.Path.GetFileNameWithoutExtension(action.Value),
+        ButtonActionType.MouseLeft => Tr("Clic gauche"),
+        ButtonActionType.MouseRight => Tr("Clic droit"),
+        ButtonActionType.MouseMiddle => Tr("Clic molette"),
+        ButtonActionType.WheelUp => Tr("Molette vers le haut"),
+        ButtonActionType.WheelDown => Tr("Molette vers le bas"),
+        _ => Tr("Aucune action")
+    };
 
     private static string CatalogId(string button) => button switch
     {
@@ -643,88 +775,49 @@ public partial class PersonalizationView : UserControl
         _ => button
     };
 
-    private FrameworkElement BuildMappingRow(string button, string label, Dictionary<string, ButtonAction> actions, Action apply)
+    // Touche tapée avec ses modificateurs, « 17+67 » ; un modificateur seul attend la touche suivante.
+    private static string? TypedChord(System.Windows.Input.KeyEventArgs e)
     {
-        ButtonAction current = actions.GetValueOrDefault(button) ?? new ButtonAction(ButtonActionType.None);
-
-        ComboBox type = new() { Width = 170 };
-        foreach (string name in new[] { "Aucune", "Touche ou raccourci", "Clic gauche", "Clic droit", "Clic molette",
-                     "Molette vers le haut", "Molette vers le bas", "Macro (suite de touches)", "Lancer un programme" })
-            type.Items.Add(new ComboBoxItem { Content = Tr(name) });
-        type.SelectedIndex = (int)current.Type;
-
-        System.Windows.Controls.TextBox value = new() { IsReadOnly = true, Margin = new Thickness(8, 0, 0, 0) };
-        Button clear = new() { Content = "✕", Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(8, 0, 0, 0), ToolTip = Tr("Effacer") };
-        Button browse = new() { Content = "…", Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(8, 0, 0, 0), ToolTip = Tr("Choisir un programme") };
-
-        string stored = current.Value;
-        ButtonActionType Selected() => (ButtonActionType)Math.Max(0, type.SelectedIndex);
-
-        void Show()
-        {
-            ButtonActionType kind = Selected();
-            bool keys = kind is ButtonActionType.Keys or ButtonActionType.Macro;
-            bool launch = kind == ButtonActionType.Launch;
-            value.Visibility = clear.Visibility = keys || launch ? Visibility.Visible : Visibility.Hidden;
-            browse.Visibility = launch ? Visibility.Visible : Visibility.Collapsed;
-            value.Text = launch ? System.IO.Path.GetFileName(stored) : string.Join("  puis  ", ButtonMappingService.Chords(stored).Select(ChordName));
-            value.ToolTip = launch ? stored : null;
-        }
-
-        void Store()
-        {
-            ButtonActionType kind = Selected();
-            if (kind == ButtonActionType.None) actions.Remove(button);
-            else actions[button] = new ButtonAction(kind, kind is ButtonActionType.Keys or ButtonActionType.Macro or ButtonActionType.Launch ? stored : "");
-            apply();
-        }
-
-        type.SelectionChanged += (_, _) => { stored = ""; Show(); Store(); };
-        clear.Click += (_, _) => { stored = ""; Show(); Store(); };
-        browse.Click += (_, _) =>
-        {
-            Microsoft.Win32.OpenFileDialog dialog = new() { Filter = "Programmes (*.exe;*.lnk)|*.exe;*.lnk" };
-            if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
-            stored = dialog.FileName;
-            Show();
-            Store();
-        };
-        value.PreviewKeyDown += (_, e) =>
-        {
-            ButtonActionType kind = Selected();
-            if (kind is not (ButtonActionType.Keys or ButtonActionType.Macro)) return;
-            e.Handled = true;
-            System.Windows.Input.Key key = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key;
-            // Un modificateur seul attend la touche suivante.
-            if (key is System.Windows.Input.Key.LeftCtrl or System.Windows.Input.Key.RightCtrl or System.Windows.Input.Key.LeftShift
-                or System.Windows.Input.Key.RightShift or System.Windows.Input.Key.LeftAlt or System.Windows.Input.Key.RightAlt
-                or System.Windows.Input.Key.LWin or System.Windows.Input.Key.RWin) return;
-            List<int> chord = [];
-            System.Windows.Input.ModifierKeys modifiers = System.Windows.Input.Keyboard.Modifiers;
-            if (modifiers.HasFlag(System.Windows.Input.ModifierKeys.Control)) chord.Add(0x11);
-            if (modifiers.HasFlag(System.Windows.Input.ModifierKeys.Shift)) chord.Add(0x10);
-            if (modifiers.HasFlag(System.Windows.Input.ModifierKeys.Alt)) chord.Add(0x12);
-            chord.Add(System.Windows.Input.KeyInterop.VirtualKeyFromKey(key));
-            string typed = string.Join("+", chord);
-            stored = kind == ButtonActionType.Macro && stored.Length > 0 ? stored + "," + typed : typed;
-            Show();
-            Store();
-        };
-
-        Grid row = new() { Margin = new Thickness(0, 6, 0, 0) };
-        foreach (GridLength width in new[] { new GridLength(110), GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto })
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
-        UIElement[] cells = [new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.SemiBold }, type, value, browse, clear];
-        for (int i = 0; i < cells.Length; i++) { Grid.SetColumn(cells[i], i); row.Children.Add(cells[i]); }
-        Show();
-        return row;
+        System.Windows.Input.Key key = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key;
+        if (key is System.Windows.Input.Key.LeftCtrl or System.Windows.Input.Key.RightCtrl or System.Windows.Input.Key.LeftShift
+            or System.Windows.Input.Key.RightShift or System.Windows.Input.Key.LeftAlt or System.Windows.Input.Key.RightAlt
+            or System.Windows.Input.Key.LWin or System.Windows.Input.Key.RWin) return null;
+        List<int> chord = [];
+        System.Windows.Input.ModifierKeys modifiers = System.Windows.Input.Keyboard.Modifiers;
+        if (modifiers.HasFlag(System.Windows.Input.ModifierKeys.Control)) chord.Add(0x11);
+        if (modifiers.HasFlag(System.Windows.Input.ModifierKeys.Shift)) chord.Add(0x10);
+        if (modifiers.HasFlag(System.Windows.Input.ModifierKeys.Alt)) chord.Add(0x12);
+        chord.Add(System.Windows.Input.KeyInterop.VirtualKeyFromKey(key));
+        return string.Join("+", chord);
     }
+
+    private static string KeysName(string value) => string.Join($"  {Tr("puis")}  ", ButtonMappingService.Chords(value).Select(ChordName));
 
     private static string ChordName(ushort[] chord) => string.Join(" + ", chord.Select(code => code switch
     {
-        0x11 => "Ctrl", 0x10 => "Maj", 0x12 => "Alt",
-        _ => System.Windows.Input.KeyInterop.KeyFromVirtualKey(code).ToString()
+        0x11 => "Ctrl", 0x10 => Tr("Maj"), 0x12 => "Alt",
+        0x08 => Tr("Retour arrière"), 0x09 => "Tab", 0x0D => Tr("Entrée"), 0x1B => Tr("Échap"), 0x20 => Tr("Espace"),
+        0x21 => Tr("Page préc."), 0x22 => Tr("Page suiv."), 0x23 => Tr("Fin"), 0x24 => Tr("Début"),
+        0x25 => Tr("Gauche"), 0x26 => Tr("Haut"), 0x27 => Tr("Droite"), 0x28 => Tr("Bas"),
+        0x2D => Tr("Inser"), 0x2E => Tr("Suppr"),
+        _ => KeyName(code)
     }));
+
+    // Autres touches : nom donné par Windows selon le clavier (« A », « ; ») ; à défaut, le nom technique.
+    private static string KeyName(ushort code)
+    {
+        System.Text.StringBuilder name = new(64);
+        int length = GetKeyNameText((int)(MapVirtualKey(code, 0) << 16), name, name.Capacity);
+        if (length <= 0) return System.Windows.Input.KeyInterop.KeyFromVirtualKey(code).ToString();
+        string text = name.ToString();
+        return char.ToUpper(text[0]) + text[1..].ToLower();
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int GetKeyNameText(int scan, System.Text.StringBuilder name, int size);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern uint MapVirtualKey(uint code, uint type);
 
     // ---- Pavé tactile et gyroscope : vers la souris de Windows. ----
 
@@ -775,7 +868,7 @@ public partial class PersonalizationView : UserControl
         GyroSpeedSlider.ValueChanged += (_, _) => Changed();
         GyroModeBox.SelectionChanged += (_, _) => Changed();
 
-        System.Windows.Threading.DispatcherTimer show = new() { Interval = TimeSpan.FromMilliseconds(33) };
+        System.Windows.Threading.DispatcherTimer show = new() { Interval = PageMotion.LiveInterval };
         show.Tick += (_, _) =>
         {
             if (!TouchPage.IsVisible && !GyroPage.IsVisible) return;
@@ -1058,7 +1151,7 @@ public partial class PersonalizationView : UserControl
         double[] axes = new double[controller.AxisCount];
         bool[] buttons = new bool[controller.ButtonCount];
         var switches = new GameControllerSwitchPosition[controller.SwitchCount];
-        System.Windows.Threading.DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(33) };
+        System.Windows.Threading.DispatcherTimer timer = new() { Interval = PageMotion.LiveInterval };
         timer.Tick += (_, _) =>
         {
             if (!TriggerPage.IsVisible || axes.Length < 5) return;
@@ -1084,8 +1177,8 @@ public partial class PersonalizationView : UserControl
         {
             Height = 0,
             VerticalAlignment = VerticalAlignment.Bottom,
-            CornerRadius = new CornerRadius(0, 0, 9, 9),
-            Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0x90, 0x00, 0xC2, 0xFF))
+            CornerRadius = new CornerRadius(0, 0, 13, 13),
+            Background = (System.Windows.Media.Brush)FindResource("AppAccentGaugeBrush")
         };
         FrameworkElement icon = ControllerButtonIconService.Create(id, "DualSense", name);
         icon.HorizontalAlignment = HorizontalAlignment.Center;
@@ -1098,7 +1191,7 @@ public partial class PersonalizationView : UserControl
         {
             Width = 58,
             Height = 58,
-            CornerRadius = new CornerRadius(10),
+            CornerRadius = new CornerRadius(14),
             BorderThickness = new Thickness(1),
             BorderBrush = (Brush)FindResource("AppBorderBrush"),
             Background = (Brush)FindResource("AppCardBrush"),
@@ -1141,9 +1234,11 @@ public partial class PersonalizationView : UserControl
         TriggerCards.Children.Add(new Border
         {
             Margin = margin,
-            Padding = new Thickness(12),
-            CornerRadius = new CornerRadius(10),
-            Background = (Brush)FindResource("AppCardHoverBrush"),
+            Padding = new Thickness(18, 16, 18, 14),
+            CornerRadius = new CornerRadius(18),
+            BorderThickness = new Thickness(1),
+            BorderBrush = (Brush)FindResource("AppBorderBrush"),
+            Background = (Brush)FindResource("AppWellBrush"),
             VerticalAlignment = VerticalAlignment.Top,
             Child = content
         });
@@ -1225,9 +1320,12 @@ public partial class PersonalizationView : UserControl
         }
 
         foreach ((NavEntry entry, Button button) in navButtons)
-            button.Background = entry == selected
-                ? (Brush)FindResource("AppBackgroundBrush")
-                : Brushes.Transparent;
+        {
+            button.Tag = entry == selected ? "Ouverte" : null;
+            if (entry == selected) button.BringIntoView();
+        }
+
+        PageMotion.Enter(selected.Page == "TestPage" ? TestPage : PageScroller);
     }
 
     // Testeur existant affiché dans la page ; arrêté (lecteur et minuterie) quand on quitte la personnalisation.

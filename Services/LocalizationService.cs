@@ -67,7 +67,8 @@ public static class LocalizationService
 
         switch (root)
         {
-            case System.Windows.Controls.TextBlock t: t.Text = Tr(t.Text); break;
+            // Écrire Text efface les Run : ne le faire que si la phrase entière a une traduction (les Run sont traduits ensuite).
+            case System.Windows.Controls.TextBlock t when Tr(t.Text) != t.Text: t.Text = Tr(t.Text); break;
             case System.Windows.Documents.Run r: r.Text = Tr(r.Text); break;
             case Window w: w.Title = Tr(w.Title); break;
             case System.Windows.Controls.ContentControl c when c.Content is string s: c.Content = Tr(s); break;
@@ -75,7 +76,8 @@ public static class LocalizationService
         }
         if (root is FrameworkElement { ToolTip: string tip } fe) fe.ToolTip = Tr(tip);
 
-        foreach (object child in LogicalTreeHelper.GetChildren(root))
+        // Copie : traduire un Run modifie la liste des enfants de son TextBlock.
+        foreach (object child in LogicalTreeHelper.GetChildren(root).Cast<object>().ToList())
             if (child is DependencyObject d) Translate(d);
     }
 

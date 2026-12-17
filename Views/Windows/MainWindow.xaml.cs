@@ -1,10 +1,12 @@
 ﻿using static InputOS.Services.LocalizationService;
 using System;
 using System.ComponentModel;
-using System.Drawing;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
 using InputOS.Models;
 using InputOS.Services;
 using Windows.Gaming.Input;
@@ -74,15 +76,14 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        FitToScreen(this);
 
         // Mise à jour refusée : revenir à l'accueil et griser ce qui n'est pas le testeur.
         UpdateGate.Changed += () =>
         {
             SuggestButton.IsEnabled = false;
             SuggestButton.ToolTip = Tr("Mise à jour requise");
-            PersonalizationHost.Content = null;
-            PersonalizationHost.Visibility = Visibility.Collapsed;
-            HomeContent.Visibility = Visibility.Visible;
+            if (PageHost.Content is PersonalizationView) ShowHome(); // les paramètres restent ouverts
         };
 
         // Version lue dans l’assembly (<Version> du .csproj), pour ne plus la recopier à la main.
@@ -109,11 +110,57 @@ public partial class MainWindow : Window
             MainWindow_Closed;
 
 
+        IsVisibleChanged += async (_, _) => await UpdateDiscordMembersAsync();
+        Activated += async (_, _) => await UpdateDiscordMembersAsync();
+
+
         RefreshControllerList();
     }
 
     // ============================================================================
     // FIN FONCTIONNALITÉ : INITIALISATION DE L'APPLICATION
+    // ============================================================================
+
+
+
+    // ============================================================================
+    // FONCTIONNALITÉ : TAILLE DE LA FENÊTRE
+    // ============================================================================
+
+    // Petit écran ou forte mise à l'échelle de Windows : la fenêtre s'ouvre entière à l'écran.
+    internal static void FitToScreen(Window window)
+    {
+        window.Width = Math.Min(window.Width, SystemParameters.WorkArea.Width);
+        window.Height = Math.Min(window.Height, SystemParameters.WorkArea.Height);
+    }
+
+    // Grande fenêtre : tout grandit, dans les proportions de la taille d'origine (1200 × 800).
+    // Petite fenêtre : tout rétrécit un peu, sans devenir illisible ; ensuite la disposition se resserre.
+    private void WindowArea_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        double width = e.NewSize.Width, height = e.NewSize.Height;
+        double large = Math.Min(width / 1200, height / 800);
+        double small = Math.Min(width / 940, height / 520);
+        WindowZoom.ScaleX = WindowZoom.ScaleY = large > 1 ? large : Math.Clamp(small, 0.85, 1);
+    }
+
+    private void HomeContent_SizeChanged(object sender, SizeChangedEventArgs e) => ArrangeHome();
+
+    private void ArrangeHome()
+    {
+        const double closedCard = 218, openCard = 470, buttons = 44, cardWidth = 220, discord = 180;
+        double width = HomeContent.ActualWidth, height = HomeContent.ActualHeight;
+
+        // Carte un peu au-dessus du milieu, remontée si elle ne tient pas ouverte, sans toucher les boutons du haut.
+        HomeTopRow.Height = new GridLength(Math.Max(buttons, Math.Min((height - closedCard) * 4 / 9, height - openCard)));
+
+        // Des cartes jusqu'au bord gauche : la liste s'arrête au-dessus du bouton Discord.
+        bool reachesDiscord = detectedControllerCount * cardWidth > width - 2 * discord;
+        DeviceTreeView.Margin = new Thickness(0, -22, 0, reachesDiscord ? 42 : 0);
+    }
+
+    // ============================================================================
+    // FIN FONCTIONNALITÉ : TAILLE DE LA FENÊTRE
     // ============================================================================
 
 
@@ -142,7 +189,14 @@ public partial class MainWindow : Window
     private void InitializeTrayIcon()
     {
         trayMenu =
-            new System.Windows.Forms.ContextMenuStrip();
+            new System.Windows.Forms.ContextMenuStrip
+            {
+                Renderer = new TrayMenuRenderer(),
+                ForeColor = System.Drawing.Color.FromArgb(0xF8, 0xF5, 0xFF),
+                Font = new System.Drawing.Font("Segoe UI", 9.5f),
+                ShowImageMargin = false
+            };
+        trayMenu.HandleCreated += (_, _) => App.RoundCorners(trayMenu.Handle);
 
 
         System.Windows.Forms.ToolStripMenuItem openItem =
@@ -173,6 +227,9 @@ public partial class MainWindow : Window
 
         trayMenu.Items.Add(
             quitItem);
+
+        foreach (System.Windows.Forms.ToolStripItem entry in trayMenu.Items)
+            entry.Padding = new System.Windows.Forms.Padding(8, 5, 8, 5);
 
 
         trayIcon =
@@ -464,6 +521,8 @@ public partial class MainWindow : Window
                 emptyItem);
         }
 
+        ArrangeHome();
+
 
         DeviceTreeView.Items.Add(
             controllersRoot);
@@ -489,6 +548,119 @@ public partial class MainWindow : Window
 
     // ============================================================================
     // FIN FONCTIONNALITÉ : DÉTECTION DES MANETTES
+    // ============================================================================
+
+
+
+    // ============================================================================
+    // FONCTIONNALITÉ : CARTE AGRANDIE AU SURVOL
+    // ============================================================================
+
+    // ---------------------------------------------------------------------------
+    // LOGIQUE
+    // ---------------------------------------------------------------------------
+
+    private static Decorator? DetailsHostOf(TreeViewItem item) =>
+        item.Tag is RawGameController ? item.Template?.FindName("DetailsHost", item) as Decorator : null;
+
+    private void Card_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e) =>
+        OpenCard((TreeViewItem)sender);
+
+    private void Card_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e) =>
+        CloseCard((TreeViewItem)sender);
+
+    // Un clic donne aussi le focus : seul le clavier doit ouvrir la carte par ce chemin.
+    private void Card_GotKeyboardFocus(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs e)
+    {
+        if (System.Windows.Input.InputManager.Current.MostRecentInputDevice is System.Windows.Input.KeyboardDevice)
+            OpenCard((TreeViewItem)sender);
+    }
+
+    private void Card_LostKeyboardFocus(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs e)
+    {
+        var item = (TreeViewItem)sender;
+        // Après le déplacement du focus, pour savoir s'il est resté dans la carte.
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (!item.IsKeyboardFocusWithin && !item.IsMouseOver)
+                CloseCard(item);
+        });
+    }
+
+    // La sélection remplit les informations ; le panneau unique passe ensuite dans la carte.
+    private void OpenCard(TreeViewItem item)
+    {
+        if (DetailsHostOf(item) is not { } host)
+            return;
+
+        item.IsSelected = true;
+
+        if (!ReferenceEquals(host.Child, DetailsPanel))
+        {
+            if (DetailsPanel.Parent is Decorator previous)
+            {
+                // La carte quittée finit de se replier avec une image du panneau.
+                previous.Child = previous.ActualHeight > 0 ? Snapshot(DetailsPanel) : null;
+            }
+            host.Child = DetailsPanel;
+            DetailsPanel.BeginAnimation(OpacityProperty, null);
+            DetailsPanel.Opacity = 0;
+        }
+
+        DetailsPanel.Measure(new System.Windows.Size(160, double.PositiveInfinity));
+        AnimateCard(item, host, DetailsPanel.DesiredSize.Height, open: true);
+    }
+
+    private void CloseCard(TreeViewItem item)
+    {
+        if (DetailsHostOf(item) is { Child: not null } host)
+            AnimateCard(item, host, 0, open: false);
+    }
+
+    // Ease In Out ; à la fin de l'ouverture la hauteur redevient libre (la batterie arrive après).
+    private static void AnimateCard(TreeViewItem item, Decorator host, double height, bool open)
+    {
+        DoubleAnimation Smooth(double to, int milliseconds) =>
+            new(to, PageMotion.Duration(milliseconds)) { EasingFunction = PageMotion.Ease };
+
+        DoubleAnimation unfold = Smooth(height, 700);
+        unfold.From = host.ActualHeight;
+        unfold.FillBehavior = FillBehavior.Stop;
+        host.MaxHeight = open ? double.PositiveInfinity : 0;
+        host.BeginAnimation(MaxHeightProperty, unfold);
+
+        // Les informations apparaissent quand la carte est déjà en partie ouverte.
+        DoubleAnimation reveal = Smooth(open ? 1 : 0, open ? 520 : 380);
+        if (open) reveal.BeginTime = PageMotion.Duration(180).TimeSpan;
+        host.Child.BeginAnimation(OpacityProperty, reveal);
+
+        if (item.Template.FindName("CardLight", item) is UIElement light)
+            light.BeginAnimation(OpacityProperty, Smooth(open ? 1 : 0, 450));
+
+        // Seule l'image grossit : agrandir le texte le rendrait flou.
+        if (item.Template.FindName("CardImage", item) is FrameworkElement { RenderTransform: ScaleTransform { IsFrozen: false } zoom })
+        {
+            zoom.BeginAnimation(ScaleTransform.ScaleXProperty, Smooth(open ? 1.07 : 1, 700));
+            zoom.BeginAnimation(ScaleTransform.ScaleYProperty, Smooth(open ? 1.07 : 1, 700));
+        }
+    }
+
+    private static System.Windows.Controls.Image Snapshot(FrameworkElement element)
+    {
+        DpiScale dpi = VisualTreeHelper.GetDpi(element);
+        Rect area = new(element.RenderSize);
+        DrawingVisual drawing = new();
+        using (DrawingContext context = drawing.RenderOpen())
+            context.DrawRectangle(new VisualBrush(element) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = area }, null, area);
+        RenderTargetBitmap bitmap = new(
+            Math.Max(1, (int)Math.Ceiling(area.Width * dpi.DpiScaleX)), Math.Max(1, (int)Math.Ceiling(area.Height * dpi.DpiScaleY)),
+            dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+        bitmap.Render(drawing);
+        return new System.Windows.Controls.Image { Source = bitmap, Width = area.Width, Height = area.Height, VerticalAlignment = VerticalAlignment.Top };
+    }
+
+    // ============================================================================
+    // FIN FONCTIONNALITÉ : CARTE AGRANDIE AU SURVOL
     // ============================================================================
 
 
@@ -886,13 +1058,15 @@ public partial class MainWindow : Window
         if (DeviceTreeView.SelectedItem is not TreeViewItem { Tag: RawGameController controller })
             return;
 
+        PageMotion.Leave(HomeContent, () => ShowPersonalization(controller));
+    }
+
+    private void ShowPersonalization(RawGameController controller)
+    {
         PersonalizationView view = new(controller);
-        LocalizationService.Translate(view); // la traduction automatique ne vise que les fenêtres
         view.BackRequested += () =>
         {
-            PersonalizationHost.Content = null;
-            PersonalizationHost.Visibility = Visibility.Collapsed;
-            HomeContent.Visibility = Visibility.Visible;
+            ShowHome();
 
             // Nom personnalisé éventuellement changé (enregistré à la fermeture de la vue).
             Dispatcher.BeginInvoke(() =>
@@ -905,9 +1079,7 @@ public partial class MainWindow : Window
 
         view.ResetRequested += () =>
         {
-            PersonalizationHost.Content = null;
-            PersonalizationHost.Visibility = Visibility.Collapsed;
-            HomeContent.Visibility = Visibility.Visible;
+            ShowHome();
             // Après la fermeture de la page, pour qu'elle ne réécrive rien.
             Dispatcher.BeginInvoke(() =>
             {
@@ -916,9 +1088,60 @@ public partial class MainWindow : Window
             }, System.Windows.Threading.DispatcherPriority.ContextIdle);
         };
 
-        PersonalizationHost.Content = view;
+        ShowPage(view);
+    }
+
+    // Une page prend la place de l'accueil, dans la même fenêtre.
+    private void ShowPage(System.Windows.Controls.UserControl view)
+    {
+        LocalizationService.Translate(view); // la traduction automatique ne vise que les fenêtres
+        PageHost.Content = view;
         HomeContent.Visibility = Visibility.Collapsed;
-        PersonalizationHost.Visibility = Visibility.Visible;
+        PageHost.Visibility = Visibility.Visible;
+        PageMotion.Enter(PageHost);
+    }
+
+    private void ShowHome()
+    {
+        PageHost.Content = null;
+        PageHost.Visibility = Visibility.Collapsed;
+        HomeContent.Visibility = Visibility.Visible;
+        PageMotion.Enter(HomeContent);
+    }
+
+
+    private const string DiscordInvite = "https://dsc.gg/input-os";
+
+    private void DiscordButton_Click(object sender, RoutedEventArgs e) =>
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(DiscordInvite) { UseShellExecute = true });
+
+    // Adresse publique de l'invitation permanente du serveur : aucun jeton, aucune donnée envoyée.
+    private const string DiscordMembersUrl = "https://discord.com/api/v10/invites/uF2d56auBw?with_counts=true";
+
+    private DateTime nextDiscordCheck;
+
+    // Au plus une demande par demi-heure, et seulement quand la fenêtre est affichée.
+    // Sans réponse, le dernier nombre connu reste ; s'il n'y en a pas, rien n'est affiché.
+    private async Task UpdateDiscordMembersAsync()
+    {
+        if (!IsVisible || DateTime.UtcNow < nextDiscordCheck) return;
+        nextDiscordCheck = DateTime.UtcNow.AddMinutes(30);
+        try
+        {
+            using var client = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("InputOS/1.0");
+            using var json = System.Text.Json.JsonDocument.Parse(await client.GetStringAsync(DiscordMembersUrl));
+            // shortcut: un seul bot retiré du total, à revoir si le serveur en accueille d'autres.
+            int members = json.RootElement.GetProperty("approximate_member_count").GetInt32() - 1;
+            if (members < 1) return;
+            DiscordMembersText.Text = members.ToString("N0");
+            DiscordMembers.Visibility = Visibility.Visible;
+        }
+        catch (Exception)
+        {
+            // Hors ligne, limite de débit ou invitation supprimée : nouvel essai plus tard, sans gêner l'utilisateur.
+            nextDiscordCheck = DateTime.UtcNow.AddMinutes(2);
+        }
     }
 
 
@@ -926,15 +1149,12 @@ public partial class MainWindow : Window
         object sender,
         RoutedEventArgs e)
     {
-        SettingsWindow settingsWindow =
-            new()
-            {
-                Owner =
-                    this
-            };
-
-
-        settingsWindow.ShowDialog();
+        PageMotion.Leave(HomeContent, () =>
+        {
+            SettingsView view = new();
+            view.BackRequested += ShowHome;
+            ShowPage(view);
+        });
     }
 
     // ============================================================================

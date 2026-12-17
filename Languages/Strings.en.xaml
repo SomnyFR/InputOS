@@ -1,13 +1,12 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
-    <sys:String x:Key="Settings.Title">InputOS - Settings</sys:String>
     <sys:String x:Key="Settings.Heading">Settings</sys:String>
     <sys:String x:Key="Settings.Language.Section">LANGUAGE</sys:String>
     <sys:String x:Key="Settings.Language.Label">Interface language</sys:String>
     <sys:String x:Key="Settings.Language.Note">The new language is applied after InputOS restarts. French is the reference language.</sys:String>
     <sys:String x:Key="Settings.Language.RestartTitle">Language changed</sys:String>
-    <sys:String x:Key="Settings.Language.RestartMessage">Restart InputOS now to apply the language?&#10;&#10;Yes: restart now.&#10;No: apply later (next launch).</sys:String>
+    <sys:String x:Key="Settings.Language.RestartMessage" xml:space="preserve">Restart InputOS now to apply the language?&#10;&#10;Yes: restart now.&#10;No: apply later (next launch).</sys:String>
     <sys:String x:Key="Settings.Window.Section">WINDOW</sys:String>
     <sys:String x:Key="Settings.Window.CloseToTray">Minimize to background</sys:String>
     <sys:String x:Key="Settings.Updates.Section">UPDATES</sys:String>

@@ -254,7 +254,7 @@ public sealed class MotionDevice : IDisposable
             while (!cancellation.IsCancellationRequested && XInputReader.Read(index) is uint buttons)
             {
                 Volatile.Write(ref latest, new MotionSample(default, default, false, 0, 0, 0, 0, buttons));
-                foreach (MapEvent e in mapper.Process(buttons, actions)) Execute(e);
+                foreach (MapEvent e in mapper.Process(buttons, ButtonMappingService.Effective(actions))) Execute(e);
                 Thread.Sleep(4);
             }
         }
@@ -323,7 +323,7 @@ public sealed class MotionDevice : IDisposable
                     if (output.Left is bool down) InputSender.Left(down);
                     if (output.LeftClick) { InputSender.Left(true); InputSender.Left(false); }
                     if (output.RightClick) InputSender.RightClick();
-                    foreach (MapEvent e in mapper.Process(sample.Buttons, actions)) Execute(e);
+                    foreach (MapEvent e in mapper.Process(sample.Buttons, ButtonMappingService.Effective(actions))) Execute(e);
                     // Jusqu'à 8000 rapports par seconde : la souris est mise à jour toutes les 4 ms.
                     if ((dx | dy | wheel) != 0 && Stopwatch.GetElapsedTime(sent, now).TotalMilliseconds >= 4)
                     {

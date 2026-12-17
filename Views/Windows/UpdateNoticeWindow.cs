@@ -2,7 +2,6 @@ using System.Windows;
 using System.Windows.Controls;
 using static InputOS.Services.LocalizationService;
 using Button = System.Windows.Controls.Button;
-using Brush = System.Windows.Media.Brush;
 using Orientation = System.Windows.Controls.Orientation;
 
 namespace InputOS;
@@ -20,23 +19,22 @@ public sealed class UpdateNoticeWindow : Window
         ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         ShowActivated = false; // ne pas prendre la main à un jeu en cours
-        Background = (Brush)System.Windows.Application.Current.FindResource("AppBackgroundBrush");
-        Foreground = (Brush)System.Windows.Application.Current.FindResource("AppForegroundBrush");
+        Style = (Style)FindResource("AppWindowStyle");
 
-        StackPanel panel = new() { Margin = new Thickness(24) };
+        StackPanel panel = new() { Margin = new Thickness(26, 20, 26, 24) };
         panel.Children.Add(new TextBlock
         {
             Text = Tf("La version {0} d’InputOS est disponible.", version),
-            TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8)
+            TextWrapping = TextWrapping.Wrap, FontSize = 15, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8)
         });
         panel.Children.Add(new TextBlock
         {
             Text = Tr("Sans cette mise à jour, seul le testeur reste disponible : la personnalisation et les autres fonctions sont désactivées."),
-            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 16)
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 22)
         });
 
-        Button later = new() { Content = Tr("Ne pas mettre à jour"), Padding = new Thickness(16, 6, 16, 6), Margin = new Thickness(0, 0, 10, 0) };
-        Button now = new() { Content = Tr("Mettre à jour"), Padding = new Thickness(16, 6, 16, 6) };
+        Button later = new() { Content = Tr("Ne pas mettre à jour"), Margin = new Thickness(0, 0, 10, 0) };
+        Button now = new() { Content = Tr("Mettre à jour"), MinWidth = 120, Style = (Style)FindResource("AppPrimaryButtonStyle") };
         StackPanel buttons = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = System.Windows.HorizontalAlignment.Right };
         buttons.Children.Add(later);
         buttons.Children.Add(now);

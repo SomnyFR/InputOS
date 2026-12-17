@@ -21,7 +21,7 @@ public sealed class XboxImageDiagram : LayeredControllerDiagram
     private const string Folder =
         "pack://application:,,,/InputOS;component/Assets/Images/Xbox/";
 
-    public static XboxImageDiagram? TryCreate(
+    public static new XboxImageDiagram? TryCreate(
         string model)
     {
         if (!model.StartsWith("Xbox", StringComparison.OrdinalIgnoreCase))

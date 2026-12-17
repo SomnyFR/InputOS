@@ -12,50 +12,13 @@
         MinWidth="760"
         MinHeight="600"
         WindowStartupLocation="CenterOwner"
-
-        Background="{DynamicResource AppBackgroundBrush}"
-        Foreground="{DynamicResource AppForegroundBrush}">
+        Style="{StaticResource AppWindowStyle}">
 
     <Window.Resources>
 
         <!-- =====================================================================
              STYLE
              ===================================================================== -->
-
-        <Style x:Key="CardStyle"
-               TargetType="Border">
-
-            <Setter Property="Background"
-                    Value="{DynamicResource AppCardBrush}"/>
-
-            <Setter Property="CornerRadius"
-                    Value="14"/>
-
-            <Setter Property="Padding"
-                    Value="14"/>
-
-            <Setter Property="Margin"
-                    Value="0,0,0,10"/>
-
-        </Style>
-
-
-        <Style x:Key="SectionTitleStyle"
-               TargetType="TextBlock">
-
-            <Setter Property="FontSize"
-                    Value="12"/>
-
-            <Setter Property="FontWeight"
-                    Value="SemiBold"/>
-
-            <Setter Property="Foreground"
-                    Value="{DynamicResource AppSecondaryTextBrush}"/>
-
-            <Setter Property="Margin"
-                    Value="0,0,0,16"/>
-
-        </Style>
 
 
         <Style x:Key="StickBorderStyle"
@@ -69,7 +32,7 @@
                     Value="200"/>
 
             <Setter Property="Background"
-                    Value="{DynamicResource AppBackgroundBrush}"/>
+                    Value="{DynamicResource AppWellBrush}"/>
 
             <Setter Property="BorderBrush"
                     Value="{DynamicResource AppBorderBrush}"/>
@@ -98,9 +61,7 @@
 
                 <TextBlock x:Name="ControllerNameText"
                            Text="Manette"
-                           FontSize="30"
-                           FontWeight="Bold"
-                           Foreground="White"/>
+                           Style="{StaticResource AppHeadingStyle}"/>
 
                 <TextBlock x:Name="ControllerHardwareText"
                            Text="VID : - | PID : -"
@@ -114,7 +75,6 @@
                  ========================================================================= -->
 
 
-
             <!-- =========================================================================
                  FONCTIONNALITÉ : STICKS ET AXES (sticks aux extrémités, axes sous chaque stick ;
                  L2 et R2 au centre du bord extérieur de leur encadré)
@@ -123,14 +83,14 @@
             <!-- Profil « Autre » : entrées nommées génériques, sans schéma de manette. -->
             <Image x:Name="ProfileTypeImage" Visibility="Collapsed" Height="120" Stretch="Uniform" Margin="0,0,0,16"/>
 
-            <Border x:Name="NamedAxesCard" Style="{StaticResource CardStyle}" Visibility="Collapsed">
+            <Border x:Name="NamedAxesCard" Style="{StaticResource AppCardStyle}" Padding="14" Margin="0,0,0,10" Visibility="Collapsed">
                 <StackPanel>
-                    <TextBlock Text="AXES NOMMÉS" Style="{StaticResource SectionTitleStyle}"/>
+                    <TextBlock Text="AXES NOMMÉS" Style="{StaticResource AppSectionTitleStyle}"/>
                     <StackPanel x:Name="NamedAxesPanel"/>
                 </StackPanel>
             </Border>
 
-            <Border x:Name="SticksCard" Style="{StaticResource CardStyle}">
+            <Border x:Name="SticksCard" Style="{StaticResource AppCardStyle}" Padding="14" Margin="0,0,0,10">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
@@ -144,13 +104,12 @@
                             <Canvas x:Name="LeftStickCanvas" Width="198" Height="198">
                                 <Line X1="99" Y1="0" X2="99" Y2="198" Stroke="{DynamicResource AppBorderBrush}" StrokeThickness="1"/>
                                 <Line X1="0" Y1="99" X2="198" Y2="99" Stroke="{DynamicResource AppBorderBrush}" StrokeThickness="1"/>
-                                <Ellipse x:Name="LeftStickPoint" Width="10" Height="10" Fill="{DynamicResource AppAccentBrush}" Canvas.Left="94" Canvas.Top="94"/>
+                                <Ellipse x:Name="LeftStickPoint" Width="14" Height="14" Margin="-2" Fill="{DynamicResource AppAccentBrush}" Stroke="White" StrokeThickness="2" Canvas.Left="94" Canvas.Top="94"/>
                             </Canvas>
                         </Border>
                         <CheckBox x:Name="LeftInvertYAxisCheckBox" Content="Inverser l'axe Y" Margin="0,8,0,0" HorizontalAlignment="Center"
-                                  Foreground="{DynamicResource AppForegroundBrush}"
                                   Checked="LeftInvertYAxisCheckBox_Changed" Unchecked="LeftInvertYAxisCheckBox_Changed"/>
-                        <Border Background="{DynamicResource AppCardHoverBrush}" CornerRadius="10" Padding="4,8" Margin="0,8,0,0">
+                        <Border Background="{DynamicResource AppCardHoverBrush}" BorderBrush="{DynamicResource AppLineBrush}" BorderThickness="1" CornerRadius="14" Padding="3,7" Margin="0,8,0,0">
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="10,0">
@@ -171,13 +130,12 @@
                             <Canvas x:Name="RightStickCanvas" Width="198" Height="198">
                                 <Line X1="99" Y1="0" X2="99" Y2="198" Stroke="{DynamicResource AppBorderBrush}" StrokeThickness="1"/>
                                 <Line X1="0" Y1="99" X2="198" Y2="99" Stroke="{DynamicResource AppBorderBrush}" StrokeThickness="1"/>
-                                <Ellipse x:Name="RightStickPoint" Width="10" Height="10" Fill="{DynamicResource AppAccentBrush}" Canvas.Left="94" Canvas.Top="94"/>
+                                <Ellipse x:Name="RightStickPoint" Width="14" Height="14" Margin="-2" Fill="{DynamicResource AppAccentBrush}" Stroke="White" StrokeThickness="2" Canvas.Left="94" Canvas.Top="94"/>
                             </Canvas>
                         </Border>
                         <CheckBox x:Name="RightInvertYAxisCheckBox" Content="Inverser l'axe Y" Margin="0,8,0,0" HorizontalAlignment="Center"
-                                  Foreground="{DynamicResource AppForegroundBrush}"
                                   Checked="RightInvertYAxisCheckBox_Changed" Unchecked="RightInvertYAxisCheckBox_Changed"/>
-                        <Border Background="{DynamicResource AppCardHoverBrush}" CornerRadius="10" Padding="4,8" Margin="0,8,0,0">
+                        <Border Background="{DynamicResource AppCardHoverBrush}" BorderBrush="{DynamicResource AppLineBrush}" BorderThickness="1" CornerRadius="14" Padding="3,7" Margin="0,8,0,0">
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="10,0">
@@ -198,10 +156,15 @@
                  FONCTIONNALITÉ : BOUTONS ET CROIX DIRECTIONNELLE
                  ========================================================================= -->
 
-            <Border Style="{StaticResource CardStyle}">
+            <Border Style="{StaticResource AppCardStyle}" Padding="14" Margin="0,0,0,10">
                 <StackPanel>
-                    <TextBlock Text="BOUTONS" Style="{StaticResource SectionTitleStyle}"/>
-                    <!-- Disposition d'une manette : 9 colonnes, gâchettes en haut, croix à gauche,
+                    <TextBlock x:Name="ButtonsTitle" Text="BOUTONS" Style="{StaticResource AppSectionTitleStyle}"/>
+
+                    <!-- Manettes connues : la manette elle-même, dont les commandes s'allument. -->
+                    <Viewbox x:Name="ControllerDiagramHost" Height="300" Visibility="Collapsed"/>
+
+                    <!-- Autres manettes, et commandes absentes du dessin (palettes, Fn).
+                         Disposition d'une manette : 9 colonnes, gâchettes en haut, croix à gauche,
                          boutons de face en losange à droite, boutons centraux au milieu.
                          Les boutons sont placés par CreateButtonIndicators (ButtonSlots). -->
                     <Grid x:Name="ButtonsPanel" HorizontalAlignment="Center">
@@ -226,7 +189,7 @@
                         <!-- Croix (D-Pad), à gauche comme sur une manette ; masquée pour les profils « Autre ». -->
                         <Border x:Name="AxesDPadGrid" Grid.Row="1" Grid.RowSpan="2" Grid.ColumnSpan="2"
                                 Background="{DynamicResource AppCardHoverBrush}"
-                                CornerRadius="10" Padding="10,8" Margin="4">
+                                BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="9,7" Margin="4">
                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                                 <TextBlock Text="Croix (D-Pad)" HorizontalAlignment="Center" Foreground="{DynamicResource AppSecondaryTextBrush}"/>
                                 <TextBlock x:Name="DPadText" Text="Neutre" FontSize="18" FontWeight="Bold" TextAlignment="Center"

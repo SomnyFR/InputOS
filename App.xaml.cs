@@ -56,7 +56,7 @@ public partial class App : System.Windows.Application
             InputOS.Services.SettingsService.Load().Language);
 
 
-        // Barre de titre sombre sur toutes les fenêtres (Windows 11 ; ignoré si non pris en charge).
+        // Barre de titre fondue dans le haut du dégradé, sur toutes les fenêtres (Windows 11 ; ignoré si non pris en charge).
         System.Windows.EventManager.RegisterClassHandler(
             typeof(System.Windows.Window),
             System.Windows.FrameworkElement.LoadedEvent,
@@ -70,6 +70,27 @@ public partial class App : System.Windows.Application
 
         InputOS.Services.EventJournal.Add("InputOS démarré (version {0}).", typeof(App).Assembly.GetName().Version?.ToString(3));
 
+        // En arrière-plan : pas d'animation, l'application va directement dans la zone de notification.
+        if (e.Args.Contains(InputOS.Services.StartupService.BackgroundArgument))
+        {
+            OpenMainWindow(e.Args);
+            return;
+        }
+
+        SplashWindow splash = new();
+        // Le lancement reste affiché jusqu'au premier rendu de la fenêtre principale : pas d'éclair vide entre les deux,
+        // et l'application ne se retrouve jamais sans fenêtre (elle s'arrêterait).
+        splash.Finished += () =>
+        {
+            OpenMainWindow(e.Args);
+            if (MainWindow is MainWindow main) main.ContentRendered += (_, _) => splash.Close();
+            else splash.Close();
+        };
+        splash.Show();
+    }
+
+    private void OpenMainWindow(string[] args)
+    {
         try
         {
             MainWindow mainWindow =
@@ -80,8 +101,10 @@ public partial class App : System.Windows.Application
                 mainWindow;
 
 
+            // En arrière-plan, ne pas prendre le premier plan à la fenêtre utilisée (démarrage de Windows).
+            mainWindow.ShowActivated = !args.Contains(InputOS.Services.StartupService.BackgroundArgument);
             mainWindow.Show();
-            if (e.Args.Contains(InputOS.Services.StartupService.BackgroundArgument))
+            if (args.Contains(InputOS.Services.StartupService.BackgroundArgument))
                 mainWindow.SendToTray();
             Updates = new InputOS.Services.ApplicationUpdateService();
             Updates.Start();
@@ -106,6 +129,13 @@ public partial class App : System.Windows.Application
         ref int value,
         int size);
 
+    // Coins arrondis de Windows 11 pour les fenêtres qui ne les ont pas d'office (ignoré sur Windows 10).
+    internal static void RoundCorners(IntPtr handle)
+    {
+        int round = 2;
+        DwmSetWindowAttribute(handle, 33, ref round, sizeof(int));
+    }
+
     private static void ApplyDarkTitleBar(
         System.Windows.Window window)
     {
@@ -114,8 +144,8 @@ public partial class App : System.Windows.Application
 
 
         int dark = 1;
-        int caption = 0x00161210;   // #101216 (BGR)
-        int text = 0x00F0EEED;      // #EDEEF0 (BGR)
+        int caption = 0x00480D1B;   // #1B0D48 (BGR), comme AppBackgroundBrush et le haut du dégradé
+        int text = 0x00FFF5F8;      // #F8F5FF (BGR)
 
         DwmSetWindowAttribute(handle, 20, ref dark, sizeof(int));     // mode sombre
         DwmSetWindowAttribute(handle, 35, ref caption, sizeof(int));  // couleur de la barre

@@ -34,7 +34,10 @@ public partial class TesterWindow : Window
 
     private readonly double[] axisValues;
 
-    private readonly List<Border> buttonIndicators = [];
+    // Même ordre que les commandes du profil ; null : la commande est sur le dessin de la manette.
+    private readonly List<Border?> buttonIndicators = [];
+
+    private LayeredControllerDiagram? diagram;
 
     private bool invertLeftYAxisVisual;
 
@@ -84,7 +87,7 @@ public partial class TesterWindow : Window
         inputTimer = new DispatcherTimer
         {
             Interval =
-                TimeSpan.FromMilliseconds(16)
+                PageMotion.LiveInterval
         };
 
 
@@ -203,7 +206,7 @@ public partial class TesterWindow : Window
     //  L1  ↑   .   .      PS   .       .   △   R1
     //  ←   .   →   Fn     Share Fn     □   .   ○
     //  Pal ↓   .   L3     Mic  R3      .   ✕   Pal
-    internal static readonly Dictionary<string, (int Row, int Column)> ButtonSlots = new()
+    private static readonly Dictionary<string, (int Row, int Column)> ButtonSlots = new()
     {
         ["LeftTrigger"] = (0, 0), ["MenuLeft"] = (0, 3), ["Touchpad"] = (0, 4), ["MenuRight"] = (0, 5),
         ["RightTrigger"] = (0, 8),
@@ -222,7 +225,7 @@ public partial class TesterWindow : Window
 
     // Place une case : à son emplacement de manette, sinon à la suite sous la manette.
     // Manettes sans pavé tactile (Xbox) : View/Menu descendent au centre, à hauteur de LB/RB.
-    internal static readonly Dictionary<string, (int Row, int Column)> NoTouchpadSlots = new()
+    private static readonly Dictionary<string, (int Row, int Column)> NoTouchpadSlots = new()
     {
         ["MenuLeft"] = (1, 3), ["MenuRight"] = (1, 5),
     };
@@ -244,7 +247,7 @@ public partial class TesterWindow : Window
     private void CreateButtonIndicators()
     {
         // La croix (AxesDPadGrid) fait partie de la grille : ne retirer que les cases de boutons.
-        foreach (Border indicator in buttonIndicators)
+        foreach (Border? indicator in buttonIndicators)
             ButtonsPanel.Children.Remove(indicator);
 
         buttonIndicators.Clear();
@@ -262,9 +265,22 @@ public partial class TesterWindow : Window
             ? Visibility.Collapsed
             : AxesDPadGrid.Visibility;
 
+        diagram = inputProfile?.ControllerType == "Gamepad" ? LayeredControllerDiagram.TryCreate(inputProfile.Model) : null;
+        ControllerDiagramHost.Child = diagram?.Root;
+        ControllerDiagramHost.Visibility = diagram != null ? Visibility.Visible : Visibility.Collapsed;
+        ButtonsTitle.Visibility = diagram != null ? Visibility.Collapsed : Visibility.Visible;
+        if (diagram != null)
+            System.Windows.Media.RenderOptions.SetBitmapScalingMode(diagram.Root, System.Windows.Media.BitmapScalingMode.HighQuality);
+
 
         for (int i = 0; i < (inputProfile?.Buttons.Mappings.Length ?? controller.ButtonCount); i++)
         {
+            if (inputProfile != null && diagram?.Highlighters.ContainsKey(inputProfile.Buttons.Mappings[i].Id) == true)
+            {
+                buttonIndicators.Add(null);
+                continue;
+            }
+
             TextBlock buttonText = new()
             {
                 Text = inputProfile != null ? Tr(inputProfile.Buttons.Mappings[i].Name) : $"B{i}",
@@ -314,9 +330,8 @@ public partial class TesterWindow : Window
                     {
                         Height = 0,
                         VerticalAlignment = VerticalAlignment.Bottom,
-                        CornerRadius = new CornerRadius(0, 0, 9, 9),
-                        Background = new System.Windows.Media.SolidColorBrush(
-                            System.Windows.Media.Color.FromArgb(0x90, 0x00, 0xC2, 0xFF))
+                        CornerRadius = new CornerRadius(0, 0, 13, 13),
+                        Background = (System.Windows.Media.Brush)FindResource("AppAccentGaugeBrush")
                     };
                     if (id == "LeftTrigger") leftTriggerGauge = gauge; else rightTriggerGauge = gauge;
 
@@ -346,7 +361,7 @@ public partial class TesterWindow : Window
                     (System.Windows.Media.Brush)FindResource("AppCardHoverBrush"),
 
                 CornerRadius =
-                    new CornerRadius(10),
+                    new CornerRadius(14),
 
                 Child =
                     buttonContent
@@ -556,15 +571,17 @@ public partial class TesterWindow : Window
         for (int i = 0; i < buttonIndicators.Count; i++)
         {
             bool pressed = reading == null ? buttonValues[i] : ControllerButtonStateService.IsPressed(inputProfile!.Buttons.Mappings[i], reading);
-            Border indicator =
-                buttonIndicators[i];
+            if (buttonIndicators[i] is not { } indicator)
+            {
+                diagram!.Highlighters[inputProfile!.Buttons.Mappings[i].Id](pressed);
+                continue;
+            }
 
 
-            // Appuyé : fond cyan sombre, pour que les icônes colorées restent lisibles.
+            // Appuyé : fond d’accent, pour que les icônes colorées restent lisibles.
             indicator.Background =
                 pressed
-                    ? new System.Windows.Media.SolidColorBrush(
-                        System.Windows.Media.Color.FromRgb(0x0E, 0x4A, 0x5C))
+                    ? (System.Windows.Media.Brush)FindResource("AppAccentPressedBrush")
                     : (System.Windows.Media.Brush)FindResource("AppCardHoverBrush");
 
 
@@ -727,6 +744,10 @@ public partial class TesterWindow : Window
 
         SetGauge(leftTriggerGauge, l2);
         SetGauge(rightTriggerGauge, r2);
+
+        // Gâchettes analogiques : le dessin s'éclaire selon l'enfoncement (après UpdateButtons, qui ne connaît que appuyé / relâché).
+        if (mapping.LeftTrigger >= 0) diagram?.SetGlow("LeftTrigger", l2);
+        if (mapping.RightTrigger >= 0) diagram?.SetGlow("RightTrigger", r2);
     }
 
     // Réglages logiciels appliqués à l'affichage ; la page « Axes » les remplace en direct.
@@ -866,6 +887,21 @@ public partial class TesterWindow : Window
             RightStickPoint,
             rightX,
             rightY);
+
+
+        MoveDiagramStick("LeftStick", leftX, leftY);
+        MoveDiagramStick("RightStick", rightX, rightY);
+    }
+
+    // Course du stick sur le dessin, en pixels du schéma.
+    private const double DiagramStickTravel = 16;
+
+    private void MoveDiagramStick(string id, double x, double y)
+    {
+        if (diagram?.Offsets.GetValueOrDefault(id) is not { } offset) return;
+        double magnitude = Math.Max(1, Math.Sqrt(x * x + y * y));
+        offset.X = x / magnitude * DiagramStickTravel;
+        offset.Y = y / magnitude * DiagramStickTravel;
     }
 
 
@@ -877,6 +913,10 @@ public partial class TesterWindow : Window
 
         CenterStickPoint(
             RightStickPoint);
+
+
+        MoveDiagramStick("LeftStick", 0, 0);
+        MoveDiagramStick("RightStick", 0, 0);
     }
 
 
