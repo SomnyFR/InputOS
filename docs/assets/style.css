@@ -136,3 +136,12 @@ nav a[aria-current]{background:#ffffff1c;color:var(--fg)}
 /* le glissement du menu ne doit pas créer de barre horizontale */
 body{overflow-x:clip}
 .noupd{display:inline-block;font-style:normal;font-weight:700;color:#fff;background:#C8243F;border-radius:12px;padding:0 10px;margin-left:8px}
+/* Sélecteur de langue : une seule pastille qui glisse */
+.lang{position:relative}
+.lang>*{position:relative}
+.lang>span{background:none}
+.lang::before{content:"";position:absolute;top:3px;left:3px;width:40px;height:28px;border-radius:14px;background:var(--primary);transition:translate .22s cubic-bezier(.4,0,.2,1)}
+.lang:has(>span:last-child)::before,.lang.go::before{translate:42px}
+.lang.go:has(>span:last-child)::before{translate:0}
+.lang.go>span{opacity:.55}
+.lang.go>a{opacity:1;background:none}
