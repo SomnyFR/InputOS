@@ -135,3 +135,4 @@ nav a[aria-current]{background:#ffffff1c;color:var(--fg)}
 @media(max-width:560px){.versions li{grid-template-columns:1fr}.versions strong,.versions p,.versions .btn{grid-column:1;grid-row:auto}.versions .btn{margin-top:8px}}
 /* le glissement du menu ne doit pas créer de barre horizontale */
 body{overflow-x:clip}
+.noupd{display:inline-block;font-style:normal;font-weight:700;color:#fff;background:#C8243F;border-radius:12px;padding:0 10px;margin-left:8px}
