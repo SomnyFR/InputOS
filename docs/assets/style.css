@@ -79,7 +79,8 @@ section>.note{text-align:center;max-width:680px;margin:20px auto 0}
 .wide p:last-child{margin:0}
 .cta{text-align:center;padding:44px 24px;margin-top:80px}
 .cta .actions{margin:24px 0 0}
-footer{text-align:center;color:var(--muted);font-size:.9rem;padding:40px 20px}
+.btn.fab{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));z-index:3;min-height:44px;padding:8px 20px;box-shadow:0 8px 24px #08002099}
+footer{text-align:center;color:var(--muted);font-size:.9rem;padding:40px 20px 92px}
 
 .js .reveal{opacity:0;translate:0 28px;transition:opacity .9s ease,translate .9s cubic-bezier(.65,0,.35,1),transform var(--slow)}
 .js .reveal.in{opacity:1;translate:none}
