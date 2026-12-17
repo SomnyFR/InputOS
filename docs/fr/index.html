@@ -110,9 +110,9 @@ var to=links.indexOf(a),from=here(),dir=to>from?1:-1;
 if(a.pathname===location.pathname){if(!a.hash)return;e.preventDefault();go(document.querySelector(a.hash));history.pushState(null,"",a.hash);if(to!==from)slide(dir)}
 else try{sessionStorage.setItem("slide",dir)}catch(x){}})});
 try{var d=+sessionStorage.getItem("slide");sessionStorage.removeItem("slide");if(d){var t=location.hash&&document.querySelector(location.hash);if(t)go(t);slide(d)}}catch(x){}
-// la pastille glisse vers l'autre drapeau avant de changer de page
+// la pastille coule vers l'autre drapeau avant de changer de page
 var lang=document.querySelector(".lang"),other=lang.querySelector("a");
-other.addEventListener("click",function(e){if(e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;e.preventDefault();lang.classList.add("go");setTimeout(function(){location.href=other.href},230)});
+other.addEventListener("click",function(e){if(e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;e.preventDefault();lang.classList.add("go");setTimeout(function(){location.href=other.href},430)});
 addEventListener("pageshow",function(){lang.classList.remove("go")});
 })();
 </script>
