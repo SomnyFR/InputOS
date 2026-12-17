@@ -668,6 +668,8 @@ internal static class EnglishPhrases
         ["Mode debug"] = "Debug mode",
         ["mode debug"] = "debug mode",
         ["Debug — {0}"] = "Debug — {0}",
+        ["USB branché : {0}"] = "USB connected: {0}",
+        ["USB débranché : {0}"] = "USB disconnected: {0}",
         ["Rapport de diagnostic manette"] = "Controller diagnostic report",
         ["Voici exactement le texte qui sera copié. Rien n’est envoyé : collez-le vous-même dans votre message. Relisez-le avant de le partager."] = "This is exactly the text that will be copied. Nothing is sent: paste it into your message yourself. Read it before sharing.",
         ["Envoyer"] = "Send",
