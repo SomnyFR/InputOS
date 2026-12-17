@@ -17,6 +17,9 @@
 
     <UseWindowsForms>true</UseWindowsForms>
 
+    <!-- L’installeur est un projet à part (Installer\), à ne pas compiler avec l’application. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);Installer\**</DefaultItemExcludes>
+
   </PropertyGroup>
 
 
