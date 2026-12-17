@@ -109,10 +109,9 @@ footer{text-align:center;color:var(--muted);font-size:.9rem;padding:40px 20px 92
 .zoom{padding:0;border:1px solid var(--line);border-radius:18px;background:var(--bg);box-shadow:0 24px 70px #000a;cursor:zoom-out;overflow:visible;opacity:0;transition:opacity .4s ease,overlay .4s allow-discrete,display .4s allow-discrete}
 .zoom[open]{opacity:1}
 .zoom::backdrop{background:#0500127a}
-.zoom img{display:block;border-radius:17px;max-width:min(92vw,1300px);max-height:84vh;width:auto;height:auto}
-/* au-dessus de l'image pour ne rien masquer ; croix dessinée, pas un caractère de police */
-.zoom button{position:absolute;top:-44px;right:0;display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:#fff;cursor:pointer;transition:background .3s}
-.zoom button:hover{background:#7A48F5}
+.zoom img{display:block;border-radius:17px;max-width:min(92vw,1300px);max-height:86vh;width:auto;height:auto}
+/* croix dessinée en SVG, pas un caractère de police */
+.zoom button{position:absolute;top:-14px;right:-10px;display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:50%;border:0;background:var(--primary) border-box;color:#fff;cursor:pointer}
 .zoom button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round}
 @starting-style{.zoom[open]{opacity:0}}
 @media(max-width:640px){.zoom img{max-width:94vw}}
