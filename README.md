@@ -1,6 +1,8 @@
 # InputOS
 
 Current version: **v1.2.4**.
+Website : https://somnyfr.github.io/InputOS/
+Discord : https://dsc.gg/input-os
 
 ## Organisation du projet
 
