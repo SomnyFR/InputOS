@@ -15,7 +15,11 @@ public class AppSettings
 
 
     // Langue de l'interface (code : fr, en…). Lue uniquement au démarrage.
-    public string Language { get; set; } = "fr";
+    public string Language { get; set; } = "en";
+
+
+    // Mode debug : affiche le rapport de diagnostic et note les périphériques détectés au journal.
+    public bool DebugMode { get; set; }
 
 
     // Cache : « Ne plus afficher ce message » avant suppression, une valeur par ligne.

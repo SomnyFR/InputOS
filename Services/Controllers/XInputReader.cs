@@ -24,6 +24,8 @@ public static class XInputReader
         return found;
     }
 
+    public static int ConnectedCount() => Enumerable.Range(0, 4).Count(index => XInputGetState((uint)index, out _) == 0);
+
     // Numéro qui change à chaque nouvel état reçu de la manette ; null si déconnectée.
     public static uint? PacketNumber(uint index) => XInputGetState(index, out State state) == 0 ? state.Packet : null;
 

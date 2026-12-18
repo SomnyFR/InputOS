@@ -11,7 +11,7 @@ public static class ControllerProfileExportService
     // ============================================================================
 
     public static string GetProfilesDirectory() =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "InputOS", "profils");
+        DataFolders.Profiles;
 
     public static string SaveToProfilesDirectory(ControllerConfigurationDraft draft)
     {

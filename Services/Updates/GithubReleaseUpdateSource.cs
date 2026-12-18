@@ -22,6 +22,13 @@ public sealed class GithubReleaseUpdateSource : IUpdateSource
     private readonly string latestReleaseUrl;
     private readonly Dictionary<string, string> urls = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Correctif à installer sans rien demander : la description de la release contient
+    /// <c>&lt;!-- silencieux depuis X.Y.Z --&gt;</c>. Seules les copies au moins à X.Y.Z sont concernées,
+    /// pour qu'un correctif n'emporte pas avec lui une mise à jour qui demandait l'accord.
+    /// </summary>
+    public SemanticVersion? SilentSince { get; private set; }
+
     public GithubReleaseUpdateSource(string latestReleaseUrl = "https://api.github.com/repos/SomnyFR/InputOS/releases/latest")
         => this.latestReleaseUrl = latestReleaseUrl;
 
@@ -41,6 +48,9 @@ public sealed class GithubReleaseUpdateSource : IUpdateSource
         appId ??= "InputOS";
         var fullPackage = new Regex($@"^{Regex.Escape(appId)}-(?<v>\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)-full\.nupkg$");
         urls.Clear();
+        var body = json.RootElement.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "";
+        var silent = Regex.Match(body, @"<!--\s*silencieux depuis (\d+\.\d+\.\d+)\s*-->");
+        SilentSince = silent.Success ? SemanticVersion.Parse(silent.Groups[1].Value) : null;
         foreach (var item in json.RootElement.GetProperty("assets").EnumerateArray())
         {
             var name = item.GetProperty("name").GetString() ?? "";

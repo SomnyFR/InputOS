@@ -65,6 +65,17 @@ public partial class SettingsView : System.Windows.Controls.UserControl
         };
 
 
+        DebugModeCheckBox.IsChecked = settings.DebugMode;
+        DiagnosticReportButton.Visibility = settings.DebugMode ? Visibility.Visible : Visibility.Collapsed;
+        DebugModeCheckBox.Click += (_, _) =>
+        {
+            settings.DebugMode = DebugModeCheckBox.IsChecked == true;
+            SettingsService.Save(settings);
+            DiagnosticReportButton.Visibility = settings.DebugMode ? Visibility.Visible : Visibility.Collapsed;
+            DiagnosticReport.LogDevicesIfDebug();
+        };
+
+
         CloseToTrayCheckBox.Checked +=
             CloseToTrayCheckBox_Changed;
 
@@ -75,17 +86,37 @@ public partial class SettingsView : System.Windows.Controls.UserControl
 
     private void BackButton_Click(object sender, RoutedEventArgs e) => BackRequested?.Invoke();
 
+    private async void DiagnosticReportButton_Click(object sender, RoutedEventArgs e)
+    {
+        DiagnosticReportButton.IsEnabled = false;
+        try
+        {
+            string report = await Task.Run(DiagnosticReport.Create);
+            var preview = new DiagnosticPreviewWindow(report, Tr("Rapport de diagnostic manette"),
+                Tr("Voici exactement le texte qui sera copié. Rien n’est envoyé : collez-le vous-même dans votre message. Relisez-le avant de le partager."),
+                Tr("Copier")) { Owner = Host };
+            if (preview.ShowDialog() == true) System.Windows.Clipboard.SetText(report);
+        }
+        catch (Exception ex) { MessageBox.Show(Host, ex.Message, "InputOS", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        DiagnosticReportButton.IsEnabled = true;
+    }
+
     private void Updates_Changed(object? sender, EventArgs e) => RefreshUpdateStatus();
     private void RefreshUpdateStatus()
     {
         var updates = ((App)System.Windows.Application.Current).Updates;
         UpdateStatusText.Text = updates?.Status ?? Tr("Vérification disponible après le démarrage.");
         CheckUpdatesButton.IsEnabled = updates != null && !updates.IsBusy;
+        DownloadUpdateButton.Visibility = updates?.CanDownload == true ? Visibility.Visible : Visibility.Collapsed;
         RestartForUpdateButton.Visibility = updates?.CanRestart == true ? Visibility.Visible : Visibility.Collapsed;
     }
     private async void CheckUpdatesButton_Click(object sender, RoutedEventArgs e)
     {
         if (((App)System.Windows.Application.Current).Updates is { } updates) await updates.CheckAsync();
+    }
+    private async void DownloadUpdateButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (((App)System.Windows.Application.Current).Updates is { } updates) await updates.DownloadAsync();
     }
     private void RestartForUpdateButton_Click(object sender, RoutedEventArgs e)
     {

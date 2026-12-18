@@ -52,6 +52,13 @@ public partial class App : System.Windows.Application
         }
 
 
+        // Correctif silencieux en attente : l'installer maintenant, avant toute fenêtre (seule instance, rien à fermer).
+        if (InputOS.Services.ApplicationUpdateService.TryApplySilent(e.Args))
+        {
+            Shutdown();
+            return;
+        }
+
         InputOS.Services.LocalizationService.Apply(
             InputOS.Services.SettingsService.Load().Language);
 

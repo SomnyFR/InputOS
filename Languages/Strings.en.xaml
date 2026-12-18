@@ -11,7 +11,8 @@
     <sys:String x:Key="Settings.Window.CloseToTray">Minimize to background</sys:String>
     <sys:String x:Key="Settings.Updates.Section">UPDATES</sys:String>
     <sys:String x:Key="Settings.Updates.Check">Check for updates</sys:String>
-    <sys:String x:Key="Settings.Updates.Restart">Restart to update</sys:String>
+    <sys:String x:Key="Settings.Updates.Download">Download the update</sys:String>
+    <sys:String x:Key="Settings.Updates.Restart">Install and restart</sys:String>
     <sys:String x:Key="Settings.Updates.Note">Local profiles and settings are kept. Close any configuration in progress before restarting.</sys:String>
     <sys:String x:Key="Settings.Cache.Section">CACHE</sys:String>
     <sys:String x:Key="Settings.Cache.Profiles">Saved profiles</sys:String>

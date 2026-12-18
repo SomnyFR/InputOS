@@ -521,6 +521,7 @@ public partial class MainWindow : Window
                 emptyItem);
         }
 
+        DiagnosticReport.LogDevicesIfDebug();
         ArrangeHome();
 
 

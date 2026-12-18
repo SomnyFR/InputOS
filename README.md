@@ -1,6 +1,6 @@
 # InputOS
 
-Current version: **v1.2.3**.
+Current version: **v1.2.4**.
 
 ## Organisation du projet
 
@@ -25,18 +25,16 @@ The project aims to provide a simple interface for checking controller inputs an
 
 ---
 
-## 🆕 New in v1.2.3
+## 🆕 New in v1.2.4
 
-A visual update. Customization features work as before.
+Updates now ask first.
 
-- New colorful style with a glass effect, on every window, and a new logo color.
-- Short launch animation (not shown when InputOS starts in the background).
-- Home screen reduced to controller cards: hover a card (or reach it with the keyboard) to see its details and **Customize**.
-- Settings open inside the main window.
-- **Controller readings** and **Buttons** show a drawing of the controller instead of separate button boxes; click a button on the drawing to assign it.
-- The window adapts to its size, from small to full screen.
-- A Discord button on the home screen opens the InputOS server and shows its member count. For that count, InputOS asks Discord at most every 30 minutes while its window is visible; no data about you or your controller is added to the request.
-- Fixed: with the interface in English, the tester did not show its values.
+- When a new version is found, InputOS asks whether to **download** it. Nothing is downloaded without your answer.
+- Once downloaded, InputOS asks whether to **install** it now. Nothing is installed at startup or on exit without your click. Settings has matching **Download the update** and **Install and restart** buttons.
+- As before, while an update is declined only the controller tester stays available (plus Settings, to install the update, and the polling rate reset). The choice is remembered when InputOS restarts.
+- Small fixes can be published as **silent fixes**: they are downloaded in the background and installed the next time InputOS starts, without any prompt. This starts with the first update released after v1.2.4; a silent fix is only applied to a copy that is already on the latest version that asked.
+- New **Debug mode** in Settings: logs the detected devices and USB plug events in the log, and adds a **Controller diagnostic report** you can read and copy yourself. Nothing is sent.
+- The interface is in English by default on a fresh installation (change it in Settings).
 
 ---
 
@@ -201,8 +199,8 @@ Each item displays its stored size, and a warning is shown before deletion.
 ### Automatic Updates
 
 - Checks for updates at startup and periodically while InputOS is running.
-- Downloads available updates in the background.
-- From v1.2.2, once an update is downloaded you can install it or decline it. While it is declined, only the controller tester stays available (plus Settings, to install the update, and the polling rate reset). Without a network connection InputOS keeps working.
+- From v1.2.4, InputOS asks before downloading and again before installing; nothing happens without your click. While an update is declined, only the controller tester stays available (plus Settings, to install the update, and the polling rate reset). Without a network connection InputOS keeps working.
+- Small fixes released as silent fixes are downloaded in the background and installed at the next start, without a prompt.
 - Provides update controls in Settings.
 
 Automatic updates require the installed version. The portable version does not use this update workflow.
@@ -289,11 +287,11 @@ Download the latest version from the **Releases** section of this repository and
 InputOS-win-Setup.exe
 ```
 
-### Updating from v1.2.2 or earlier
+### Updating from v1.2.3 or earlier
 
-Installed copies download the update automatically once v1.2.3 is published as a stable release. You can also check for updates in Settings or run `InputOS-win-Setup.exe`.
+Installed copies are offered the update automatically once v1.2.4 is published as a stable release (v1.2.3 downloads it in the background and then asks to install it). You can also check for updates in Settings or run `InputOS-win-Setup.exe`.
 
-From v1.2.2, once an update is downloaded you can install it or decline it. While it is declined, only the controller tester stays available (plus Settings, to install the update, and the polling rate reset).
+From v1.2.4, InputOS asks before downloading and before installing. While an update is declined, only the controller tester stays available (plus Settings, to install the update, and the polling rate reset).
 
 ### Upgrading from v1.0.0
 
@@ -303,4 +301,4 @@ Run the migration installer `InputOS-Setup-v1.2.1.exe` from the v1.2.1 release (
 
 ## Planned
 
-**Manual Detection** is planned for a later version and is not included in v1.2.3.
+**Manual Detection** is planned for a later version and is not included in v1.2.4.

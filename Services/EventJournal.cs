@@ -16,8 +16,7 @@ public static class EventJournal
     private static readonly object gate = new();
     private static string? currentFile;
 
-    public static string Directory { get; set; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "InputOS", "journaux");
+    public static string Directory { get; set; } = Path.Combine(DataFolders.Logs, "journaux");
 
     // Peut être déclenché hors du fil de l'interface.
     public static event Action? Changed;
@@ -88,7 +87,7 @@ public static class EventJournal
         ["TouchSpeed"] = "vitesse du pointeur", ["Tap"] = "toucher bref", ["Scroll"] = "défilement", ["GyroMode"] = "gyroscope",
         ["GyroSpeed"] = "sensibilité du gyroscope", ["GyroInvertY"] = "visée verticale inversée", ["LeftMotor"] = "moteur gauche",
         ["RightMotor"] = "moteur droit", ["LeftTriggerMotor"] = "moteur de la gâchette gauche", ["RightTriggerMotor"] = "moteur de la gâchette droite", ["Left"] = "gâchette L2", ["Right"] = "gâchette R2", ["CloseToTray"] = "fermer vers la zone de notification",
-        ["Language"] = "langue", ["Effect"] = "effet", ["Start"] = "début", ["Force"] = "force", ["Speed"] = "vitesse"
+        ["DebugMode"] = "mode debug", ["Language"] = "langue", ["Effect"] = "effet", ["Start"] = "début", ["Force"] = "force", ["Speed"] = "vitesse"
     };
 
     // Valeurs des listes, affichées en clair.
