@@ -14,13 +14,15 @@ public sealed class ApplicationUpdateService
 #if UPDATE_TEST
     // Build de test isolée uniquement : source locale, jamais compilée dans une build de publication.
     private static readonly string? TestUrl = Environment.GetEnvironmentVariable("INPUTOS_UPDATE_TEST_URL");
-    private readonly UpdateManager primary = new(TestUrl is { Length: > 0 } ? new GithubReleaseUpdateSource(TestUrl) : new GithubReleaseUpdateSource());
-    private readonly UpdateManager legacy = new(TestUrl is { Length: > 0 } ? new GithubReleaseUpdateSource(TestUrl) : new GithubReleaseUpdateSource());
+    private static GithubReleaseUpdateSource CreateSource() => TestUrl is { Length: > 0 } ? new(TestUrl) : new();
+    private readonly UpdateManager legacy = new(CreateSource());
 #else
-    private readonly UpdateManager primary = new(new GithubReleaseUpdateSource());
+    private static GithubReleaseUpdateSource CreateSource() => new();
     // Repli : ancienne source par index (releases.win.json), utilisée seulement si la nouvelle échoue ou ne trouve rien.
     private readonly UpdateManager legacy = new(new GithubSource("https://github.com/SomnyFR/InputOS", null, false));
 #endif
+    private readonly GithubReleaseUpdateSource source = CreateSource();
+    private readonly UpdateManager primary;
     private UpdateManager manager;
     private readonly CancellationTokenSource cancellation = new();
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromHours(4) };
@@ -36,13 +38,34 @@ public sealed class ApplicationUpdateService
     // Dernière version refusée : reste bloquant au lancement suivant, même sans Internet.
     private static readonly string RefusedFile = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "InputOS", "maj-refusee.txt");
+    // Correctif silencieux téléchargé, à installer au prochain lancement.
+    private static readonly string SilentFile = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "InputOS", "maj-silencieuse.txt");
     public event EventHandler? Changed;
 
-    public ApplicationUpdateService() => manager = primary;
+    public ApplicationUpdateService() => manager = primary = new(source);
+
+    /// <summary>Au lancement, avant toute fenêtre : installe le correctif silencieux qui attend. Vrai = fermer, InputOS redémarre.</summary>
+    public static bool TryApplySilent(string[] args)
+    {
+        try
+        {
+            if (!File.Exists(SilentFile)) return false;
+            var version = File.ReadAllText(SilentFile).Trim();
+            File.Delete(SilentFile); // un seul essai : jamais de redémarrage en boucle si l'installation échoue
+            var updates = new UpdateManager(CreateSource());
+            if (!updates.IsInstalled || updates.UpdatePendingRestart is not { } pending || pending.Version.ToString() != version) return false;
+            EventJournal.Add("Mise à jour {0} : installation.", version);
+            updates.WaitExitThenApplyUpdates(pending, silent: true, restart: true,
+                [.. args.Where(a => a != App.RestartArgument), App.RestartArgument]);
+            return true;
+        }
+        catch (Exception) { return false; } // InputOS démarre normalement ; la mise à jour sera reproposée
+    }
 
     public void Start()
     {
-        if (manager.IsInstalled && ReadRefused() is { } refused && SemanticVersion.TryParse(refused, out var version)
+        if (manager.IsInstalled && ReadFile(RefusedFile) is { } refused && SemanticVersion.TryParse(refused, out var version)
             && version > manager.CurrentVersion) UpdateGate.Block(refused);
         timer.Tick += Timer_Tick;
         timer.Start();
@@ -66,7 +89,9 @@ public sealed class ApplicationUpdateService
             if (primary.UpdatePendingRestart != null || legacy.UpdatePendingRestart != null)
             {
                 manager = primary.UpdatePendingRestart != null ? primary : legacy;
-                OfferInstall();
+                var waiting = manager.UpdatePendingRestart!.Version.ToString();
+                if (ReadFile(SilentFile) == waiting) SetStatus(Tf("Le correctif {0} s’installera au prochain lancement.", waiting));
+                else OfferInstall();
                 return;
             }
             available = null;
@@ -81,6 +106,11 @@ public sealed class ApplicationUpdateService
                     var update = await candidate.CheckForUpdatesAsync();
                     cancellation.Token.ThrowIfCancellationRequested();
                     if (update == null) { upToDateSeen = true; continue; }
+                    if (candidate == primary && source.SilentSince is { } since && primary.CurrentVersion >= since)
+                    {
+                        await DownloadSilentAsync(update);
+                        return;
+                    }
                     available = (candidate, update);
                     OfferDownload(update.TargetFullRelease.Version.ToString(), failed: false);
                     return;
@@ -105,7 +135,27 @@ public sealed class ApplicationUpdateService
         }
     }
 
-    // Appelé seulement par un clic : « Télécharger » dans la fenêtre ou dans les paramètres.
+    // Correctif silencieux : ni fenêtre ni blocage. En cas d'échec, nouvel essai à la prochaine recherche.
+    private async Task DownloadSilentAsync(UpdateInfo update)
+    {
+        var version = update.TargetFullRelease.Version.ToString();
+        try
+        {
+            EventJournal.Add("Mise à jour {0} : téléchargement.", version);
+            await primary.DownloadUpdatesAsync(update, null, cancellation.Token);
+            Directory.CreateDirectory(Path.GetDirectoryName(SilentFile)!);
+            File.WriteAllText(SilentFile, version);
+            manager = primary;
+            SetStatus(Tf("Le correctif {0} s’installera au prochain lancement.", version));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception)
+        {
+            SetStatus(Tr("Mise à jour indisponible pour le moment. InputOS continue de fonctionner ; une nouvelle vérification sera faite plus tard."));
+        }
+    }
+
+    // Sinon, appelé seulement par un clic : « Télécharger » dans la fenêtre ou dans les paramètres.
     public async Task DownloadAsync()
     {
         if (busy || available is not { } found) return;
@@ -209,9 +259,9 @@ public sealed class ApplicationUpdateService
         catch (Exception) { } // sans le fichier, la question sera simplement reposée
     }
 
-    private static string? ReadRefused()
+    private static string? ReadFile(string path)
     {
-        try { return File.Exists(RefusedFile) ? File.ReadAllText(RefusedFile).Trim() : null; }
+        try { return File.Exists(path) ? File.ReadAllText(path).Trim() : null; }
         catch (Exception) { return null; }
     }
 

@@ -31,6 +31,7 @@ internal static class EnglishPhrases
         ["La version {0} est téléchargée. Elle ne sera installée qu’à votre demande."] = "Version {0} has been downloaded. It will only be installed when you ask.",
         ["Mise à jour {0} : téléchargement."] = "Update {0}: downloading.",
         ["Recherche des mises à jour au démarrage. Rien n’est téléchargé sans votre accord."] = "Updates are checked at startup. Nothing is downloaded without your consent.",
+        ["Le correctif {0} s’installera au prochain lancement."] = "Fix {0} will be installed the next time InputOS starts.",
         ["Mise à jour requise"] = "Update required",
         ["Mise à jour {0} non installée : seul le testeur reste disponible."] = "Update {0} not installed: only the tester remains available.",
         ["Mise à jour {0} : installation."] = "Update {0}: installing.",
