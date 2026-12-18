@@ -75,7 +75,7 @@ section{padding:72px 0 0;scroll-margin-top:80px}
 .steps{list-style:none;padding:0;counter-reset:s}
 .steps li{counter-increment:s;margin:0}
 .steps li::before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;margin-bottom:12px;border-radius:50%;background:var(--primary);font-weight:700}
-.steps{grid-template-columns:repeat(4,minmax(0,1fr))}
+.steps{grid-template-columns:repeat(2,minmax(0,1fr))}
 section>.note{text-align:center;max-width:680px;margin:20px auto 0}
 .wide{padding:24px;margin-top:20px}
 .wide p:last-child{margin:0}
@@ -135,7 +135,7 @@ nav a[aria-current]{background:#ffffff1c;color:var(--fg)}
 @media(max-width:560px){.versions li{grid-template-columns:1fr}.versions strong,.versions p,.versions .btn{grid-column:1;grid-row:auto}.versions .btn{margin-top:8px}}
 /* le glissement du menu ne doit pas créer de barre horizontale */
 body{overflow-x:clip}
-.noupd{display:inline-block;font-style:normal;font-weight:700;color:#fff;background:#C8243F;border-radius:12px;padding:0 10px;margin-left:8px}
+.noupd{display:inline-block;font-style:normal;font-weight:700;color:#fff;background:#C8243F;border-radius:12px;padding:0 10px}
 /* Sélecteur de langue : une pastille visqueuse. Le bord avant part d'abord et s'étire, l'arrière le rejoint ; la hauteur ne change pas */
 .lang{position:relative}
 .lang>*{position:relative}
@@ -147,3 +147,14 @@ body{overflow-x:clip}
 .lang.go>span{opacity:.55}
 .lang.go>a{opacity:1;background:none}
 @media(prefers-reduced-motion:reduce){.lang.go::before{transition:none!important}}
+
+/* Bouton Discord : icône seule une fois la page défilée, pour cacher moins de texte */
+.btn.fab{transition:transform .4s ease,filter .4s ease,padding .3s ease,gap .3s ease}
+.btn.fab span{display:inline-block;max-width:5em;overflow:hidden;white-space:nowrap;transition:max-width .3s ease,opacity .3s ease}
+.btn.fab.mini{padding:8px 11px;gap:0}
+.btn.fab.mini span{max-width:0;opacity:0}
+.btn.fab.mini:hover,.btn.fab.mini:focus-visible{padding:8px 20px;gap:10px}
+.btn.fab.mini:hover span,.btn.fab.mini:focus-visible span{max-width:5em;opacity:1}
+.versions .date{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.shot.tall{max-width:300px;margin:0 auto}
+@media(max-width:820px){header{transition:translate .3s ease}header.hide{translate:0 -110%}}
