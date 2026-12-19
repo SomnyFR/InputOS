@@ -41,6 +41,7 @@
     <p class="lead">InputOS detects, tests and customizes PlayStation and Xbox controllers, with a live tester, official profiles and built-in updates.</p>
     <div class="actions"><a class="btn primary" href="https://github.com/SomnyFR/InputOS/releases/latest/download/InputOS-win-Setup.exe">Download for Windows</a><a class="btn discord" href="https://dsc.gg/input-os"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>Join the Discord</a></div>
     <p class="note">File <code>InputOS-win-Setup.exe</code> · <a href="#new">What’s new in 1.2.4</a></p>
+    <p class="note vtline"><a class="vt-open" href="https://www.virustotal.com/gui/file/2ed797e7df8d458e438dc6711a61ab32d35041944367b449aebb40b9193a3596" target="_blank" rel="noopener" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.9-4.9 1.4 1.4-6.3 6.3z"/></svg>View the VirusTotal scan</a></p>
     <figure><a class="shot" href="assets/readings.webp" aria-label="Enlarge: Controller readings page: both sticks, L2 and R2 travel and a live drawing of the DualSense"><img src="assets/readings.webp" alt="Controller readings page: both sticks, L2 and R2 travel and a live drawing of the DualSense" width="1400" height="899"></a><figcaption>Controller readings, with presses simulated for the example. The 8000 Hz shown comes from an advanced setting, not from a stock controller.</figcaption></figure>
   </div>
 
@@ -107,6 +108,14 @@
   </div>
 </main>
 
+<dialog class="vtbox" id="vt" aria-labelledby="vt-title"><div class="vtin glass">
+  <h2 id="vt-title">VirusTotal scan</h2>
+  <p>Report for <code>InputOS-win-Setup.exe</code> 1.2.4, the file behind the Download button. It shows the current results of the antivirus engines.</p>
+  <p class="vtlabel" id="vt-shalabel">SHA-256 fingerprint</p>
+  <div class="vtsha"><code aria-labelledby="vt-shalabel">2ed797e7df8d458e438dc6711a61ab32d35041944367b449aebb40b9193a3596</code><button type="button" class="btn vtcopy" data-done="Copied">Copy</button></div>
+  <p class="note">To check your download, run <code>Get-FileHash InputOS-win-Setup.exe</code> in PowerShell and compare.</p>
+  <div class="actions"><a class="btn primary" href="https://www.virustotal.com/gui/file/2ed797e7df8d458e438dc6711a61ab32d35041944367b449aebb40b9193a3596" target="_blank" rel="noopener">Open the report on VirusTotal</a><button type="button" class="btn vtclose">Close</button></div>
+</div></dialog>
 <a class="btn discord fab" href="https://dsc.gg/input-os" aria-label="Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span>Discord</span></a>
 
 <footer><a href="https://github.com/SomnyFR/InputOS">Source code on GitHub</a></footer>
@@ -136,6 +145,16 @@ var t=target(location.hash);if(t)requestAnimationFrame(function(){go(t)});if(d)s
 var lang=document.querySelector(".lang"),other=lang&&lang.querySelector("a");
 if(other){other.addEventListener("click",function(e){if(e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;e.preventDefault();var n=here(),ids=(other.getAttribute("data-ids")||"").split(" "),h=n>=0&&ids[n]?"#"+ids[n]:"";lang.classList.add("go");setTimeout(function(){location.href=other.href.split("#")[0]+h},430)});
 addEventListener("pageshow",function(){lang.classList.remove("go")})}
+// fenêtre VirusTotal : se ferme au clic hors de la boîte, avec Échap (natif) ou le bouton Fermer
+var vt=document.getElementById("vt");
+if(vt&&vt.showModal){
+[].forEach.call(document.querySelectorAll(".vt-open"),function(a){a.addEventListener("click",function(e){if(e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;e.preventDefault();vt.showModal()})});
+vt.addEventListener("click",function(e){if(e.target===vt)vt.close()});
+vt.querySelector(".vtclose").addEventListener("click",function(){vt.close()});
+var cp=vt.querySelector(".vtcopy"),label=cp.textContent,code=vt.querySelector(".vtsha code");
+cp.addEventListener("click",function(){function ok(){cp.textContent=cp.getAttribute("data-done");setTimeout(function(){cp.textContent=label},1600)}
+function pick(){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);try{if(document.execCommand("copy"))ok()}catch(x){}}
+if(navigator.clipboard)navigator.clipboard.writeText(code.textContent).then(ok,pick);else pick()})}
 // bouton Discord réduit à son icône hors du haut de page ; en-tête mobile masqué en descendant
 var fab=document.querySelector(".fab"),head=document.querySelector("header"),last=scrollY;
 function onScroll(){var y=scrollY;fab.classList.toggle("mini",y>300);head.classList.toggle("hide",y>last&&y>200);last=y}

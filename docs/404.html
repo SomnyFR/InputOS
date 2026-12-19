@@ -57,6 +57,16 @@ var t=target(location.hash);if(t)requestAnimationFrame(function(){go(t)});if(d)s
 var lang=document.querySelector(".lang"),other=lang&&lang.querySelector("a");
 if(other){other.addEventListener("click",function(e){if(e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;e.preventDefault();var n=here(),ids=(other.getAttribute("data-ids")||"").split(" "),h=n>=0&&ids[n]?"#"+ids[n]:"";lang.classList.add("go");setTimeout(function(){location.href=other.href.split("#")[0]+h},430)});
 addEventListener("pageshow",function(){lang.classList.remove("go")})}
+// fenêtre VirusTotal : se ferme au clic hors de la boîte, avec Échap (natif) ou le bouton Fermer
+var vt=document.getElementById("vt");
+if(vt&&vt.showModal){
+[].forEach.call(document.querySelectorAll(".vt-open"),function(a){a.addEventListener("click",function(e){if(e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;e.preventDefault();vt.showModal()})});
+vt.addEventListener("click",function(e){if(e.target===vt)vt.close()});
+vt.querySelector(".vtclose").addEventListener("click",function(){vt.close()});
+var cp=vt.querySelector(".vtcopy"),label=cp.textContent,code=vt.querySelector(".vtsha code");
+cp.addEventListener("click",function(){function ok(){cp.textContent=cp.getAttribute("data-done");setTimeout(function(){cp.textContent=label},1600)}
+function pick(){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);try{if(document.execCommand("copy"))ok()}catch(x){}}
+if(navigator.clipboard)navigator.clipboard.writeText(code.textContent).then(ok,pick);else pick()})}
 // bouton Discord réduit à son icône hors du haut de page ; en-tête mobile masqué en descendant
 var fab=document.querySelector(".fab"),head=document.querySelector("header"),last=scrollY;
 function onScroll(){var y=scrollY;fab.classList.toggle("mini",y>300);head.classList.toggle("hide",y>last&&y>200);last=y}
